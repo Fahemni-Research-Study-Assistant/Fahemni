@@ -1,0 +1,311 @@
+
+# ============================================================
+# FAHEMNI — ROOT .gitignore
+# Proprietary startup monorepo
+# ============================================================
+
+# ------------------------------------------------------------
+# 1. SECRETS & ENVIRONMENT VARIABLES
+# ------------------------------------------------------------
+.env
+.env.*
+!.env.example
+!.env.*.example
+*.pem
+*.key
+*.p12
+*.pfx
+*.jks
+*.keystore
+*.asc
+*.secret
+secrets/
+credentials/
+service-account*.json
+*credentials*.json
+
+# ------------------------------------------------------------
+# 2. NODE.JS / FRONTEND / BACKEND
+# ------------------------------------------------------------
+node_modules/
+.pnpm-store/
+.npm/
+.yarn/cache/
+.yarn/unplugged/
+.yarn/build-state.yml
+.yarn/install-state.gz
+.pnp.*
+.nx/
+.turbo/
+.parcel-cache/
+.cache/
+.eslintcache
+.stylelintcache
+
+npm-debug.log*
+yarn-debug.log*
+yarn-error.log*
+pnpm-debug.log*
+lerna-debug.log*
+
+# Build outputs
+dist/
+build/
+out/
+.next/
+.nuxt/
+.output/
+.svelte-kit/
+.angular/
+.vite/
+.vercel/
+.netlify/
+coverage/
+.nyc_output/
+storybook-static/
+playwright-report/
+test-results/
+
+# Keep dependency lockfiles tracked!
+# package-lock.json
+# pnpm-lock.yaml
+# yarn.lock
+
+# ------------------------------------------------------------
+# 3. PYTHON / AI / MACHINE LEARNING
+# ------------------------------------------------------------
+__pycache__/
+*.py[cod]
+*$py.class
+*.so
+.Python
+.venv/
+venv/
+env/
+ENV/
+pip-wheel-metadata/
+*.egg-info/
+.eggs/
+*.egg
+wheels/
+.pytest_cache/
+.mypy_cache/
+.ruff_cache/
+.pyre/
+.pytype/
+.hypothesis/
+.tox/
+.nox/
+.coverage
+.coverage.*
+htmlcov/
+coverage.xml
+pip-log.txt
+pip-delete-this-directory.txt
+
+# Jupyter
+.ipynb_checkpoints/
+.profile_default/
+
+# ML training artifacts
+checkpoints/
+weights/
+runs/
+wandb/
+mlruns/
+mlartifacts/
+lightning_logs/
+tensorboard/
+events.out.tfevents.*
+*.tfevents.*
+*.ckpt
+*.pt
+*.pth
+*.h5
+*.hdf5
+*.keras
+*.onnx
+*.safetensors
+*.gguf
+*.ggml
+*.tflite
+*.pb
+*.joblib
+*.pkl
+*.pickle
+*.npy
+*.npz
+
+# ------------------------------------------------------------
+# 4. DATASETS / GENERATED DATA
+# ------------------------------------------------------------
+# Ignore dataset contents but retain directory placeholders.
+datasets/raw/**
+!datasets/raw/.gitkeep
+datasets/processed/**
+!datasets/processed/.gitkeep
+datasets/external/**
+!datasets/external/.gitkeep
+
+ai-models/data/**
+!ai-models/data/.gitkeep
+
+# Large data / database exports
+*.parquet
+*.arrow
+*.feather
+*.tfrecord
+*.tfrecords
+*.csv.gz
+*.jsonl.gz
+*.tar
+*.tar.gz
+*.tgz
+*.zip
+*.7z
+*.rar
+*.gz
+*.bz2
+*.xz
+*.sql.gz
+*.dump
+*.bak
+*.backup
+
+# Note: ordinary CSV, JSON, JSONL and SQL source files
+# remain trackable. Store large/sensitive ones externally.
+
+# ------------------------------------------------------------
+# 5. DATABASES / LOCAL STORAGE
+# ------------------------------------------------------------
+*.sqlite
+*.sqlite3
+*.db
+*.db-journal
+*.sqlite-shm
+*.sqlite-wal
+dump.rdb
+appendonly.aof
+postgres-data/
+mysql-data/
+redis-data/
+minio-data/
+storage/
+uploads/
+tmp/
+temp/
+.cache-data/
+
+# ------------------------------------------------------------
+# 6. LOGS / RUNTIME FILES
+# ------------------------------------------------------------
+*.log
+logs/
+*.pid
+*.pid.lock
+*.seed
+*.stackdump
+*.prof
+*.cpuprofile
+*.heapprofile
+core
+core.*
+*.core
+
+# ------------------------------------------------------------
+# 7. DOCKER / INFRASTRUCTURE
+# ------------------------------------------------------------
+docker-compose.override.yml
+compose.override.yml
+*.tfstate
+*.tfstate.*
+.terraform/
+.terraform.tfstate.lock.info
+*.tfplan
+crash.log
+crash.*.log
+terraform.rc
+.terraformrc
+*.auto.tfvars
+*.auto.tfvars.json
+terraform.tfvars
+terraform.tfvars.json
+
+# Keep Terraform lockfiles and infrastructure templates tracked.
+# .terraform.lock.hcl
+# *.tfvars.example
+
+# ------------------------------------------------------------
+# 8. IDE / EDITOR FILES
+# ------------------------------------------------------------
+.vscode/*
+!.vscode/extensions.json
+!.vscode/settings.json
+!.vscode/launch.json
+!.vscode/tasks.json
+.idea/
+*.iml
+*.suo
+*.user
+*.sln.docstates
+*.swp
+*.swo
+*~
+.project
+.classpath
+.settings/
+
+# ------------------------------------------------------------
+# 9. OPERATING SYSTEM FILES
+# ------------------------------------------------------------
+.DS_Store
+.AppleDouble
+.LSOverride
+Thumbs.db
+Thumbs.db:encryptable
+ehthumbs.db
+Desktop.ini
+$RECYCLE.BIN/
+.Trashes
+.Spotlight-V100
+.fseventsd
+
+# ------------------------------------------------------------
+# 10. GENERATED DOCUMENTS / TEMP EXPORTS
+# ------------------------------------------------------------
+*.tmp
+*.temp
+*.orig
+*.rej
+*.swp
+*.swn
+*.part
+*.partial
+*.download
+~$*
+*.aux
+*.fdb_latexmk
+*.fls
+*.synctex.gz
+
+# ------------------------------------------------------------
+# 11. KEEP IMPORTANT PROJECT FILES TRACKED
+# ------------------------------------------------------------
+# README.md
+# LICENSE (only if an explicit license is chosen)
+# .gitignore
+# .gitattributes
+# .github/
+# docs/
+# tests/
+# scripts/
+# Dockerfile
+# package.json
+# package-lock.json
+# pnpm-lock.yaml
+# yarn.lock
+# pyproject.toml
+# requirements.txt
+# uv.lock
+# poetry.lock
+# .env.example
