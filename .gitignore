@@ -309,3 +309,39 @@ $RECYCLE.BIN/
 # uv.lock
 # poetry.lock
 # .env.example
+
+# Secrets and local configuration
+.env
+.env.*
+!.env.example
+
+# Next.js
+node_modules/
+.next/
+out/
+
+# Python
+__pycache__/
+*.py[cod]
+.venv/
+.pytest_cache/
+.ruff_cache/
+
+# Local files and runtime data
+*.sqlite3
+*.db
+uploads/
+data/private/
+logs/
+*.log
+
+# Model artifacts
+*.gguf
+*.safetensors
+*.pt
+*.pth
+*.onnx
+
+# OS
+.DS_Store
+Thumbs.db
