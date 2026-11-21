@@ -1,6 +1,7 @@
 
 from fastapi import FastAPI
 from fastapi.middleware.cors import CORSMiddleware
+from app.routers.papers import router as papers_router
 
 app = FastAPI(
     title="Fahemni API",
@@ -15,6 +16,8 @@ app.add_middleware(
     allow_methods=["GET", "POST", "PUT", "DELETE"],
     allow_headers=["Content-Type", "Authorization"],
 )
+
+app.include_router(papers_router)
 
 
 @app.get("/health", tags=["Health"])
