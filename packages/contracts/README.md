@@ -21,11 +21,11 @@ Response:
 POST /papers
 - Upload PDF
 - Returns paper ID and processing status
-- Owner: Rawan
+- Owner: Wesal
 
 GET /papers/{paper_id}
 - Returns paper metadata and processing status
-- Owners: Rawan, Salma
+- Owners: Wesal, Salma
 
 POST /jobs
 - Starts an asynchronous operation
