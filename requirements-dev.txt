@@ -1,0 +1,5 @@
+pydantic>=2.14,<3
+pytest>=8,<10
+ruff>=0.14,<1
+rq>=2.2,<3
+redis>=5,<7
