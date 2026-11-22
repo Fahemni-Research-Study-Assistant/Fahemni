@@ -1,6 +1,6 @@
 import pymupdf
 
-MAX_FILE_SIZE = 100 * 1024 * 1024
+MAX_FILE_SIZE = 25 * 1024 * 1024
 MAX_PAGES = 500
 
 
@@ -15,7 +15,7 @@ def validate_pdf(data: bytes) -> int:
         raise PDFValidationError("The uploaded file is empty.")
 
     if len(data) > MAX_FILE_SIZE:
-        raise PDFValidationError("PDF exceeds the 100 MB limit.")
+        raise PDFValidationError("PDF exceeds the 25 MB limit.")
 
     if not data.startswith(b"%PDF-"):
         raise PDFValidationError("File is not a valid PDF.")

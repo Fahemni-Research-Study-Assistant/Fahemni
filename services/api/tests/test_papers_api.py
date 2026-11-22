@@ -45,7 +45,7 @@ def test_upload_wrong_file_type():
 
 
 def test_upload_oversized_pdf():
-    data = b"%PDF-" + b"x" * (100 * 1024 * 1024)
+    data = b"%PDF-" + b"x" * (25 * 1024 * 1024)
 
     response = client.post(
         "/papers",
