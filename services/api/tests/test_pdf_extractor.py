@@ -33,3 +33,4 @@ def test_extract_two_pages():
     assert result["pages"][1]["source_id"] == (
         f"{result['paper_id']}:p2"
     )
+

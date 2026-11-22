@@ -38,6 +38,8 @@ services:
       retries: 10
       start_period: 20s
     restart: unless-stopped
+    volumes:
+      - import_uploads:/data/imports
 
   worker:
     build:
@@ -53,6 +55,8 @@ services:
       postgres:
         condition: service_healthy
     restart: unless-stopped
+    volumes:
+      - import_uploads:/data/imports
 
   postgres:
     image: postgres:17-alpine
@@ -90,3 +94,4 @@ services:
 volumes:
   postgres_data:
   redis_data:
+  import_uploads:
