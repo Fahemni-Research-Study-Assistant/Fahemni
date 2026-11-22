@@ -1,5 +1,6 @@
 
 from fastapi import FastAPI
+from app.routers.imports import router as imports_router
 from fastapi.middleware.cors import CORSMiddleware
 from app.routers.papers import router as papers_router
 
@@ -18,7 +19,7 @@ app.add_middleware(
 )
 
 app.include_router(papers_router)
-
+app.include_router(imports_router)
 
 @app.get("/health", tags=["Health"])
 def health():
