@@ -35,9 +35,9 @@ def test_non_pdf_file():
 
 
 def test_oversized_file():
-    data = b"%PDF-" + b"x" * (100 * 1024 * 1024)
+    data = b"%PDF-" + b"x" * (25 * 1024 * 1024)
 
-    with pytest.raises(PDFValidationError, match="100 MB"):
+    with pytest.raises(PDFValidationError, match="25 MB"):
         validate_pdf(data)
 
 
