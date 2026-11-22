@@ -19,13 +19,12 @@ FIXTURE = (
 )
 
 
-
 @pytest.fixture
 def upload_dependencies(monkeypatch, tmp_path):
     import_id = str(uuid4())
     staged_files = []
     queued_jobs = []
-    completions = []
+    failed_files = []
     assigned_jobs = []
 
     async def fake_stage(file, session_id, file_id):
@@ -42,8 +41,8 @@ def upload_dependencies(monkeypatch, tmp_path):
         assigned_jobs.append((session_id, file_id, job_id))
         return True
 
-    def fake_complete(session_id, file_id, status):
-        completions.append((session_id, file_id, status))
+    def fake_fail_queued(session_id, file_id, job_id):
+        failed_files.append((session_id, file_id, job_id))
         return True
 
     def fake_enqueue(function, *args, job_id=None):
@@ -51,25 +50,39 @@ def upload_dependencies(monkeypatch, tmp_path):
         job.id = job_id
         queued_jobs.append((function, args, job_id))
         return job
+    rejections = []
+
+    def fake_reject(session_id, file_id):
+        rejections.append((session_id, file_id))
+        return True
 
     monkeypatch.setattr(imports, "stage_pdf", fake_stage)
     monkeypatch.setattr(imports, "register_file", fake_register)
     monkeypatch.setattr(imports, "assign_job", fake_assign_job)
-    monkeypatch.setattr(imports, "complete_file", fake_complete)
+    monkeypatch.setattr(
+        imports,
+        "fail_queued_file",
+        fake_fail_queued,
+    )
     monkeypatch.setattr(
         imports,
         "get_import_queue",
         lambda: MagicMock(enqueue=fake_enqueue),
+    )
+    monkeypatch.setattr(
+        imports,
+        "reject_file",
+        fake_reject,
     )
 
     return {
         "import_id": import_id,
         "staged_files": staged_files,
         "queued_jobs": queued_jobs,
-        "completions": completions,
+        "failed_files": failed_files,
         "assigned_jobs": assigned_jobs,
+        "rejections": rejections,
     }
-
 
 
 def test_successful_upload(upload_dependencies):
@@ -96,11 +109,13 @@ def test_successful_upload(upload_dependencies):
     assert "file_id" in result
 
     assert len(upload_dependencies["queued_jobs"]) == 1
+
     assert upload_dependencies["queued_jobs"][0][1] == (
         import_id,
         result["file_id"],
     )
-    assert upload_dependencies["completions"] == []
+
+    assert upload_dependencies["failed_files"] == []
     assert len(upload_dependencies["assigned_jobs"]) == 1
 
     assert upload_dependencies["assigned_jobs"][0] == (
@@ -177,6 +192,17 @@ def test_queue_failure(monkeypatch, upload_dependencies):
     assert response.status_code == 503
     assert queue.enqueue.call_count == 1
 
-    assert len(upload_dependencies["completions"]) == 1
-    assert upload_dependencies["completions"][0][2] == "failed"
+    failed = upload_dependencies["failed_files"]
 
+    assert len(failed) == 1
+
+    session_id, file_id, job_id = failed[0]
+
+    assert session_id == import_id
+    assert job_id
+    assert file_id
+
+    assert not any(
+        path.exists()
+        for path in upload_dependencies["staged_files"]
+    )

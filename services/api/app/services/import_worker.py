@@ -28,7 +28,7 @@ def process_imported_pdf(import_id: str, file_id: str) -> dict:
         with path.open("rb") as pdf:
             data = pdf.read(MAX_FILE_SIZE + 1)
         if len(data) > MAX_FILE_SIZE:
-            raise PDFValidationError("PDF exceeds the 25 MB limit.")
+            raise PDFValidationError("PDF exceeds the 100 MB limit.")
         extraction = extract_pdf(data)
         paper_id, inserted = save_extracted_paper(data, extraction)
     except PDFValidationError:

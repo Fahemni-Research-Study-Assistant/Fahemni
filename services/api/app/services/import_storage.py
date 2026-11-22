@@ -38,7 +38,7 @@ async def stage_pdf(
                 size += len(chunk)
 
                 if size > MAX_FILE_SIZE:
-                    raise ValueError("PDF exceeds the 25 MB limit")
+                    raise ValueError("PDF exceeds the 100 MB limit")
 
                 destination.write(chunk)
 

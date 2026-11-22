@@ -331,3 +331,47 @@ def test_old_job_cannot_complete_after_ownership_changes():
         assert progress["imported"] == 1
     finally:
         cleanup_import(redis, import_id)
+
+def test_rejected_file_counts_toward_progress():
+    redis = import_progress.get_redis()
+    import_id = import_progress.create_import(2)
+
+    try:
+        assert import_progress.reject_file(
+            import_id, "rejected-file"
+        ) is True
+
+        result = import_progress.get_import_progress(import_id)
+
+        assert result["rejected"] == 1
+        assert result["processed"] == 1
+        assert result["pending"] == 1
+        assert result["progress_percent"] == 50.0
+
+        files = import_progress.get_import_files(import_id)
+        assert files["files"][0]["status"] == "rejected"
+
+    finally:
+        cleanup_import(redis, import_id)
+
+
+def test_rejected_file_is_counted_only_once():
+    redis = import_progress.get_redis()
+    import_id = import_progress.create_import(2)
+
+    try:
+        assert import_progress.reject_file(
+            import_id, "rejected-file"
+        ) is True
+
+        assert import_progress.reject_file(
+            import_id, "rejected-file"
+        ) is False
+
+        result = import_progress.get_import_progress(import_id)
+
+        assert result["rejected"] == 1
+        assert result["processed"] == 1
+
+    finally:
+        cleanup_import(redis, import_id)

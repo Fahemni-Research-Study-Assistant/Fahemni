@@ -34,3 +34,30 @@ def test_extract_two_pages():
         f"{result['paper_id']}:p2"
     )
 
+
+def test_extract_pdf_removes_null_bytes(monkeypatch):
+    doc = pymupdf.open()
+    page = doc.new_page()
+    page.insert_text((72, 72), "Valid PDF content")
+
+    data = doc.tobytes()
+    doc.close()
+
+    original_get_text = pymupdf.Page.get_text
+
+    def get_text_with_null(self, *args, **kwargs):
+        text = original_get_text(self, *args, **kwargs)
+        return text + "\x00Invalid\x00"
+
+    monkeypatch.setattr(
+        pymupdf.Page,
+        "get_text",
+        get_text_with_null,
+    )
+
+    result = extract_pdf(data)
+    extracted_text = result["pages"][0]["text"]
+
+    assert "\x00" not in extracted_text
+    assert "Valid PDF content" in extracted_text
+    assert "Invalid" in extracted_text

@@ -126,7 +126,7 @@ def test_process_oversized_pdf(
 
     with pytest.raises(
         import_worker.PDFValidationError,
-        match="25 MB limit",
+        match="100 MB limit",
     ):
         import_worker.process_imported_pdf(import_id, file_id)
 
@@ -339,7 +339,7 @@ def test_process_oversized_pdf(
 
     with pytest.raises(
         import_worker.PDFValidationError,
-        match="25 MB limit",
+        match="100 MB limit",
     ):
         import_worker.process_imported_pdf(import_id, file_id)
 

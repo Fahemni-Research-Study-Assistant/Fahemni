@@ -19,7 +19,7 @@ def extract_pdf(data: bytes) -> dict:
             pages.append({
                 "page_number": page_number,
                 "source_id": f"{paper_id}:p{page_number}",
-                "text": page.get_text("text"),
+                "text": page.get_text("text").replace("\x00", ""),
             })
 
     return {

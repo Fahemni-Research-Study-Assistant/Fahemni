@@ -2,6 +2,7 @@
 "use client";
 
 import { useEffect, useState } from "react";
+import FolderImport from "../components/FolderImport";
 
 type HealthResponse = {
   status: string;
@@ -20,7 +21,9 @@ export default function Home() {
           cache: "no-store",
         });
 
-        if (!response.ok) throw new Error("API unavailable");
+        if (!response.ok) {
+          throw new Error("API unavailable");
+        }
 
         const data: HealthResponse = await response.json();
 
@@ -30,11 +33,13 @@ export default function Home() {
           );
         }
       } catch {
-        if (!cancelled) setApiStatus("Disconnected");
+        if (!cancelled) {
+          setApiStatus("Disconnected");
+        }
       }
     }
 
-    checkHealth();
+    void checkHealth();
 
     return () => {
       cancelled = true;
@@ -93,6 +98,8 @@ export default function Home() {
             </div>
           ))}
         </section>
+
+        <FolderImport />
 
         <footer className="mt-20 border-t border-white/10 pt-6 text-sm text-slate-400">
           API status: {apiStatus}

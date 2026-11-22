@@ -21,7 +21,7 @@ async def read_pdf_upload(file: UploadFile) -> bytes:
             if len(data) > MAX_FILE_SIZE:
                 raise HTTPException(
                     status_code=413,
-                    detail="PDF exceeds the 25 MB limit.",
+                    detail="PDF exceeds the 100 MB limit.",
                 )
 
         return bytes(data)

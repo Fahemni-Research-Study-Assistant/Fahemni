@@ -10,24 +10,48 @@ from app.services.import_progress import (
     get_import_progress,
     get_import_files,
     register_file,
-    complete_file,
+    reject_file,
+    fail_queued_file,
     assign_job,
 )
 from app.services.import_storage import stage_pdf
 from app.services.import_worker import process_imported_pdf
 from app.services.redis_client import get_import_queue
 
-router = APIRouter(prefix="/papers/imports", tags=["Paper Imports"])
+
+router = APIRouter(
+    prefix="/papers/imports",
+    tags=["Paper Imports"],
+)
 
 
 class CreateImportRequest(BaseModel):
     total: int = Field(gt=0, le=100000)
 
 
+def record_rejection(import_id: str, file_id: str):
+    """Record an upload rejected before worker processing."""
+    try:
+        reject_file(import_id, file_id)
+    except ValueError as exc:
+        raise HTTPException(
+            status_code=(
+                404 if "not found" in str(exc).lower() else 409
+            ),
+            detail=str(exc),
+        ) from exc
+    except RedisError as exc:
+        raise HTTPException(
+            status_code=503,
+            detail="Import progress service unavailable.",
+        ) from exc
+
+
 @router.post("", status_code=201)
 def create_import_session(request: CreateImportRequest):
     try:
         import_id = create_import(request.total)
+
     except RedisError as exc:
         raise HTTPException(
             status_code=503,
@@ -50,6 +74,8 @@ async def upload_import_file(
 
     if file.content_type != "application/pdf":
         await file.close()
+        record_rejection(import_id, file_id)
+
         raise HTTPException(
             status_code=415,
             detail="Only PDF uploads are supported.",
@@ -58,9 +84,10 @@ async def upload_import_file(
     staged_path = None
     registered = False
     queued_successfully = False
+    job_id = None
 
     try:
-        # 1. Save the PDF to shared storage.
+        # 1. Stage and validate the PDF.
         try:
             staged_path = await stage_pdf(
                 file,
@@ -68,32 +95,39 @@ async def upload_import_file(
                 file_id,
             )
         except ValueError as exc:
+            record_rejection(import_id, file_id)
+
             status_code = (
-                413 if "25 MB limit" in str(exc) else 400
+                413 if "100 MB limit" in str(exc) else 400
             )
+
             raise HTTPException(
                 status_code=status_code,
                 detail=str(exc),
             ) from exc
 
-        # 2. Register the file in Redis.
+        # 2. Register the validated file.
         register_file(import_id, file_id)
         registered = True
 
-        
-        # 3. Generate and register the RQ job ID before enqueueing.
+        # 3. Assign a unique RQ job ID.
         job_id = str(uuid4())
-        assign_job(import_id, file_id, job_id)
 
-        # 4. Submit the processing job using the registered ID.
+        assign_job(
+            import_id,
+            file_id,
+            job_id,
+        )
+
+        # 4. Enqueue the processing job.
         job = get_import_queue().enqueue(
             process_imported_pdf,
             import_id,
             file_id,
             job_id=job_id,
         )
-        queued_successfully = True
 
+        queued_successfully = True
 
         return {
             "import_id": import_id,
@@ -107,17 +141,23 @@ async def upload_import_file(
 
     except ValueError as exc:
         raise HTTPException(
-            status_code=404 if "not found" in str(exc).lower() else 409,
+            status_code=(
+                404
+                if "not found" in str(exc).lower()
+                else 409
+            ),
             detail=str(exc),
         ) from exc
 
     except RedisError as exc:
-        # If registration succeeded but enqueue failed,
-        # attempt to mark the file as failed.
-        if registered:
+        if registered and job_id:
             try:
-                complete_file(import_id, file_id, "failed")
-            except RedisError:
+                fail_queued_file(
+                    import_id,
+                    file_id,
+                    job_id,
+                )
+            except Exception:
                 pass
 
         raise HTTPException(
@@ -126,9 +166,13 @@ async def upload_import_file(
         ) from exc
 
     except Exception as exc:
-        if registered:
+        if registered and job_id:
             try:
-                complete_file(import_id, file_id, "failed")
+                fail_queued_file(
+                    import_id,
+                    file_id,
+                    job_id,
+                )
             except Exception:
                 pass
 
@@ -140,6 +184,7 @@ async def upload_import_file(
     finally:
         if staged_path is not None and not queued_successfully:
             staged_path.unlink(missing_ok=True)
+
 
 @router.get("/{import_id}")
 def get_import_session(import_id: str):
@@ -158,10 +203,10 @@ def get_import_session(import_id: str):
             detail="Import service unavailable",
         ) from exc
 
+
 @router.get("/{import_id}/files")
 def get_import_file_statuses(import_id: str):
-    """Return the status of every registered PDF."""
-
+    """Return the individual status of every uploaded file."""
     try:
         return get_import_files(import_id)
 

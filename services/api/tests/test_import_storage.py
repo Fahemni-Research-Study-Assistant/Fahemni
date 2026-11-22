@@ -52,7 +52,7 @@ async def test_stage_oversized_pdf(storage, monkeypatch):
     import_id = str(uuid4())
     file_id = str(uuid4())
 
-    with pytest.raises(ValueError, match="25 MB limit"):
+    with pytest.raises(ValueError, match="100 MB limit"):
         await import_storage.stage_pdf(
             make_upload("large.pdf", b"%PDF-" + b"x" * 20),
             import_id,
