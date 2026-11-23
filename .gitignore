@@ -113,6 +113,9 @@ weights/
 runs/
 wandb/
 mlruns/
+/mlruns/
+/mlartifacts/
+/mlflow.db
 mlartifacts/
 lightning_logs/
 tensorboard/
