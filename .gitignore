@@ -345,3 +345,6 @@ logs/
 # OS
 .DS_Store
 Thumbs.db
+
+
+/ai-models/inference/results/
