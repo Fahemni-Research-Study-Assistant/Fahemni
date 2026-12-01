@@ -4,6 +4,7 @@ from fastapi.middleware.cors import CORSMiddleware
 from app.routers.concepts import router as concepts_router
 from app.routers.papers import router as papers_router
 from app.routers.study import router as study_router
+from app.routers.workflows import router as workflows_router
 
 app = FastAPI(
     title="Fahemni API",
@@ -22,6 +23,7 @@ app.add_middleware(
 app.include_router(papers_router)
 app.include_router(concepts_router)
 app.include_router(study_router)
+app.include_router(workflows_router)
 
 
 @app.get("/health", tags=["Health"])
