@@ -267,3 +267,37 @@ def test_jargon_insufficient_evidence(pipeline):
 
     assert result["content"] == INSUFFICIENT_STUDY_EVIDENCE
     assert result["citations"] == []
+
+def test_prompt_contains_only_real_citation_identifiers(pipeline):
+    from app.rag.rag_schemas import build_grounded_prompt
+    from app.rag.study_features import CITATION_PATTERN
+
+    passages = pipeline.retrieve("Retrieval")
+
+    prompt = build_grounded_prompt(
+        "What is retrieval?",
+        passages,
+    )
+
+    allowed = {
+        (passage.paper_id, passage.passage_id)
+        for passage in passages
+    }
+
+    references = set(CITATION_PATTERN.findall(prompt))
+
+    assert references == allowed
+    assert "[example:p1]" not in prompt
+    assert "120 participants" not in prompt
+
+
+def test_rejects_foreign_example_citation(pipeline):
+    pipeline.generate.return_value = (
+        "The study included 120 participants [example:p1]."
+    )
+
+    with pytest.raises(
+        CitationValidationError,
+        match="different paper",
+    ):
+        pipeline.ask("What accuracy was reported?")
