@@ -51,6 +51,7 @@ async def upload_paper(
                 db,
                 file.filename or "uploaded.pdf",
                 result,
+                data=bytes(data),
             )
         except SQLAlchemyError as exc:
             raise HTTPException(
@@ -60,7 +61,7 @@ async def upload_paper(
 
         return {
             "paper_id": str(paper.paper_id),
-            "status": "stored",
+            "status": "stored" if str(paper.paper_id) == result["paper_id"] else "duplicate",
             "page_count": paper.page_count,
         }
 

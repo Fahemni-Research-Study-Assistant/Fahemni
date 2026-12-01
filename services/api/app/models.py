@@ -22,6 +22,9 @@ class Paper(Base):
     paper_id = Column(UUID(as_uuid=True), primary_key=True, default=uuid4)
     filename = Column(Text, nullable=False)
     title = Column(Text, nullable=True)
+    doi = Column(Text, nullable=True, unique=True, index=True)
+    arxiv_id = Column(Text, nullable=True, unique=True, index=True)
+    content_hash = Column(Text, nullable=True, unique=True, index=True)
     page_count = Column(Integer, nullable=False)
     created_at = Column(
         DateTime(timezone=True), nullable=False, server_default=func.now()
