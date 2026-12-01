@@ -1,15 +1,17 @@
 from pathlib import Path
+from uuid import UUID, uuid4
 
-from fastapi.testclient import TestClient
+import pytest
+from sqlalchemy import func, select
+from sqlalchemy.exc import IntegrityError
 
-from app.main import app
-
-client = TestClient(app)
+from app.models import Paper, Passage
+from app.services.paper_store import save_extracted_paper
 
 FIXTURES = Path(__file__).parent / "fixtures"
 
 
-def test_upload_valid_pdf():
+def test_upload_valid_pdf(client):
     data = (FIXTURES / "sample_multi_page.pdf").read_bytes()
 
     response = client.post(
@@ -20,13 +22,56 @@ def test_upload_valid_pdf():
     assert response.status_code == 200
 
     result = response.json()
-
-    assert result["status"] == "extracted_not_persisted"
+    assert result["status"] == "stored"
     assert result["page_count"] == 3
-    assert isinstance(result["paper_id"], str)
+    UUID(result["paper_id"])
+
+    response = client.get(f"/papers/{result['paper_id']}")
+
+    assert response.status_code == 200
+
+    stored = response.json()
+    assert stored["paper_id"] == result["paper_id"]
+    assert stored["filename"] == "sample.pdf"
+    assert stored["page_count"] == 3
+    assert len(stored["passages"]) == 3
+
+    for number, passage in enumerate(stored["passages"], start=1):
+        UUID(passage["passage_id"])
+        assert passage["passage_number"] == number
+        assert passage["page_number"] == number
+        assert passage["source_id"] == f"{result['paper_id']}:p{number}"
+        assert passage["text"].strip()
 
 
-def test_upload_invalid_pdf():
+def test_upload_blank_page(client):
+    data = (FIXTURES / "sample_blank_page.pdf").read_bytes()
+
+    response = client.post(
+        "/papers",
+        files={"file": ("blank.pdf", data, "application/pdf")},
+    )
+
+    assert response.status_code == 200
+
+    paper_id = response.json()["paper_id"]
+    response = client.get(f"/papers/{paper_id}")
+
+    assert response.status_code == 200
+    assert response.json()["passages"][0]["text"] == ""
+
+
+def test_unknown_paper(client):
+    response = client.get(f"/papers/{uuid4()}")
+    assert response.status_code == 404
+
+
+def test_invalid_paper_id(client):
+    response = client.get("/papers/not-a-uuid")
+    assert response.status_code == 422
+
+
+def test_upload_invalid_pdf(client):
     response = client.post(
         "/papers",
         files={"file": ("invalid.pdf", b"not a pdf", "application/pdf")},
@@ -35,7 +80,7 @@ def test_upload_invalid_pdf():
     assert response.status_code == 422
 
 
-def test_upload_wrong_file_type():
+def test_upload_wrong_file_type(client):
     response = client.post(
         "/papers",
         files={"file": ("notes.txt", b"hello", "text/plain")},
@@ -44,7 +89,7 @@ def test_upload_wrong_file_type():
     assert response.status_code == 415
 
 
-def test_upload_oversized_pdf():
+def test_upload_oversized_pdf(client):
     data = b"%PDF-" + b"x" * (25 * 1024 * 1024)
 
     response = client.post(
@@ -53,3 +98,37 @@ def test_upload_oversized_pdf():
     )
 
     assert response.status_code == 413
+
+
+def test_failed_save_leaves_no_partial_paper(db):
+    paper_id = uuid4()
+
+    extracted = {
+        "paper_id": str(paper_id),
+        "page_count": 2,
+        "pages": [
+            {
+                "page_number": 1,
+                "source_id": f"{paper_id}:p1",
+                "text": "Valid page",
+            },
+            {
+                "page_number": 0,
+                "source_id": f"{paper_id}:p0",
+                "text": "Invalid page",
+            },
+        ],
+    }
+
+    with pytest.raises(IntegrityError):
+        save_extracted_paper(db, "bad-page.pdf", extracted)
+
+    assert db.get(Paper, paper_id) is None
+
+    count = db.scalar(
+        select(func.count())
+        .select_from(Passage)
+        .where(Passage.paper_id == paper_id)
+    )
+
+    assert count == 0

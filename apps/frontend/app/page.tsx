@@ -3,6 +3,7 @@
 
 import { useEffect, useState } from "react";
 import Link from "next/link";
+import FolderImport from "../components/FolderImport";
 
 type HealthResponse = {
   status: string;
@@ -99,6 +100,8 @@ export default function Home() {
             </div>
           ))}
         </section>
+
+        <FolderImport />
 
         <footer className="mt-20 border-t border-white/10 pt-6 text-sm text-slate-400">
           API status: {apiStatus}
