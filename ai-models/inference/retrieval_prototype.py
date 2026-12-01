@@ -15,6 +15,11 @@ class Passage:
     paper_id: str
     passage_id: str
     text: str
+    page_number: int | None = None
+    source_id: str | None = None
+    section_title: str | None = None
+    start_offset: int | None = None
+    end_offset: int | None = None
 
 
 SAMPLE_PASSAGES = [
@@ -113,6 +118,11 @@ class SemanticRetriever:
                     "passage_id": passage.passage_id,
                     "text": passage.text,
                     "score": float(score),
+                    "page_number": passage.page_number,
+                    "source_id": passage.source_id,
+                    "section_title": passage.section_title,
+                    "start_offset": passage.start_offset,
+                    "end_offset": passage.end_offset,
                 }
             )
 
