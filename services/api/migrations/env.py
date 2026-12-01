@@ -4,6 +4,7 @@ from alembic import context
 
 from app import models
 from app import study_models  # noqa: F401 — register Week 2 metadata
+from app import workflow_models  # noqa: F401 - register Week 3 metadata
 from app.database import engine
 
 
