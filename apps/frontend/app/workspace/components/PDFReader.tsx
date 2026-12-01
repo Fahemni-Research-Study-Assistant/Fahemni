@@ -124,8 +124,8 @@ export default function PDFReader({
     const controller = new AbortController();
     requestRef.current = controller;
     try {
-      const endpoint = process.env.NEXT_PUBLIC_PAPER_UPLOAD_URL;
-      if (!endpoint) throw new Error("Paper upload API is not configured.");
+      const endpoint =
+        process.env.NEXT_PUBLIC_PAPER_UPLOAD_URL ?? "/backend/papers";
       const body = new FormData();
       body.append(process.env.NEXT_PUBLIC_PAPER_FILE_FIELD || "file", selectedFile);
       const response = await fetch(endpoint, {
