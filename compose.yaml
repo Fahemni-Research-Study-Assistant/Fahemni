@@ -23,8 +23,11 @@ services:
       DATABASE_URL: postgresql+psycopg://fahemni:${POSTGRES_PASSWORD:?Set POSTGRES_PASSWORD in .env}@postgres:5432/fahemni
       REDIS_URL: redis://redis:6379/0
       OLLAMA_URL: ${OLLAMA_URL:-http://host.docker.internal:11434}
+      IMPORT_DIR: /data/imports
     extra_hosts:
       - "host.docker.internal:host-gateway"
+    volumes:
+      - import_data:/data/imports
     depends_on:
       postgres:
         condition: service_healthy
