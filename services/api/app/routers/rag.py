@@ -1,5 +1,5 @@
 """FastAPI endpoints for grounded research-paper study."""
-
+import logging
 from collections.abc import Callable, Iterator
 from typing import Annotated, TypeVar
 from uuid import UUID
@@ -25,10 +25,15 @@ from app.rag.api_schemas import (
     SummaryResponse,
 )
 from app.rag.citation_validator import CitationValidationError
-from app.rag.generation import RAGGenerator
+from app.rag.generation import (
+    RAGGenerator,
+    StructuredRAGGenerator,
+)
 from app.rag.pipeline import RAGPipeline
 from app.rag.rag_schemas import RAGResponse
 from app.services.paper_store import get_stored_paper
+
+logger = logging.getLogger(__name__)
 
 router = APIRouter(
     prefix="/papers",
@@ -70,10 +75,12 @@ def get_pipeline(
 
     try:
         generator = RAGGenerator(client)
+        structured_generator = StructuredRAGGenerator(client)
 
         pipeline = RAGPipeline(
             generate=generator,
             model_name=generator.model_name,
+            structured_generate=structured_generator,
         )
 
         try:
@@ -104,18 +111,27 @@ def execute_feature(operation: Callable[[], T]) -> T:
         return operation()
 
     except LLMUnavailableError as exc:
+        logger.warning("RAG language model unavailable.")
+
         raise HTTPException(
             status_code=503,
             detail="The language model is unavailable.",
         ) from exc
 
     except CitationValidationError as exc:
+        logger.warning("RAG citation validation failed.")
+
         raise HTTPException(
             status_code=502,
             detail="Generated citations could not be validated.",
         ) from exc
 
     except (LLMError, RuntimeError, ValueError) as exc:
+        logger.warning(
+            "RAG generation failed: %s",
+            type(exc).__name__,
+        )
+
         raise HTTPException(
             status_code=502,
             detail="A valid grounded response could not be generated.",

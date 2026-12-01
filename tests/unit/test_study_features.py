@@ -167,3 +167,113 @@ def test_rejects_invalid_background_label(passages):
 def test_background_labeling_empty_passages(service):
     with pytest.raises(ValueError, match="At least one passage"):
         service.label_background([])
+
+def test_retries_missing_citation(passages):
+    responses = iter([
+        "RAG combines retrieval and generation.",
+        "RAG combines retrieval and generation [paper_001:p1].",
+    ])
+
+    service = StudyFeatureService(
+        generate=lambda prompt: next(responses)
+    )
+
+    result = service.explain_jargon("RAG", passages)
+
+    assert len(result["citations"]) == 1
+    assert result["citations"][0].passage_id == "p1"
+
+
+def test_retries_malformed_citation(passages):
+    responses = iter([
+        "RAG combines retrieval and generation (paper_001:p1).",
+        "RAG combines retrieval and generation [paper_001:p1].",
+    ])
+
+    service = StudyFeatureService(
+        generate=lambda prompt: next(responses)
+    )
+
+    result = service.explain_jargon("RAG", passages)
+
+    assert len(result["citations"]) == 1
+
+
+def test_citation_retry_is_bounded(passages):
+    from unittest.mock import Mock
+
+    generate = Mock(
+        return_value="Unsupported answer [paper_001:fake]."
+    )
+
+    service = StudyFeatureService(generate=generate)
+
+    with pytest.raises(ValueError, match="unsupported citation"):
+        service.explain_jargon("RAG", passages)
+
+    assert generate.call_count == 2
+
+
+def test_background_recovers_from_citation_failure(passages):
+    responses = iter([
+        "Dense retrieval uses vectors.",
+        "Dense retrieval uses vectors [paper_001:p2].",
+        "Dense retrieval finds information using vector similarity.",
+    ])
+
+    service = StudyFeatureService(
+        generate=lambda prompt: next(responses)
+    )
+
+    result = service.explain_background(
+        "Dense retrieval",
+        passages,
+    )
+
+    assert len(result["paper_evidence"]["citations"]) == 1
+    assert (
+        result["paper_evidence"]["citations"][0].passage_id
+        == "p2"
+    )
+    assert result["general_background"]["citations"] == []
+
+def test_jargon_prompt_restricts_acronym_expansion(passages):
+    from unittest.mock import Mock
+
+    generate = Mock(
+        return_value=(
+            "RAG combines retrieval and generation "
+            "[paper_001:p1]."
+        )
+    )
+
+    service = StudyFeatureService(generate=generate)
+
+    service.explain_jargon("RAG", passages)
+
+    prompt = generate.call_args.args[0]
+
+    assert "Do not expand acronyms" in prompt
+    assert "Do not use outside knowledge" in prompt
+    assert "Do not invent examples" in prompt
+
+
+def test_background_prompt_restricts_acronym_expansion(passages):
+    from unittest.mock import Mock
+
+    generate = Mock(
+        side_effect=[
+            "RAG combines retrieval and generation [paper_001:p1].",
+            "RAG uses retrieval to provide relevant context.",
+        ]
+    )
+
+    service = StudyFeatureService(generate=generate)
+
+    result = service.explain_background("RAG", passages)
+
+    background_prompt = generate.call_args_list[1].args[0]
+
+    assert "Do not expand acronyms" in background_prompt
+    assert "Do not include citations" in background_prompt
+    assert result["general_background"]["citations"] == []

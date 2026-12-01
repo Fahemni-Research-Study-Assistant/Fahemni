@@ -158,14 +158,30 @@ def test_missing_section(pipeline):
 
 
 def test_full_paper_summary(pipeline):
-    pipeline.generate.return_value = (
-        "Retrieval grounds answers [paper_001:p1-c1]."
-    )
+    pipeline.generate.side_effect = [
+        "Retrieval grounds answers [paper_001:p1-c1].",
+        (
+            "Dense retrieval uses embeddings [paper_001:p1-c2]. "
+            "FAISS searches vectors [paper_001:p2-c1]."
+        ),
+    ]
 
     result = pipeline.summarize_paper()
 
     assert result["passage_count"] == 3
-    assert result["batch_count"] == 1
+    assert result["batch_count"] == 2
+    assert len(result["citations"]) == 3
+
+    assert {
+        citation.passage_id
+        for citation in result["citations"]
+    } == {
+        "p1-c1",
+        "p1-c2",
+        "p2-c1",
+    }
+
+    assert pipeline.generate.call_count == 2
 
 
 def test_jargon(pipeline):
@@ -301,3 +317,42 @@ def test_rejects_foreign_example_citation(pipeline):
         match="different paper",
     ):
         pipeline.ask("What accuracy was reported?")
+
+def test_full_summary_uses_section_specific_prompts(pipeline):
+    pipeline.generate.side_effect = [
+        "Retrieval grounds answers [paper_001:p1-c1].",
+        (
+            "Dense retrieval uses embeddings [paper_001:p1-c2]. "
+            "FAISS searches vectors [paper_001:p2-c1]."
+        ),
+    ]
+
+    result = pipeline.summarize_paper()
+
+    prompts = [
+        call.args[0]
+        for call in pipeline.generate.call_args_list
+    ]
+
+    assert result["batch_count"] == 2
+    assert "Introduction" in prompts[0]
+    assert "Methodology" in prompts[1]
+    assert "Do not summarize the entire paper" in prompts[0]
+    assert "Do not summarize the entire paper" in prompts[1]
+
+
+def test_full_summary_rejects_uncited_batch(pipeline):
+    from app.rag.study_features import (
+        INSUFFICIENT_STUDY_EVIDENCE,
+    )
+
+    pipeline.generate.side_effect = [
+        "Retrieval grounds answers [paper_001:p1-c1].",
+        INSUFFICIENT_STUDY_EVIDENCE,
+    ]
+
+    with pytest.raises(
+        CitationValidationError,
+        match="Summary batch contains no supporting citations",
+    ):
+        pipeline.summarize_paper()

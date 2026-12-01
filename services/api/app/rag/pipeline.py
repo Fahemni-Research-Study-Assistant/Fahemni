@@ -3,7 +3,11 @@
 from collections.abc import Callable
 from dataclasses import asdict
 
-from app.rag.citation_validator import validate_citations
+from app.rag.citation_validator import (
+    CitationValidationError,
+    validate_citations,
+)
+from app.rag.generation import GroundedResponse
 from app.rag.passage_preparation import prepare_passages
 from app.rag.rag_schemas import (
     Citation,
@@ -29,6 +33,9 @@ class RAGPipeline:
         model_name: str,
         retriever: SemanticRetriever | None = None,
         max_context_chars: int = 6000,
+        structured_generate: Callable[
+            [str, list[str]], GroundedResponse
+        ] | None = None,
     ):
         if max_context_chars < 1:
             raise ValueError("Context budget must be positive.")
@@ -37,7 +44,10 @@ class RAGPipeline:
         self.model_name = model_name
         self.retriever = retriever
         self.max_context_chars = max_context_chars
-        self.study = StudyFeatureService(generate)
+        self.study = StudyFeatureService(
+            generate=generate,
+            structured_generate=structured_generate,
+        )
 
         self.paper_id: str | None = None
         self.passages: list[Passage] = []
@@ -259,7 +269,16 @@ class RAGPipeline:
             if cost > self.max_context_chars:
                 raise ValueError("Passage exceeds context budget.")
 
-            if batch and used + cost > self.max_context_chars:
+            section_changed = (
+                bool(batch)
+                and section_title is None
+                and passage.section_title != batch[-1].section_title
+            )
+
+            if batch and (
+                used + cost > self.max_context_chars
+                or section_changed
+            ):
                 batches.append(batch)
                 batch = []
                 used = 0
@@ -274,12 +293,21 @@ class RAGPipeline:
         citations = {}
 
         for batch in batches:
-            if section_title is None:
-                result = self.study.summarize_paper(batch)
-            else:
+            batch_section = (
+                section_title or batch[0].section_title
+            )
+
+            if batch_section:
                 result = self.study.summarize_section(
-                    section_title,
+                    batch_section,
                     batch,
+                )
+            else:
+                result = self.study.summarize_paper(batch)
+
+            if not result["citations"]:
+                raise CitationValidationError(
+                    "Summary batch contains no supporting citations."
                 )
 
             summaries.append(result["content"])
