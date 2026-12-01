@@ -13,11 +13,11 @@ INFERENCE_DIR = (
 )
 sys.path.insert(0, str(INFERENCE_DIR))
 
-from citation_validator import (
+from app.rag.citation_validator import (
     CitationValidationError,
     validate_citations,
 )
-from rag_schemas import Citation, RetrievedPassage
+from app.rag.rag_schemas import Citation, RetrievedPassage
 
 
 @pytest.fixture

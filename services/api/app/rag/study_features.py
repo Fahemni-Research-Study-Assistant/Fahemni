@@ -4,8 +4,8 @@
 import re
 from collections.abc import Callable, Sequence
 
-from citation_validator import validate_citations
-from rag_schemas import Citation, RetrievedPassage
+from app.rag.citation_validator import validate_citations
+from app.rag.rag_schemas import Citation, RetrievedPassage
 
 CITATION_PATTERN = re.compile(r"\[([^\[\]\s:]+):([^\[\]\s:]+)\]")
 

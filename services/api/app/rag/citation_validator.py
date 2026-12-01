@@ -1,9 +1,8 @@
 
 """Validate citations against passages retrieved by Fahemni."""
-
 from collections.abc import Sequence
 
-from rag_schemas import Citation, RetrievedPassage
+from app.rag.rag_schemas import Citation, RetrievedPassage
 
 
 class CitationValidationError(ValueError):

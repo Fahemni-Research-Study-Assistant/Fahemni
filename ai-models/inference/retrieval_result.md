@@ -28,7 +28,7 @@ The embedding model is downloaded and cached locally on first use. Model weights
 
 The prototype is implemented in:
 
-`ai-models/inference/retrieval_prototype.py`
+`services/api/app/rag/retrieval_prototype.py`
 
 The retrieval workflow consists of:
 
@@ -59,7 +59,7 @@ No private PDFs or research documents are required.
 From the repository root:
 
 ```powershell
-python ai-models/inference/retrieval_prototype.py
+python -m services.api.app.rag.retrieval_prototype
 ```
 
 The demonstration query is:
@@ -117,7 +117,7 @@ Expected result: eight passing tests.
 Run Ruff:
 
 ```powershell
-python -m ruff check ai-models/inference/retrieval_prototype.py tests/unit/test_retrieval_prototype.py
+python -m ruff check services/api/app/rag/retrieval_prototype.py tests/unit/test_retrieval_prototype.py
 ```
 
 Expected result: `All checks passed!`

@@ -13,8 +13,8 @@ INFERENCE_DIR = (
 )
 sys.path.insert(0, str(INFERENCE_DIR))
 
-from rag_schemas import RetrievedPassage
-from study_features import StudyFeatureService
+from app.rag.rag_schemas import RetrievedPassage
+from app.rag.study_features import StudyFeatureService
 
 
 @pytest.fixture

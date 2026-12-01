@@ -1,7 +1,7 @@
 
 """Prepare retrieval passages from Fahemni's stored paper contract."""
 
-from retrieval_prototype import Passage
+from app.rag.retrieval_prototype import Passage
 
 
 def prepare_passages(
