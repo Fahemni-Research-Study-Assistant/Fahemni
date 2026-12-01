@@ -1,17 +1,64 @@
 from uuid import UUID
 
-from sqlalchemy import select
+from sqlalchemy import select, or_
+from sqlalchemy.exc import IntegrityError
+from app.services.duplicates import normalize_doi, normalize_arxiv_id, pdf_sha256
 from sqlalchemy.orm import Session
 
 from app.models import Paper, Passage
 
 
-def save_extracted_paper(db: Session, filename: str, extracted: dict) -> Paper:
+def find_duplicate(db, *, data=None, doi=None, arxiv_id=None):
+    identities = {}
+    if data is not None:
+        identities["content_hash"] = pdf_sha256(data)
+    if doi:
+        identities["doi"] = normalize_doi(doi)
+    if arxiv_id:
+        identities["arxiv_id"] = normalize_arxiv_id(arxiv_id)
+    if not identities:
+        return None
+    matches = db.scalars(select(Paper).where(or_(*[
+        getattr(Paper, key) == value for key, value in identities.items()
+    ]))).all()
+    if len(matches) > 1:
+        raise ValueError("Identifiers refer to different existing papers")
+    return matches[0] if matches else None
+
+
+def _enrich_duplicate(db, paper, *, data, doi, arxiv_id, title):
+    # Lock before attaching metadata so simultaneous imports cannot overwrite identity.
+    paper = db.scalar(select(Paper).where(Paper.paper_id == paper.paper_id)
+                      .with_for_update().execution_options(populate_existing=True))
+    for name, value in (("doi", normalize_doi(doi) if doi else None),
+                        ("arxiv_id", normalize_arxiv_id(arxiv_id) if arxiv_id else None)):
+        current = getattr(paper, name)
+        if value and current and value != current:
+            raise ValueError("Conflicting identity for an existing PDF")
+        if value and not current:
+            setattr(paper, name, value)
+    if data is not None and not paper.content_hash:
+        paper.content_hash = pdf_sha256(data)
+    if title and not paper.title:
+        paper.title = title
+    db.commit()
+    return paper
+
+
+def save_extracted_paper(db: Session, filename: str, extracted: dict,
+                         *, data=None, doi=None, arxiv_id=None, title=None) -> Paper:
+    existing = find_duplicate(db, data=data, doi=doi, arxiv_id=arxiv_id)
+    if existing:
+        return _enrich_duplicate(db, existing, data=data, doi=doi, arxiv_id=arxiv_id, title=title)
     paper_id = UUID(extracted["paper_id"])
 
     paper = Paper(
         paper_id=paper_id,
         filename=filename,
+        title=title,
+        doi=normalize_doi(doi) if doi else None,
+        arxiv_id=normalize_arxiv_id(arxiv_id) if arxiv_id else None,
+        content_hash=pdf_sha256(data) if data is not None else None,
         page_count=extracted["page_count"],
     )
 
@@ -33,6 +80,12 @@ def save_extracted_paper(db: Session, filename: str, extracted: dict) -> Paper:
 
         db.commit()
 
+    except IntegrityError:
+        db.rollback()
+        existing = find_duplicate(db, data=data, doi=doi, arxiv_id=arxiv_id)
+        if existing:
+            return _enrich_duplicate(db, existing, data=data, doi=doi, arxiv_id=arxiv_id, title=title)
+        raise
     except Exception:
         db.rollback()
         raise
