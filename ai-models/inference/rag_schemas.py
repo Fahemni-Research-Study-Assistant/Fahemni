@@ -7,36 +7,52 @@ from pydantic import BaseModel, ConfigDict, Field, field_validator
 class RAGRequest(BaseModel):
     """A student's question about a research paper."""
 
-    model_config = ConfigDict(extra="forbid")
+    model_config = ConfigDict(
+        extra="forbid",
+        str_strip_whitespace=True,
+    )
 
     paper_id: str = Field(min_length=1)
     question: str = Field(min_length=1)
     top_k: int = Field(default=3, ge=1, le=20)
 
-    @field_validator("paper_id", "question")
-    @classmethod
-    def reject_blank_text(cls, value: str) -> str:
-        value = value.strip()
-        if not value:
-            raise ValueError("Value cannot be blank.")
-        return value
-
 
 class RetrievedPassage(BaseModel):
     """A passage returned by the semantic retriever."""
 
-    model_config = ConfigDict(extra="forbid")
+    model_config = ConfigDict(
+        extra="forbid",
+        str_strip_whitespace=True,
+    )
 
     paper_id: str = Field(min_length=1)
     passage_id: str = Field(min_length=1)
     text: str = Field(min_length=1)
     score: float = Field(ge=-1.0, le=1.0)
 
+    @field_validator("score", mode="before")
+    @classmethod
+    def correct_score_rounding(cls, value):
+        """Correct negligible floating-point deviations."""
+        if isinstance(value, (int, float)):
+            tolerance = 1e-6
+
+            if 1.0 < value <= 1.0 + tolerance:
+                return 1.0
+
+            if -1.0 - tolerance <= value < -1.0:
+                return -1.0
+
+        return value
+
 
 class Citation(BaseModel):
     """A reference to a passage supporting an answer."""
 
-    model_config = ConfigDict(extra="forbid")
+    model_config = ConfigDict(
+        extra="forbid",
+        str_strip_whitespace=True,
+    )
 
     paper_id: str = Field(min_length=1)
     passage_id: str = Field(min_length=1)
@@ -46,7 +62,10 @@ class Citation(BaseModel):
 class RAGResponse(BaseModel):
     """A generated answer with supporting citations."""
 
-    model_config = ConfigDict(extra="forbid")
+    model_config = ConfigDict(
+        extra="forbid",
+        str_strip_whitespace=True,
+    )
 
     paper_id: str = Field(min_length=1)
     question: str = Field(min_length=1)

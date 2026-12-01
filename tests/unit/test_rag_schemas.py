@@ -152,3 +152,124 @@ def test_prompt_rejects_blank_question():
             question="   ",
             passages=[passage],
         )
+
+
+
+TEXT_FIELD_CASES = [
+    (
+        rag_schemas.RAGRequest,
+        {
+            "paper_id": "paper_001",
+            "question": "What is RAG?",
+        },
+        ("paper_id", "question"),
+    ),
+    (
+        rag_schemas.RetrievedPassage,
+        {
+            "paper_id": "paper_001",
+            "passage_id": "p1",
+            "text": "Example passage.",
+            "score": 0.9,
+        },
+        ("paper_id", "passage_id", "text"),
+    ),
+    (
+        rag_schemas.Citation,
+        {
+            "paper_id": "paper_001",
+            "passage_id": "p1",
+        },
+        ("paper_id", "passage_id"),
+    ),
+    (
+        rag_schemas.RAGResponse,
+        {
+            "paper_id": "paper_001",
+            "question": "What is RAG?",
+            "answer": "RAG combines retrieval and generation.",
+            "model_name": "qwen2.5:3b",
+        },
+        ("paper_id", "question", "answer", "model_name"),
+    ),
+]
+
+
+@pytest.mark.parametrize("schema,payload,fields", TEXT_FIELD_CASES)
+@pytest.mark.parametrize("blank", ["", "   ", "\t\n"])
+def test_required_text_fields_reject_blank_values(
+    schema, payload, fields, blank
+):
+    for field in fields:
+        invalid_payload = {**payload, field: blank}
+
+        with pytest.raises(ValidationError) as exc_info:
+            schema(**invalid_payload)
+
+        assert any(
+            error["loc"] == (field,)
+            for error in exc_info.value.errors()
+        )
+
+
+@pytest.mark.parametrize("schema,payload,fields", TEXT_FIELD_CASES)
+def test_required_text_fields_strip_whitespace(
+    schema, payload, fields
+):
+    padded_payload = {
+        **payload,
+        **{
+            field: f"  {payload[field]}  "
+            for field in fields
+        },
+    }
+
+    result = schema(**padded_payload)
+
+    for field in fields:
+        assert getattr(result, field) == payload[field]
+
+
+@pytest.mark.parametrize(
+    "raw_score,expected",
+    [
+        (1.000000238418579, 1.0),
+        (-1.000000238418579, -1.0),
+        (1.0, 1.0),
+        (-1.0, -1.0),
+        (0.84, 0.84),
+        (0.0, 0.0),
+    ],
+)
+def test_similarity_score_rounding(raw_score, expected):
+    passage = rag_schemas.RetrievedPassage(
+        paper_id="paper_001",
+        passage_id="p1",
+        text="Example passage.",
+        score=raw_score,
+    )
+
+    assert passage.score == expected
+
+
+@pytest.mark.parametrize(
+    "score",
+    [
+        1.0001,
+        -1.0001,
+        1.5,
+        -1.5,
+        float("nan"),
+        float("inf"),
+        float("-inf"),
+    ],
+)
+def test_rejects_genuinely_invalid_similarity_scores(score):
+    with pytest.raises(ValidationError):
+        rag_schemas.RetrievedPassage(
+            paper_id="paper_001",
+            passage_id="p1",
+            text="Example passage.",
+            score=score,
+        )
+
