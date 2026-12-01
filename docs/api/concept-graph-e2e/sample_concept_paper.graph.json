@@ -1,0 +1,118 @@
+{
+  "schema_version": "1.1",
+  "paper_id": "7017a4a8-9a4a-49a6-9407-41fb3fddb480",
+  "model": "qwen2.5:3b",
+  "concepts": [
+    {
+      "concept_id": "learning-rate",
+      "label": "learning rate",
+      "explanation": "The learning rate is the small number used to adjust the weights during training.",
+      "explanation_origin": "paper",
+      "relevance": "The learning rate is crucial for the training process and affects how quickly the model learns.",
+      "relevance_score": 0.683,
+      "evidence": [
+        {
+          "paper_id": "7017a4a8-9a4a-49a6-9407-41fb3fddb480",
+          "passage_id": "7017a4a8-9a4a-49a6-9407-41fb3fddb480:p2",
+          "page": 2,
+          "quote": "If the learning rate is too large, the loss can jump around and never settle."
+        }
+      ]
+    },
+    {
+      "concept_id": "gradient",
+      "label": "gradient",
+      "explanation": "The gradient is a vector of partial derivatives that points in the direction of steepest increase in the loss function.",
+      "explanation_origin": "paper",
+      "relevance": "The gradient guides the weight updates during training.",
+      "relevance_score": 0.533,
+      "evidence": [
+        {
+          "paper_id": "7017a4a8-9a4a-49a6-9407-41fb3fddb480",
+          "passage_id": "7017a4a8-9a4a-49a6-9407-41fb3fddb480:p2",
+          "page": 2,
+          "quote": "The gradient points in the direction in which the loss increases fastest"
+        }
+      ]
+    },
+    {
+      "concept_id": "backpropagation",
+      "label": "backpropagation",
+      "explanation": "Backpropagation is an algorithm used to compute the gradient of the loss function with respect to the network's weights.",
+      "explanation_origin": "paper",
+      "relevance": "Backpropagation is essential for computing the gradient efficiently in large networks.",
+      "relevance_score": 0.533,
+      "evidence": [
+        {
+          "paper_id": "7017a4a8-9a4a-49a6-9407-41fb3fddb480",
+          "passage_id": "7017a4a8-9a4a-49a6-9407-41fb3fddb480:p3",
+          "page": 3,
+          "quote": "Backpropagation is the algorithm that computes the gradient efficiently."
+        }
+      ]
+    },
+    {
+      "concept_id": "validation-set",
+      "label": "validation set",
+      "explanation": "A validation set is a subset of the training data used to monitor the model's performance during training and prevent overfitting.",
+      "explanation_origin": "paper",
+      "relevance": "The validation set helps in stopping training when the model starts to overfit.",
+      "relevance_score": 0.383,
+      "evidence": [
+        {
+          "paper_id": "7017a4a8-9a4a-49a6-9407-41fb3fddb480",
+          "passage_id": "7017a4a8-9a4a-49a6-9407-41fb3fddb480:p3",
+          "page": 3,
+          "quote": "Holding out a validation set and stopping training when the validation loss starts to rise is a simple way to reduce overfitting."
+        }
+      ]
+    },
+    {
+      "concept_id": "derivative",
+      "label": "derivative",
+      "explanation": "A derivative describes how a function's output changes with a small change in its input.",
+      "explanation_origin": "paper",
+      "relevance": "Derivatives are used to compute the gradient.",
+      "relevance_score": 0.383,
+      "evidence": [
+        {
+          "paper_id": "7017a4a8-9a4a-49a6-9407-41fb3fddb480",
+          "passage_id": "7017a4a8-9a4a-49a6-9407-41fb3fddb480:p2",
+          "page": 2,
+          "quote": "A derivative describes how much a function's output changes when its input changes slightly."
+        }
+      ]
+    },
+    {
+      "concept_id": "overfitting",
+      "label": "overfitting",
+      "explanation": "Overfitting occurs when a model learns the training data too well and performs poorly on new, unseen data.",
+      "explanation_origin": "paper",
+      "relevance": "Overfitting is a common problem in machine learning and can be mitigated by using a validation set.",
+      "relevance_score": 0.383,
+      "evidence": [
+        {
+          "paper_id": "7017a4a8-9a4a-49a6-9407-41fb3fddb480",
+          "passage_id": "7017a4a8-9a4a-49a6-9407-41fb3fddb480:p3",
+          "page": 3,
+          "quote": "A network that fits the training data too closely may perform poorly on new data."
+        }
+      ]
+    }
+  ],
+  "edges": [
+    {
+      "prerequisite_id": "derivative",
+      "dependent_id": "gradient"
+    }
+  ],
+  "learning_order": [
+    "derivative",
+    "learning-rate",
+    "gradient",
+    "backpropagation",
+    "validation-set",
+    "overfitting"
+  ],
+  "warnings": []
+}

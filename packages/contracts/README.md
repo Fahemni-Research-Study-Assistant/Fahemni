@@ -16,6 +16,12 @@ Response:
   "service": "fahemni-api"
 }
 
+POST /papers/{paper_id}/concept-graph
+- Builds and returns the paper's ConceptGraph (schema 1.1) with the local model
+- 404 unknown paper; 502 unusable model reply; 503 database or Ollama unavailable
+- Owner: Rama
+- Details: docs/api/concept-graph.md
+
 ## Proposed contracts — not yet implemented
 
 POST /papers
