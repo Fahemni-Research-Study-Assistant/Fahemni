@@ -27,9 +27,13 @@ export interface StudyNote {
 
 interface PDFReaderProps {
   onSaveNote: (note: StudyNote) => void;
+  onClearNotes: () => void;
 }
 
-export default function PDFReader({ onSaveNote }: PDFReaderProps) {
+export default function PDFReader({
+  onSaveNote,
+  onClearNotes,
+}: PDFReaderProps) {
   const [file, setFile] = useState<File | null>(null);
   const [fileUrl, setFileUrl] = useState<string | null>(null);
 
@@ -57,7 +61,7 @@ export default function PDFReader({ onSaveNote }: PDFReaderProps) {
     };
   }, [fileUrl]);
 
-  // Handle PDF upload
+  // Handle PDF upload and replacement
   function handleFileChange(
     event: React.ChangeEvent<HTMLInputElement>
   ) {
@@ -65,16 +69,31 @@ export default function PDFReader({ onSaveNote }: PDFReaderProps) {
 
     if (!selectedFile) return;
 
-    if (
-      selectedFile.type !== "application/pdf" &&
-      !selectedFile.name.toLowerCase().endsWith(".pdf")
-    ) {
-      setError("Please select a valid PDF file.");
+    const isPdf =
+      selectedFile.type === "application/pdf" ||
+      selectedFile.name.toLowerCase().endsWith(".pdf");
+
+    if (!isPdf) {
+      setError(
+        "Invalid file type. Please select a PDF document (.pdf)."
+      );
+      setCopyMessage("");
+      event.target.value = "";
+      return;
+    }
+
+    if (selectedFile.size === 0) {
+      setError(
+        "This PDF file is empty. Please select another document."
+      );
+      setCopyMessage("");
       event.target.value = "";
       return;
     }
 
     const newFileUrl = URL.createObjectURL(selectedFile);
+
+
 
     setError(null);
     setCopyMessage("");
@@ -84,6 +103,8 @@ export default function PDFReader({ onSaveNote }: PDFReaderProps) {
     setSelectedText("");
     setToolbarPosition(null);
 
+    window.getSelection()?.removeAllRanges();
+
     setFile(selectedFile);
     setFileUrl(newFileUrl);
 
@@ -91,14 +112,24 @@ export default function PDFReader({ onSaveNote }: PDFReaderProps) {
   }
 
   // PDF loading success
-  function handleLoadSuccess({
-    numPages,
-  }: {
-    numPages: number;
-  }) {
+function handleLoadSuccess({ numPages }: { numPages: number }) {
+    onClearNotes();
     setNumPages(numPages);
     setPageNumber(1);
     setError(null);
+}
+
+  // PDF loading error
+  function handleLoadError(loadError: Error) {
+    console.error("PDF loading failed:", loadError);
+
+    setNumPages(0);
+    setSelectedText("");
+    setToolbarPosition(null);
+
+    setError(
+      "We couldn't open this PDF. It may be corrupted, password-protected, or not a valid PDF document. Please try another file."
+    );
   }
 
   // Page navigation
@@ -106,6 +137,7 @@ export default function PDFReader({ onSaveNote }: PDFReaderProps) {
     setPageNumber((previous) => Math.max(previous - 1, 1));
     setSelectedText("");
     setToolbarPosition(null);
+    window.getSelection()?.removeAllRanges();
   }
 
   function goToNextPage() {
@@ -114,6 +146,7 @@ export default function PDFReader({ onSaveNote }: PDFReaderProps) {
     );
     setSelectedText("");
     setToolbarPosition(null);
+    window.getSelection()?.removeAllRanges();
   }
 
   // Zoom controls
@@ -171,7 +204,7 @@ export default function PDFReader({ onSaveNote }: PDFReaderProps) {
             container.left +
             rect.width / 2 -
             90,
-          container.width - 188
+          Math.max(8, container.width - 188)
         )
       ),
     });
@@ -209,10 +242,8 @@ export default function PDFReader({ onSaveNote }: PDFReaderProps) {
 
   return (
     <div className="flex min-h-0 flex-1 flex-col">
-
       {/* PDF Reader Header */}
       <div className="flex flex-wrap items-center justify-between gap-4 border-b border-white/[0.07] bg-[#1d1c29] px-5 py-4">
-
         <div className="flex min-w-0 items-center gap-3">
           <div className="flex h-10 w-10 shrink-0 items-center justify-center rounded-xl border border-violet-400/15 bg-violet-400/10 text-sm font-semibold text-violet-300">
             PDF
@@ -229,15 +260,20 @@ export default function PDFReader({ onSaveNote }: PDFReaderProps) {
           </div>
         </div>
 
-        <label className="flex cursor-pointer items-center gap-2 rounded-lg border border-violet-400/20 bg-violet-500 px-4 py-2.5 text-sm font-medium text-white shadow-sm shadow-violet-950/20 transition hover:bg-violet-400">
-          <span className="text-base">+</span>
+        {/* Keyboard-accessible PDF upload */}
+        <label className="flex cursor-pointer items-center gap-2 rounded-lg border border-violet-400/20 bg-violet-500 px-4 py-2.5 text-sm font-medium text-white shadow-sm shadow-violet-950/20 transition hover:bg-violet-400 focus-within:outline-none focus-within:ring-2 focus-within:ring-violet-300 focus-within:ring-offset-2 focus-within:ring-offset-[#1d1c29]">
+          <span className="text-base" aria-hidden="true">
+            +
+          </span>
+
           {file ? "Replace PDF" : "Upload PDF"}
 
           <input
             type="file"
             accept="application/pdf,.pdf"
             onChange={handleFileChange}
-            className="hidden"
+            aria-label="Upload a PDF document"
+            className="sr-only"
           />
         </label>
       </div>
@@ -245,8 +281,6 @@ export default function PDFReader({ onSaveNote }: PDFReaderProps) {
       {/* Page and Zoom Controls */}
       {fileUrl && (
         <div className="flex flex-wrap items-center justify-between gap-3 border-b border-white/[0.07] bg-[#191923] px-5 py-3">
-
-          {/* Page Navigation */}
           <div className="flex items-center gap-3">
             <button
               type="button"
@@ -257,7 +291,11 @@ export default function PDFReader({ onSaveNote }: PDFReaderProps) {
               ← Previous
             </button>
 
-            <div className="flex items-center gap-1.5 rounded-lg border border-white/[0.07] bg-[#222230] px-3 py-2">
+            <div
+              className="flex items-center gap-1.5 rounded-lg border border-white/[0.07] bg-[#222230] px-3 py-2"
+              aria-live="polite"
+              aria-label={`Page ${pageNumber} of ${numPages || "loading"}`}
+            >
               <span className="text-sm font-semibold tabular-nums text-violet-300">
                 {pageNumber}
               </span>
@@ -281,14 +319,13 @@ export default function PDFReader({ onSaveNote }: PDFReaderProps) {
             </button>
           </div>
 
-          {/* Zoom Controls */}
           <div className="flex items-center gap-2">
             <button
               type="button"
               onClick={zoomOut}
               disabled={scale <= 0.6}
               aria-label="Zoom out"
-              className="flex h-9 w-9 items-center justify-center rounded-lg border border-white/10 bg-[#242431] text-lg text-slate-300 transition hover:border-violet-400/30 hover:text-white disabled:opacity-30"
+              className="flex h-9 w-9 items-center justify-center rounded-lg border border-white/10 bg-[#242431] text-lg text-slate-300 transition hover:border-violet-400/30 hover:text-white focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-violet-300 disabled:opacity-30"
             >
               −
             </button>
@@ -296,7 +333,7 @@ export default function PDFReader({ onSaveNote }: PDFReaderProps) {
             <button
               type="button"
               onClick={resetZoom}
-              className="min-w-[70px] rounded-lg border border-violet-400/15 bg-violet-400/[0.07] px-3 py-2 text-xs font-semibold tabular-nums text-violet-300 transition hover:bg-violet-400/15"
+              className="min-w-[70px] rounded-lg border border-violet-400/15 bg-violet-400/[0.07] px-3 py-2 text-xs font-semibold tabular-nums text-violet-300 transition hover:bg-violet-400/15 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-violet-300"
               title="Reset zoom"
             >
               {Math.round(scale * 100)}%
@@ -307,7 +344,7 @@ export default function PDFReader({ onSaveNote }: PDFReaderProps) {
               onClick={zoomIn}
               disabled={scale >= 2}
               aria-label="Zoom in"
-              className="flex h-9 w-9 items-center justify-center rounded-lg border border-white/10 bg-[#242431] text-lg text-slate-300 transition hover:border-violet-400/30 hover:text-white disabled:opacity-30"
+              className="flex h-9 w-9 items-center justify-center rounded-lg border border-white/10 bg-[#242431] text-lg text-slate-300 transition hover:border-violet-400/30 hover:text-white focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-violet-300 disabled:opacity-30"
             >
               +
             </button>
@@ -322,7 +359,6 @@ export default function PDFReader({ onSaveNote }: PDFReaderProps) {
         onTouchEnd={handleTextSelection}
         className="relative min-h-0 flex-1 overflow-auto bg-[#15151f] p-4 md:p-6"
       >
-
         {/* Selection Toolbar */}
         {selectedText && toolbarPosition && (
           <div
@@ -336,7 +372,7 @@ export default function PDFReader({ onSaveNote }: PDFReaderProps) {
               type="button"
               onMouseDown={(event) => event.preventDefault()}
               onClick={handleCopy}
-              className="rounded-lg px-3 py-2 text-xs font-medium text-slate-300 transition hover:bg-white/[0.07] hover:text-white"
+              className="rounded-lg px-3 py-2 text-xs font-medium text-slate-300 transition hover:bg-white/[0.07] hover:text-white focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-violet-300"
             >
               Copy
             </button>
@@ -347,7 +383,7 @@ export default function PDFReader({ onSaveNote }: PDFReaderProps) {
               type="button"
               onMouseDown={(event) => event.preventDefault()}
               onClick={handleSaveNote}
-              className="rounded-lg bg-violet-500 px-3 py-2 text-xs font-semibold text-white transition hover:bg-violet-400"
+              className="rounded-lg bg-violet-500 px-3 py-2 text-xs font-semibold text-white transition hover:bg-violet-400 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-violet-300"
             >
               Save Note
             </button>
@@ -357,7 +393,6 @@ export default function PDFReader({ onSaveNote }: PDFReaderProps) {
         {/* Empty State */}
         {!fileUrl && (
           <div className="flex h-full min-h-[400px] flex-col items-center justify-center px-4 text-center">
-
             <div className="mb-5 flex h-20 w-20 items-center justify-center rounded-2xl border border-violet-400/15 bg-violet-400/[0.07] text-xl font-semibold tracking-wider text-violet-300">
               PDF
             </div>
@@ -378,30 +413,38 @@ export default function PDFReader({ onSaveNote }: PDFReaderProps) {
         )}
 
         {/* PDF Viewer */}
-        {fileUrl && (
-          <div className="flex flex-col items-center gap-4">
-            <div className="rounded-sm bg-white p-1 shadow-[0_8px_35px_rgba(0,0,0,0.3)]">
+        {fileUrl && !error && (
+          <div className="flex w-full min-w-0 flex-col items-center gap-4">
+            <div className="w-full min-w-0 rounded-sm bg-white p-1 shadow-[0_8px_35px_rgba(0,0,0,0.3)]">
               <PDFViewer
                 fileUrl={fileUrl}
                 pageNumber={pageNumber}
                 scale={scale}
                 onLoadSuccess={handleLoadSuccess}
-                onLoadError={(error) => setError(error.message)}
+                onLoadError={handleLoadError}
               />
             </div>
           </div>
         )}
 
-        {/* Error Message */}
+        {/* Accessible Error Message */}
         {error && (
-          <div className="mx-auto mt-4 max-w-lg rounded-lg border border-red-400/15 bg-red-400/[0.07] px-4 py-3 text-center text-sm text-red-300">
+          <div
+            role="alert"
+            aria-live="assertive"
+            className="mx-auto mt-4 max-w-lg rounded-lg border border-red-400/15 bg-red-400/[0.07] px-4 py-3 text-center text-sm text-red-300"
+          >
             {error}
           </div>
         )}
 
         {/* Copy / Note Feedback */}
         {copyMessage && (
-          <div className="mx-auto mt-4 w-fit rounded-full border border-emerald-400/15 bg-emerald-400/[0.07] px-4 py-2 text-xs font-medium text-emerald-300">
+          <div
+            role="status"
+            aria-live="polite"
+            className="mx-auto mt-4 w-fit rounded-full border border-emerald-400/15 bg-emerald-400/[0.07] px-4 py-2 text-xs font-medium text-emerald-300"
+          >
             {copyMessage}
           </div>
         )}

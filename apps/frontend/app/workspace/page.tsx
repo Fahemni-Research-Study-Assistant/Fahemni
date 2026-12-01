@@ -22,6 +22,10 @@ export default function WorkspacePage() {
     setNotes((previous) => [note, ...previous]);
   }
 
+  function handleClearNotes() {
+    setNotes([]);
+  }
+
   function handleDividerPointerDown(
     event: React.PointerEvent<HTMLDivElement>
   ) {
@@ -138,7 +142,10 @@ export default function WorkspacePage() {
       >
         {/* PDF Reader */}
         <div className="flex min-h-[550px] min-w-0 flex-1 flex-col overflow-hidden rounded-2xl border border-white/[0.08] bg-[#1b1b27] shadow-[0_12px_40px_rgba(0,0,0,0.15)]">
-          <PDFReader onSaveNote={handleSaveNote} />
+          <PDFReader
+            onSaveNote={handleSaveNote}
+            onClearNotes={handleClearNotes}
+          />
         </div>
 
         {/* Resizable Divider */}
