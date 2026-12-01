@@ -306,3 +306,50 @@ generation-quality limitations.
 
 These results establish a reproducible baseline for later
 MLOps evaluation rather than a claim of production-level accuracy.
+
+## Post-Merge Integration Verification
+
+The feature branch was synchronized with origin/main at commit
+0459fd1 through merge commit f04d9bc.
+
+The incoming changes introduced paper imports, saved study records,
+collections, extraction history and workflow checkpoints.
+
+The application router conflict was resolved by preserving all
+seven routers and the existing middleware configuration.
+
+### Database Verification
+
+- PostgreSQL and Redis reported healthy status.
+- A local PostgreSQL backup was created before migration.
+- All five incoming Alembic migrations completed successfully.
+- Final database revision: e3140a190002.
+
+### Post-Merge Regression
+
+| Check | Result |
+|---|---|
+| Ruff | All checks passed |
+| Unit tests | 158 passed |
+| Unit test runtime | 12.98 seconds |
+| RAG API tests | 13 passed |
+| RAG API test runtime | 0.23 seconds |
+| Total automated tests | 171 passed |
+| Application initialization | Passed |
+| RAG OpenAPI endpoints | 5 of 5 verified |
+| Git whitespace validation | Passed |
+| Unresolved merge conflicts | None |
+| Commits behind fetched main | 0 |
+
+The existing MLflow SQLAlchemy deprecation warning remains
+non-blocking.
+
+The local PostgreSQL host port configuration remains excluded
+from version control.
+
+The RAG regression suite passed after integration with the
+incoming main changes. The full incoming persistence and import
+test suites and frontend end-to-end workflow were not rerun
+as part of this targeted regression.
+
+GitHub CI and pull request review remain pending.
