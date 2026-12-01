@@ -1,3 +1,4 @@
+
 "use client";
 
 import { useRef, useState } from "react";
@@ -11,6 +12,7 @@ const MAX_PANEL_WIDTH = 560;
 const INITIAL_PANEL_WIDTH = 380;
 
 export default function WorkspacePage() {
+  const [paperId, setPaperId] = useState<string | null>(null);
   const [notes, setNotes] = useState<StudyNote[]>([]);
   const [panelWidth, setPanelWidth] = useState(INITIAL_PANEL_WIDTH);
   const [isDragging, setIsDragging] = useState(false);
@@ -144,6 +146,8 @@ export default function WorkspacePage() {
           <PDFReader
             onSaveNote={handleSaveNote}
             onClearNotes={handleClearNotes}
+            paperId={paperId}
+            onPaperChange={setPaperId}
           />
         </div>
 
@@ -191,6 +195,12 @@ export default function WorkspacePage() {
                 <p className="mt-1 text-xs text-slate-400">
                   Your research companion
                 </p>
+
+                {paperId && (
+                  <p className="mt-1 break-all text-xs text-slate-400">
+                    Paper ID: {paperId}
+                  </p>
+                )}
               </div>
             </div>
           </div>
@@ -248,14 +258,18 @@ export default function WorkspacePage() {
             {/* Jargon */}
             <div className="rounded-xl border border-white/[0.07] bg-[#222230] p-4">
               <div className="flex items-center gap-2">
-                <span className="text-sm text-amber-300">◇</span>
+                <span className="text-sm text-amber-300">
+                  ◇
+                </span>
+
                 <h3 className="text-sm font-semibold text-[#f0eaf7]">
                   Jargon
                 </h3>
               </div>
 
               <p className="mt-2 text-xs leading-5 text-slate-400">
-                Important terminology from your research paper will appear here.
+                Important terminology from your research paper
+                will appear here.
               </p>
 
               <p className="mt-3 text-[11px] text-slate-600">
@@ -266,14 +280,18 @@ export default function WorkspacePage() {
             {/* Concepts */}
             <div className="rounded-xl border border-white/[0.07] bg-[#222230] p-4">
               <div className="flex items-center gap-2">
-                <span className="text-sm text-violet-300">✧</span>
+                <span className="text-sm text-violet-300">
+                  ✧
+                </span>
+
                 <h3 className="text-sm font-semibold text-[#f0eaf7]">
                   Concepts
                 </h3>
               </div>
 
               <p className="mt-2 text-xs leading-5 text-slate-400">
-                Key ideas and concepts extracted from your document will appear here.
+                Key ideas and concepts extracted from your
+                document will appear here.
               </p>
 
               <p className="mt-3 text-[11px] text-slate-600">

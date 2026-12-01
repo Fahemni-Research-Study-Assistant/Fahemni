@@ -2,6 +2,7 @@
 "use client";
 
 import { useEffect, useState } from "react";
+import Link from "next/link";
 
 type HealthResponse = {
   status: string;
@@ -48,6 +49,7 @@ export default function Home() {
           <h1 className="text-3xl font-bold text-[#C4B5FD]">
             Fahemni
           </h1>
+
           <span className="text-sm text-slate-300">
             Research & Study Assistant
           </span>
@@ -69,13 +71,12 @@ export default function Home() {
             in one workspace.
           </p>
 
-          <button
-            type="button"
-            disabled
-            className="mt-8 rounded-xl bg-[#8B5CF6] px-6 py-3 font-medium opacity-60"
+          <Link
+            href="/workspace"
+            className="mt-8 inline-block rounded-xl bg-[#8B5CF6] px-6 py-3 font-medium text-white transition-colors hover:bg-[#7C3AED] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-violet-300 focus-visible:ring-offset-2 focus-visible:ring-offset-[#0B1026]"
           >
-            Open Workspace — Coming Soon
-          </button>
+            Open Workspace
+          </Link>
         </section>
 
         <section className="grid gap-5 md:grid-cols-3">
@@ -88,8 +89,13 @@ export default function Home() {
               key={title}
               className="rounded-2xl border border-white/10 bg-white/5 p-6"
             >
-              <h3 className="text-xl font-semibold">{title}</h3>
-              <p className="mt-3 text-slate-300">{description}</p>
+              <h3 className="text-xl font-semibold">
+                {title}
+              </h3>
+
+              <p className="mt-3 text-slate-300">
+                {description}
+              </p>
             </div>
           ))}
         </section>

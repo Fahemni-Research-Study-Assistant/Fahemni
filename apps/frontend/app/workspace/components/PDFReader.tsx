@@ -22,16 +22,21 @@ export interface StudyNote {
   text: string;
   pageNumber: number;
   createdAt: string;
+  paperId: string;
 }
 
 interface PDFReaderProps {
   onSaveNote: (note: StudyNote) => void;
   onClearNotes: () => void;
+  paperId: string | null;
+  onPaperChange: (id: string) => void;
 }
 
 export default function PDFReader({
   onSaveNote,
   onClearNotes,
+  paperId,
+  onPaperChange,
 }: PDFReaderProps) {
   const [file, setFile] = useState<File | null>(null);
   const [fileUrl, setFileUrl] = useState<string | null>(null);
@@ -41,6 +46,8 @@ export default function PDFReader({
   const [scale, setScale] = useState(1);
 
   const [uploadError, setUploadError] = useState<string | null>(null);
+  const [apiError, setApiError] = useState<string | null>(null);
+  const requestRef = useRef<AbortController | null>(null);
   const [loadError, setLoadError] = useState<string | null>(null);
   const [pending, setPending] = useState<{ file: File; url: string } | null>(null);
   const pendingRef = useRef<string | null>(null);
@@ -72,6 +79,7 @@ export default function PDFReader({
     event.target.value = "";
     if (!selectedFile) return;
 
+    requestRef.current?.abort();
     if (pendingRef.current) {
       URL.revokeObjectURL(pendingRef.current);
       pendingRef.current = null;
@@ -79,6 +87,7 @@ export default function PDFReader({
     setPending(null);
     setUploadError(null);
     setLoadError(null);
+    setApiError(null);
 
     const isPdf = selectedFile.name.toLowerCase().endsWith(".pdf");
 
@@ -101,21 +110,54 @@ export default function PDFReader({
     const newFileUrl = URL.createObjectURL(selectedFile);
     pendingRef.current = newFileUrl;
     setPending({ file: selectedFile, url: newFileUrl });
+    let count: number;
     try {
       const { validatePDF } = await import("./PDFViewer");
       if (pendingRef.current !== newFileUrl) return;
-      const count = await validatePDF(newFileUrl);
-      commitReplacement({ file: selectedFile, url: newFileUrl }, count);
+      count = await validatePDF(newFileUrl);
     } catch {
       rejectReplacement(newFileUrl);
+      return;
+    }
+    if (pendingRef.current !== newFileUrl) return;
+
+    const controller = new AbortController();
+    requestRef.current = controller;
+    try {
+      const endpoint = process.env.NEXT_PUBLIC_PAPER_UPLOAD_URL;
+      if (!endpoint) throw new Error("Paper upload API is not configured.");
+      const body = new FormData();
+      body.append(process.env.NEXT_PUBLIC_PAPER_FILE_FIELD || "file", selectedFile);
+      const response = await fetch(endpoint, {
+        method: "POST",
+        body,
+        signal: controller.signal,
+      });
+      if (!response.ok) throw new Error(`Paper upload failed (HTTP ${response.status}).`);
+      const result = await response.json();
+      const id: unknown = result.paper_id ?? result.id;
+      if (typeof id !== "string" || !id.trim()) {
+        throw new Error("The API did not return a valid paper ID.");
+      }
+      commitReplacement({ file: selectedFile, url: newFileUrl }, count, id);
+    } catch {
+      if (pendingRef.current !== newFileUrl) return;
+      pendingRef.current = null;
+      URL.revokeObjectURL(newFileUrl);
+      setPending(null);
+      setApiError("Unable to store this paper in the API. Any previously loaded PDF and notes have been preserved.");
+    } finally {
+      if (requestRef.current === controller) requestRef.current = null;
     }
   }
 
   useEffect(() => () => {
+    requestRef.current?.abort();
     if (pendingRef.current) URL.revokeObjectURL(pendingRef.current);
+    pendingRef.current = null;
   }, []);
 
-  function commitReplacement(candidate: { file: File; url: string }, numPages: number) {
+  function commitReplacement(candidate: { file: File; url: string }, numPages: number, storedPaperId: string) {
     if (pendingRef.current !== candidate.url) return;
     pendingRef.current = null;
     setPending(null);
@@ -130,6 +172,7 @@ export default function PDFReader({
     setLoadError(null);
     window.getSelection()?.removeAllRanges();
     onClearNotes();
+    onPaperChange(storedPaperId);
   }
 
   function rejectReplacement(url: string) {
@@ -234,10 +277,11 @@ export default function PDFReader({
 
   // Save selected text as a note
   function handleSaveNote() {
-    if (!selectedText) return;
+    if (!selectedText || !paperId) return;
 
     const note: StudyNote = {
       id: crypto.randomUUID(),
+      paperId,
       text: selectedText,
       pageNumber,
       createdAt: new Date().toLocaleString(),
@@ -284,6 +328,7 @@ export default function PDFReader({
             type="file"
             accept="application/pdf,.pdf"
             onChange={handleFileChange}
+            disabled={pending !== null}
             aria-label="Upload a PDF document"
             className="sr-only"
           />
@@ -301,9 +346,14 @@ export default function PDFReader({
           {loadError}
         </div>
       )}
+      {apiError && (
+        <div role="alert" className="mx-5 my-2 rounded-lg border border-red-400/20 bg-red-400/10 px-4 py-3 text-sm text-red-300">
+          {apiError}
+        </div>
+      )}
       {pending && (
         <p role="status" className="px-5 py-2 text-sm text-slate-400">
-          Checking PDF: {pending.file.name}...
+          Validating and storing PDF: {pending.file.name}...
         </p>
       )}
 
