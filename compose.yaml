@@ -22,6 +22,7 @@ services:
     environment:
       DATABASE_URL: postgresql+psycopg://fahemni:${POSTGRES_PASSWORD:?Set POSTGRES_PASSWORD in .env}@postgres:5432/fahemni
       REDIS_URL: redis://redis:6379/0
+      OLLAMA_URL: http://host.docker.internal:11434
     depends_on:
       postgres:
         condition: service_healthy
