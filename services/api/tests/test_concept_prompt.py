@@ -14,6 +14,9 @@ from app.concepts.prompt import (
     prompt_char_budget,
 )
 
+EXPLANATION = "This is a real sentence explaining the idea."
+RELEVANCE = "The paper relies on this idea in its method."
+
 PASSAGES = [
     {"passage_id": "p1", "page_number": 1, "text": "Gradient descent needs derivatives. " * 20},
     {"passage_id": "p2", "page_number": 2, "text": "Attention uses a dot product. " * 20},
@@ -132,10 +135,10 @@ def test_quote_from_the_cut_off_part_is_rejected(monkeypatch):
         def chat_json(self, system, user, schema):
             assert "secret ending" not in user  # really cut off
             return {"concepts": [
-                {"name": "Learning", "explanation": "e", "relevance": "r",
+                {"name": "Learning", "explanation": EXPLANATION, "relevance": RELEVANCE,
                  "explanation_origin": "paper",
                  "evidence": [{"passage_id": "P1", "quote": "Intro text about learning."}]},
-                {"name": "Secret", "explanation": "e", "relevance": "r",
+                {"name": "Secret", "explanation": EXPLANATION, "relevance": RELEVANCE,
                  "explanation_origin": "paper",
                  "evidence": [{"passage_id": "P1", "quote": "The secret ending sentence is here."}]},
             ]}
@@ -148,7 +151,9 @@ def test_quote_from_the_cut_off_part_is_rejected(monkeypatch):
 
 # ---- Finding 2: invalid model output -------------------------------------------------
 
-def concept(name, explanation="Some explanation", relevance="Matters here"):
+def concept(name, explanation=None, relevance=None):
+    explanation = EXPLANATION if explanation is None else explanation
+    relevance = RELEVANCE if relevance is None else relevance
     return {"name": name, "explanation": explanation, "relevance": relevance,
             "explanation_origin": "paper",
             "evidence": [{"passage_id": "P1", "quote": "Gradient descent needs derivatives."}]}
@@ -172,7 +177,7 @@ def test_empty_text_field_drops_only_that_concept(field):
     bad = concept("Broken", **{field: "   "})
     graph = build_concept_graph(PAPER, Model({"concepts": [concept("Gradient descent"), bad]}))
     assert [c["label"] for c in graph["concepts"]] == ["Gradient descent"]
-    assert any(f"Dropped concept 'Broken': empty {field}" in w for w in graph["warnings"])
+    assert any(f"Dropped concept 'Broken': {field} is empty" in w for w in graph["warnings"])
 
 
 def test_all_concepts_invalid_raises_extraction_error_not_validation_error():

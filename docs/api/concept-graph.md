@@ -63,6 +63,17 @@ POST /papers/{paper_id}/concept-graph
 Schema 1.1 is the Week 1 contract (`backend/src/validators/concept_graph.py`, 1.0)
 plus `relevance_score`, `model` and `warnings`.
 
+### Compatibility with schema 1.0
+
+1.1 only **adds** fields: every 1.0 field keeps its name, type and validation rules
+(unique IDs, evidence from the same paper, prerequisites before dependents). But the 1.0
+contract forbids unknown fields and accepts only `schema_version: "1.0"`, so it rejects
+a raw 1.1 graph. For a 1.0 consumer, use `to_schema_1_0()` in
+`app/concepts/contract.py`, which removes the added fields and sets the version. No code
+reads concept graphs yet; the only 1.0 consumer is the Week 1 contract itself.
+`tests/unit/test_concept_schema_compat.py` checks the converted output against the real
+1.0 contract.
+
 ## Grounding rules
 
 The model's reply is only a draft. Each quote is searched for in the whole paper
@@ -74,12 +85,20 @@ similar). The stored quote is always the paper's own words, cut at word boundari
 Quotes are only checked against the text **actually sent to the model**: if a passage
 is cut to fit the context, its cut-off part cannot be used as evidence.
 
-These are dropped and listed in `warnings`: quotes not found in the sent text; concepts
-with an empty explanation or relevance, or otherwise failing the concept schema; concept
-names that are instruction words (such as "prerequisite"); concepts left without
-evidence; links to unknown concepts; self-links; links removed to break cycles.
-Each concept is validated on its own, so one bad concept never fails the whole graph.
-If no valid concept remains, the request fails with 502.
+The reply is validated **item by item** (`parse_reply` in `prompt.py`): a concept or link
+with a missing field, a wrong type or an invalid value is dropped with a warning, and the
+rest of the reply is still used. Only a reply that is not an object with a `concepts`
+list is rejected as a whole (502).
+
+These are dropped and listed in `warnings`: malformed concepts or links; quotes not found
+in the sent text; concepts whose explanation or relevance is not a real sentence (empty,
+fewer than 4 words, only a passage reference such as `P1:1` or `page 4`, or just the
+concept name); concept names that are instruction words (such as "prerequisite");
+concepts left without evidence; links to unknown concepts; self-links; links removed to
+break cycles. If no valid concept remains, the request fails with 502.
+
+The prompt (`concepts-v3`) describes each field, says explanations must never contain
+passage labels, and includes a complete example reply from a different subject.
 
 Passages are labelled `P1`, `P2`, … in the prompt (small models copy long UUIDs
 badly) and mapped back to the real passage IDs in the result. The reply schema
@@ -147,7 +166,7 @@ From `services/api`. The model is faked, so no Ollama or GPU is needed;
 `test_concept_api.py` needs PostgreSQL like the other API tests.
 
 ```powershell
-python -m pytest tests/test_concept_ordering.py tests/test_concept_builder.py tests/test_concept_grounding.py tests/test_concept_prompt.py tests/test_concept_api.py -v
+python -m pytest tests/test_concept_ordering.py tests/test_concept_builder.py tests/test_concept_grounding.py tests/test_concept_prompt.py tests/test_concept_reply_validation.py tests/test_concept_api.py -v
 ```
 
 Real-model check (opt-in, skipped in CI; needs Ollama and `qwen2.5:3b`):

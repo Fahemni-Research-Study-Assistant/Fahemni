@@ -23,8 +23,8 @@ PAPER = {
 
 
 def concept(name, passage_id, quote, importance=3):
-    return {"name": name, "explanation": f"About {name}", "explanation_origin": "paper",
-            "relevance": f"{name} matters here", "importance": importance,
+    return {"name": name, "explanation": f"{name} is an idea explained in this paper.", "explanation_origin": "paper",
+            "relevance": f"The paper depends on {name} throughout.", "importance": importance,
             "evidence": [{"passage_id": passage_id, "quote": quote}]}
 
 

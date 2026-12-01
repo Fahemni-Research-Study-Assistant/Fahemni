@@ -10,7 +10,7 @@ from pathlib import Path
 
 import pytest
 
-from app.concepts.builder import build_concept_graph
+from app.concepts.builder import _text_problem, build_concept_graph
 from app.concepts.contract import ConceptGraph
 from app.llm.ollama import LLMUnavailableError, OllamaClient
 from app.services.pdf_extractor import extract_pdf
@@ -47,9 +47,16 @@ def test_real_model_builds_a_grounded_graph():
     print("warnings:", graph["warnings"])
 
     assert len(graph["concepts"]) >= 3
-    assert any("gradient descent" in label for label in labels)
+    # The model's exact concept list varies between runs; require the paper's topics.
+    topics = ["gradient descent", "derivative", "gradient", "learning rate", "loss function",
+              "backpropagation", "overfitting", "validation"]
+    found = {topic for topic in topics if any(topic in label for label in labels)}
+    assert len(found) >= 3, found
     flat = {page: " ".join(text.split()).casefold() for page, text in pages.items()}
     for concept in graph["concepts"]:
+        # Phase 2 review: explanations must be real sentences, not labels like "P1:1".
+        for field in ("explanation", "relevance"):
+            assert _text_problem(concept[field], concept["label"]) is None, (field, concept)
         for evidence in concept["evidence"]:
             quote = " ".join(evidence["quote"].split()).casefold()
             assert quote in flat[evidence["page"]], (concept["label"], evidence)

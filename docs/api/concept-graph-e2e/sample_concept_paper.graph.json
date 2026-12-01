@@ -1,139 +1,101 @@
 {
   "schema_version": "1.1",
-  "paper_id": "effaeab3-3b0a-48f1-9fcc-1a658d8f1975",
+  "paper_id": "7017a4a8-9a4a-49a6-9407-41fb3fddb480",
   "model": "qwen2.5:3b",
   "concepts": [
     {
-      "concept_id": "loss-function",
-      "label": "loss function",
-      "explanation": "P1:1",
+      "concept_id": "learning-rate",
+      "label": "learning rate",
+      "explanation": "The learning rate is the small number used to adjust the weights during training.",
       "explanation_origin": "paper",
-      "relevance": "Understanding loss function is crucial for grasping how well a neural network's predictions match the actual data.",
-      "relevance_score": 0.467,
+      "relevance": "The learning rate is crucial for the training process and affects how quickly the model learns.",
+      "relevance_score": 0.683,
       "evidence": [
         {
-          "paper_id": "effaeab3-3b0a-48f1-9fcc-1a658d8f1975",
-          "passage_id": "effaeab3-3b0a-48f1-9fcc-1a658d8f1975:p1",
-          "page": 1,
-          "quote": "To measure how wrong the predictions are, we use a loss function."
-        },
-        {
-          "paper_id": "effaeab3-3b0a-48f1-9fcc-1a658d8f1975",
-          "passage_id": "effaeab3-3b0a-48f1-9fcc-1a658d8f1975:p1",
-          "page": 1,
-          "quote": "A common loss function for regression is the mean squared error, which averages the squared differences between predictions and true values."
+          "paper_id": "7017a4a8-9a4a-49a6-9407-41fb3fddb480",
+          "passage_id": "7017a4a8-9a4a-49a6-9407-41fb3fddb480:p2",
+          "page": 2,
+          "quote": "If the learning rate is too large, the loss can jump around and never settle."
         }
       ]
     },
     {
       "concept_id": "gradient",
       "label": "gradient",
-      "explanation": "P1:2",
+      "explanation": "The gradient is a vector of partial derivatives that points in the direction of steepest increase in the loss function.",
       "explanation_origin": "paper",
-      "relevance": "Gradient is essential for understanding how to adjust weights to minimize loss.",
-      "relevance_score": 0.383,
+      "relevance": "The gradient guides the weight updates during training.",
+      "relevance_score": 0.533,
       "evidence": [
         {
-          "paper_id": "effaeab3-3b0a-48f1-9fcc-1a658d8f1975",
-          "passage_id": "effaeab3-3b0a-48f1-9fcc-1a658d8f1975:p2",
+          "paper_id": "7017a4a8-9a4a-49a6-9407-41fb3fddb480",
+          "passage_id": "7017a4a8-9a4a-49a6-9407-41fb3fddb480:p2",
           "page": 2,
-          "quote": "A derivative describes how much a function's output changes when its input changes slightly. For a function of many weights, the gradient is the vector of all partial derivatives."
-        }
-      ]
-    },
-    {
-      "concept_id": "learning-rate",
-      "label": "learning rate",
-      "explanation": "P2:2",
-      "explanation_origin": "paper",
-      "relevance": "Learning rate is critical for determining how quickly the weights are updated during training.",
-      "relevance_score": 0.383,
-      "evidence": [
-        {
-          "paper_id": "effaeab3-3b0a-48f1-9fcc-1a658d8f1975",
-          "passage_id": "effaeab3-3b0a-48f1-9fcc-1a658d8f1975:p2",
-          "page": 2,
-          "quote": "If the learning rate is too large, the loss can jump around and never settle. If it is too small, training becomes very slow."
+          "quote": "The gradient points in the direction in which the loss increases fastest"
         }
       ]
     },
     {
       "concept_id": "backpropagation",
       "label": "backpropagation",
-      "explanation": "P3:2",
+      "explanation": "Backpropagation is an algorithm used to compute the gradient of the loss function with respect to the network's weights.",
       "explanation_origin": "paper",
-      "relevance": "Backpropagation is fundamental for efficiently computing the gradient of a neural network.",
-      "relevance_score": 0.383,
+      "relevance": "Backpropagation is essential for computing the gradient efficiently in large networks.",
+      "relevance_score": 0.533,
       "evidence": [
         {
-          "paper_id": "effaeab3-3b0a-48f1-9fcc-1a658d8f1975",
-          "passage_id": "effaeab3-3b0a-48f1-9fcc-1a658d8f1975:p3",
+          "paper_id": "7017a4a8-9a4a-49a6-9407-41fb3fddb480",
+          "passage_id": "7017a4a8-9a4a-49a6-9407-41fb3fddb480:p3",
           "page": 3,
           "quote": "Backpropagation is the algorithm that computes the gradient efficiently."
         }
       ]
     },
     {
-      "concept_id": "overfitting",
-      "label": "overfitting",
-      "explanation": "P3:5",
+      "concept_id": "validation-set",
+      "label": "validation set",
+      "explanation": "A validation set is a subset of the training data used to monitor the model's performance during training and prevent overfitting.",
       "explanation_origin": "paper",
-      "relevance": "Overfitting is a common issue where a model performs well on training data but poorly on unseen data.",
+      "relevance": "The validation set helps in stopping training when the model starts to overfit.",
       "relevance_score": 0.383,
       "evidence": [
         {
-          "paper_id": "effaeab3-3b0a-48f1-9fcc-1a658d8f1975",
-          "passage_id": "effaeab3-3b0a-48f1-9fcc-1a658d8f1975:p3",
+          "paper_id": "7017a4a8-9a4a-49a6-9407-41fb3fddb480",
+          "passage_id": "7017a4a8-9a4a-49a6-9407-41fb3fddb480:p3",
           "page": 3,
-          "quote": "A network that fits the training data too closely may perform poorly on new data. This problem is called overfitting."
+          "quote": "Holding out a validation set and stopping training when the validation loss starts to rise is a simple way to reduce overfitting."
         }
       ]
     },
     {
       "concept_id": "derivative",
       "label": "derivative",
-      "explanation": "P2:1",
+      "explanation": "A derivative describes how a function's output changes with a small change in its input.",
       "explanation_origin": "paper",
-      "relevance": "Derivatives are used to understand how the loss changes with respect to the weights.",
-      "relevance_score": 0.533,
+      "relevance": "Derivatives are used to compute the gradient.",
+      "relevance_score": 0.383,
       "evidence": [
         {
-          "paper_id": "effaeab3-3b0a-48f1-9fcc-1a658d8f1975",
-          "passage_id": "effaeab3-3b0a-48f1-9fcc-1a658d8f1975:p2",
+          "paper_id": "7017a4a8-9a4a-49a6-9407-41fb3fddb480",
+          "passage_id": "7017a4a8-9a4a-49a6-9407-41fb3fddb480:p2",
           "page": 2,
           "quote": "A derivative describes how much a function's output changes when its input changes slightly."
         }
       ]
     },
     {
-      "concept_id": "stochastic-gradient-descent",
-      "label": "stochastic gradient descent",
-      "explanation": "P2:3",
+      "concept_id": "overfitting",
+      "label": "overfitting",
+      "explanation": "Overfitting occurs when a model learns the training data too well and performs poorly on new, unseen data.",
       "explanation_origin": "paper",
-      "relevance": "Stochastic gradient descent is a variant of gradient descent that uses a random subset of the data for each step.",
+      "relevance": "Overfitting is a common problem in machine learning and can be mitigated by using a validation set.",
       "relevance_score": 0.383,
       "evidence": [
         {
-          "paper_id": "effaeab3-3b0a-48f1-9fcc-1a658d8f1975",
-          "passage_id": "effaeab3-3b0a-48f1-9fcc-1a658d8f1975:p2",
-          "page": 2,
-          "quote": "Stochastic gradient descent computes the gradient on a small random batch of examples instead of the whole dataset, which makes each step much cheaper."
-        }
-      ]
-    },
-    {
-      "concept_id": "validation-set",
-      "label": "validation set",
-      "explanation": "P3:5",
-      "explanation_origin": "paper",
-      "relevance": "A validation set is used to monitor the model's performance on unseen data during training.",
-      "relevance_score": 0.383,
-      "evidence": [
-        {
-          "paper_id": "effaeab3-3b0a-48f1-9fcc-1a658d8f1975",
-          "passage_id": "effaeab3-3b0a-48f1-9fcc-1a658d8f1975:p3",
+          "paper_id": "7017a4a8-9a4a-49a6-9407-41fb3fddb480",
+          "passage_id": "7017a4a8-9a4a-49a6-9407-41fb3fddb480:p3",
           "page": 3,
-          "quote": "Holding out a validation set and stopping training when the validation loss starts to rise is a simple way to reduce overfitting."
+          "quote": "A network that fits the training data too closely may perform poorly on new data."
         }
       ]
     }
@@ -142,39 +104,15 @@
     {
       "prerequisite_id": "derivative",
       "dependent_id": "gradient"
-    },
-    {
-      "prerequisite_id": "derivative",
-      "dependent_id": "learning-rate"
-    },
-    {
-      "prerequisite_id": "derivative",
-      "dependent_id": "backpropagation"
-    },
-    {
-      "prerequisite_id": "derivative",
-      "dependent_id": "overfitting"
-    },
-    {
-      "prerequisite_id": "derivative",
-      "dependent_id": "stochastic-gradient-descent"
-    },
-    {
-      "prerequisite_id": "derivative",
-      "dependent_id": "validation-set"
     }
   ],
   "learning_order": [
     "derivative",
-    "loss-function",
-    "gradient",
     "learning-rate",
+    "gradient",
     "backpropagation",
-    "overfitting",
-    "stochastic-gradient-descent",
-    "validation-set"
+    "validation-set",
+    "overfitting"
   ],
-  "warnings": [
-    "Dropped concept 'prerequisite': it is a word from the instructions."
-  ]
+  "warnings": []
 }

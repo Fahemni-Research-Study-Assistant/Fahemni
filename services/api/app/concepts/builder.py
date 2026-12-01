@@ -21,8 +21,9 @@ from app.concepts.ordering import learning_order, relevance_scores
 from app.concepts.prompt import (
     REPLY_SCHEMA,
     SYSTEM_PROMPT,
-    DraftReply,
+    ReplyFormatError,
     build_user_prompt,
+    parse_reply,
     prompt_char_budget,
 )
 
@@ -44,6 +45,30 @@ class JSONModel(Protocol):
     def chat_json(self, system: str, user: str, schema: dict) -> dict: ...
 
 
+# Passage labels and page references the model sometimes writes instead of text,
+# e.g. "P1:1", "[P2]", "passage_id=P3 page=2", "page 4".
+_REFERENCE = re.compile(
+    r"\[?\s*(?:passage_id\s*=\s*)?\bP\d+(?:\s*[:.,-]\s*\d+)*\s*\]?"
+    r"|\bpages?\s*=?\s*\d+",
+    re.IGNORECASE,
+)
+MIN_TEXT_WORDS = 4
+
+
+def _text_problem(text: str, name: str) -> str | None:
+    """Why `text` is not a usable explanation/relevance sentence, or None if it is."""
+    if not text.strip():
+        return "empty"
+    words = re.findall(r"[^\W\d_]+", _REFERENCE.sub(" ", text))
+    if words and " ".join(words).casefold() == " ".join(name.split()).casefold():
+        return "only repeats the concept name"
+    if len(words) < MIN_TEXT_WORDS:
+        if _REFERENCE.search(text):
+            return "a passage reference, not a sentence"
+        return f"too short (fewer than {MIN_TEXT_WORDS} words)"
+    return None
+
+
 def _slug(name: str) -> str:
     return re.sub(r"[^a-z0-9]+", "-", name.casefold()).strip("-") or "concept"
 
@@ -58,14 +83,16 @@ def build_concept_graph(paper: dict, model: JSONModel) -> dict:
     sent = build_user_prompt(passages, limit=budget)
     raw = model.chat_json(SYSTEM_PROMPT, sent.prompt, REPLY_SCHEMA)
     try:
-        draft = DraftReply.model_validate(raw)
-    except ValidationError as exc:
-        raise ExtractionError("The model reply did not match the expected format.") from exc
+        # Each concept and link is validated on its own: one malformed item is
+        # dropped with a warning and never rejects the rest of the reply.
+        draft_concepts, draft_links, reply_warnings = parse_reply(raw)
+    except ReplyFormatError as exc:
+        raise ExtractionError(str(exc)) from exc
 
     # Quotes are only checked against text the model actually received.
     by_label = {label.casefold(): p for label, p in sent.passages.items()}
     searchable = list(sent.passages.values())
-    warnings: list[str] = []
+    warnings: list[str] = list(reply_warnings)
     for page, kept, total in sent.truncated:
         warnings.append(
             f"Page {page} was cut to {kept} of {total} characters to fit the model context."
@@ -80,16 +107,20 @@ def build_concept_graph(paper: dict, model: JSONModel) -> dict:
     importance: dict[str, int] = {}
     id_by_name: dict[str, str] = {}
 
-    for item in draft.concepts:
+    for item in draft_concepts:
         name = item.name.strip()
         if not name or name.casefold() in id_by_name:
             continue
         if name.casefold() in INSTRUCTION_WORDS:
             warnings.append(f"Dropped concept '{name}': it is a word from the instructions.")
             continue
-        missing = [f for f in ("explanation", "relevance") if not getattr(item, f).strip()]
-        if missing:
-            warnings.append(f"Dropped concept '{name}': empty {' and '.join(missing)}.")
+        problems = [
+            f"{field} is {problem}"
+            for field in ("explanation", "relevance")
+            if (problem := _text_problem(getattr(item, field), name))
+        ]
+        if problems:
+            warnings.append(f"Dropped concept '{name}': {'; '.join(problems)}.")
             continue
 
         evidence = []
@@ -140,7 +171,7 @@ def build_concept_graph(paper: dict, model: JSONModel) -> dict:
         raise ExtractionError("The model returned no concepts that are grounded in the paper.")
 
     edges: list[tuple[str, str]] = []
-    for link in draft.prerequisites:
+    for link in draft_links:
         pair = (
             id_by_name.get(link.prerequisite.strip().casefold()),
             id_by_name.get(link.dependent.strip().casefold()),

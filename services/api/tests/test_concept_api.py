@@ -26,11 +26,11 @@ class FakeModel:
         evidence = [{"passage_id": passage_id, "quote": "compares vectors"}]
         return {
             "concepts": [
-                {"name": "Vectors", "explanation": "Lists of numbers", "importance": 2,
-                 "explanation_origin": "additional_background", "relevance": "Inputs",
+                {"name": "Vectors", "explanation": "Vectors are ordered lists of numbers.", "importance": 2,
+                 "explanation_origin": "additional_background", "relevance": "The inputs are represented as vectors.",
                  "evidence": evidence},
-                {"name": "Attention", "explanation": "Weighting inputs", "importance": 5,
-                 "explanation_origin": "paper", "relevance": "Core idea", "evidence": evidence},
+                {"name": "Attention", "explanation": "Attention weights each input by importance.", "importance": 5,
+                 "explanation_origin": "paper", "relevance": "Attention is the core idea of the paper.", "evidence": evidence},
             ],
             "prerequisites": [{"prerequisite": "Vectors", "dependent": "Attention"}],
         }
@@ -117,3 +117,20 @@ def test_invalid_ollama_setting_returns_configuration_error(client, paper, monke
     response = client.post(f"/papers/{paper}/concept-graph")
     assert response.status_code == 500
     assert "OLLAMA_NUM_CTX" in response.json()["detail"]
+
+
+def test_one_malformed_concept_still_returns_200(client, paper, use_model):
+    """Regression (Phase 2 review finding 2): a bad item must not reject the reply."""
+
+    class OneBadModel(FakeModel):
+        def chat_json(self, system, user, schema):
+            answer = super().chat_json(system, user, schema)
+            answer["concepts"].append({"name": "Broken", "explanation_origin": "maybe"})
+            return answer
+
+    use_model(OneBadModel())
+    response = client.post(f"/papers/{paper}/concept-graph")
+    assert response.status_code == 200
+    body = response.json()
+    assert [c["label"] for c in body["concepts"]] == ["Vectors", "Attention"]
+    assert any("Dropped concept 'Broken'" in w for w in body["warnings"])

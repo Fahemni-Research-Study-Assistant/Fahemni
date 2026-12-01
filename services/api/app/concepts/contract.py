@@ -70,3 +70,24 @@ class ConceptGraph(Contract):
             if positions[pair[0]] >= positions[pair[1]]:
                 raise ValueError("prerequisites must precede dependents; cycles are invalid")
         return self
+
+
+# Fields schema 1.1 adds on top of 1.0. Everything else is identical.
+ADDED_IN_1_1 = {"graph": ("model", "warnings"), "concept": ("relevance_score",)}
+
+
+def to_schema_1_0(graph: dict) -> dict:
+    """Convert a schema 1.1 graph for a schema 1.0 consumer.
+
+    1.1 only adds fields, but the 1.0 contract forbids unknown fields and accepts
+    only schema_version "1.0", so the added fields are removed. No 1.0 field
+    changes meaning: concepts, evidence, edges and learning_order are kept as-is.
+    """
+    ConceptGraph.model_validate(graph)
+    result = {k: v for k, v in graph.items() if k not in ADDED_IN_1_1["graph"]}
+    result["schema_version"] = "1.0"
+    result["concepts"] = [
+        {k: v for k, v in concept.items() if k not in ADDED_IN_1_1["concept"]}
+        for concept in graph["concepts"]
+    ]
+    return result
