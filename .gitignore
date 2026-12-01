@@ -113,6 +113,9 @@ weights/
 runs/
 wandb/
 mlruns/
+/mlruns/
+/mlartifacts/
+/mlflow.db
 mlartifacts/
 lightning_logs/
 tensorboard/
@@ -345,3 +348,6 @@ logs/
 # OS
 .DS_Store
 Thumbs.db
+
+
+/ai-models/inference/results/

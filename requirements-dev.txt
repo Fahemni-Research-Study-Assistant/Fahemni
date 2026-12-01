@@ -3,3 +3,6 @@ pytest>=8,<10
 ruff>=0.14,<1
 rq>=2.2,<3
 redis>=5,<7
+sentence-transformers==6.3.0
+faiss-cpu==1.16.0
+mlflow==3.18.0
