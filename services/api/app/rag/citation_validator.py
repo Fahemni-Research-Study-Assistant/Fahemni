@@ -1,5 +1,5 @@
-
 """Validate citations against passages retrieved by Fahemni."""
+
 from collections.abc import Sequence
 
 from app.rag.rag_schemas import Citation, RetrievedPassage
@@ -9,12 +9,21 @@ class CitationValidationError(ValueError):
     """Raised when a citation cannot be supported by retrieved passages."""
 
 
+SOURCE_FIELDS = (
+    "page_number",
+    "source_id",
+    "section_title",
+    "start_offset",
+    "end_offset",
+)
+
+
 def validate_citations(
     citations: Sequence[Citation],
     retrieved_passages: Sequence[RetrievedPassage],
     expected_paper_id: str,
 ) -> list[Citation]:
-    """Ensure every citation refers to a passage from the requested paper."""
+    """Validate citation identity and source metadata."""
 
     if not expected_paper_id.strip():
         raise CitationValidationError("Paper ID cannot be blank.")
@@ -52,19 +61,29 @@ def validate_citations(
 
         passage = available_passages[key]
 
-        # Verify page number when the retrieved passage provides one.
-        passage_page = getattr(passage, "page_number", None)
+        for field in SOURCE_FIELDS:
+            supplied = getattr(citation, field)
+            expected = getattr(passage, field)
 
-        if (
-            citation.page_number is not None
-            and passage_page is not None
-            and citation.page_number != passage_page
-        ):
-            raise CitationValidationError(
-                f"Incorrect page number for citation: {citation.passage_id}"
-            )
+            if supplied is not None and supplied != expected:
+                field_name = field.replace("_", " ")
+
+                raise CitationValidationError(
+                    f"Incorrect {field_name} for citation: "
+                    f"{citation.passage_id}"
+                )
+
+        canonical = Citation(
+            paper_id=passage.paper_id,
+            passage_id=passage.passage_id,
+            page_number=passage.page_number,
+            source_id=passage.source_id,
+            section_title=passage.section_title,
+            start_offset=passage.start_offset,
+            end_offset=passage.end_offset,
+        )
 
         seen.add(key)
-        validated.append(citation)
+        validated.append(canonical)
 
     return validated

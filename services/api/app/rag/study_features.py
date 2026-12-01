@@ -235,5 +235,54 @@ class StudyFeatureService:
                     "label": label,
                 }
             )
-
         return labels
+
+    def explain_background(
+        self,
+        term: str,
+        passages: Sequence[RetrievedPassage],
+    ) -> dict:
+        """Separate paper evidence from general background knowledge."""
+
+        paper_id = self._validate_passages(passages)
+
+        if not term.strip():
+            raise ValueError("Term cannot be blank.")
+
+        grounded = self.explain_jargon(term, passages)
+
+        background_prompt = (
+            "Explain the following academic term using general "
+            "educational background knowledge.\n"
+            "Do not claim that this explanation comes from the paper.\n"
+            "Do not invent citations or research findings.\n"
+            "State uncertainty when appropriate.\n\n"
+            f"Term: {term.strip()}"
+        )
+
+        background = self.generate(background_prompt).strip()
+
+        if not background:
+            raise RuntimeError(
+                "The model returned empty background knowledge."
+            )
+
+        if CITATION_PATTERN.search(background):
+            raise ValueError(
+                "General background must not contain paper citations."
+            )
+
+        return {
+            "paper_id": paper_id,
+            "term": term.strip(),
+            "paper_evidence": {
+                "label": "paper_evidence",
+                "content": grounded["content"],
+                "citations": grounded["citations"],
+            },
+            "general_background": {
+                "label": "general_background",
+                "content": background,
+                "citations": [],
+            },
+        }

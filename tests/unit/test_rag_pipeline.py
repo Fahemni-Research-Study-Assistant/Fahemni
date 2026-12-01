@@ -1,0 +1,208 @@
+"""Tests for the unified Fahemni RAG pipeline."""
+
+from dataclasses import asdict
+from unittest.mock import Mock
+
+import pytest
+from app.rag.citation_validator import CitationValidationError
+from app.rag.passage_preparation import prepare_passages
+from app.rag.pipeline import INSUFFICIENT_EVIDENCE, RAGPipeline
+
+
+@pytest.fixture
+def paper():
+    return {
+        "paper_id": "paper_001",
+        "passages": [
+            {
+                "passage_id": "p1",
+                "page_number": 1,
+                "source_id": "paper_001:p1",
+                "text": (
+                    "1 Introduction\n"
+                    "Retrieval grounds generated answers.\n"
+                    "2 Methodology\n"
+                    "Dense retrieval uses embeddings."
+                ),
+            },
+            {
+                "passage_id": "p2",
+                "page_number": 2,
+                "source_id": "paper_001:p2",
+                "text": "FAISS searches normalized vectors.",
+            },
+        ],
+    }
+
+
+@pytest.fixture
+def pipeline(paper):
+    retriever = Mock()
+    generate = Mock()
+
+    service = RAGPipeline(
+        generate=generate,
+        model_name="qwen2.5:3b",
+        retriever=retriever,
+    )
+
+    service.load_paper(paper)
+
+    retriever.search.return_value = [
+        {
+            **asdict(service.passages[0]),
+            "score": 0.85,
+        }
+    ]
+
+    return service
+
+
+def test_section_boundaries(paper):
+    passages = prepare_passages(paper)
+
+    assert passages[0].section_title == "Introduction"
+    assert passages[1].section_title == "Methodology"
+    assert passages[2].section_title == "Methodology"
+
+
+def test_source_offsets(paper):
+    passages = prepare_passages(paper)
+
+    for passage in passages:
+        source = paper["passages"][passage.page_number - 1]
+
+        assert source["text"][
+            passage.start_offset:passage.end_offset
+        ] == passage.text
+
+
+def test_retrieval(pipeline):
+    results = pipeline.retrieve("What is retrieval?")
+
+    assert len(results) == 1
+    assert results[0].paper_id == "paper_001"
+
+    pipeline.retriever.search.assert_called_once_with(
+        "What is retrieval?",
+        top_k=3,
+        paper_id="paper_001",
+    )
+
+
+def test_grounded_answer(pipeline):
+    pipeline.generate.return_value = (
+        "Retrieval grounds answers [paper_001:p1-c1]."
+    )
+
+    result = pipeline.ask("What is retrieval?")
+
+    assert result.paper_id == "paper_001"
+    assert result.model_name == "qwen2.5:3b"
+    assert len(result.citations) == 1
+    assert result.citations[0].page_number == 1
+    assert result.citations[0].source_id == "paper_001:p1"
+    assert result.citations[0].section_title == "Introduction"
+
+
+def test_fabricated_citation(pipeline):
+    pipeline.generate.return_value = (
+        "Unsupported claim [paper_001:fake]."
+    )
+
+    with pytest.raises(CitationValidationError):
+        pipeline.ask("What is retrieval?")
+
+
+def test_missing_citation(pipeline):
+    pipeline.generate.return_value = "An unsupported answer."
+
+    result = pipeline.ask("What is retrieval?")
+
+    assert result.answer == INSUFFICIENT_EVIDENCE
+    assert result.citations == []
+
+
+def test_no_retrieval_results(pipeline):
+    pipeline.retriever.search.return_value = []
+
+    result = pipeline.ask("What is retrieval?")
+
+    assert result.answer == INSUFFICIENT_EVIDENCE
+    pipeline.generate.assert_not_called()
+
+
+def test_explicit_insufficient_evidence(pipeline):
+    pipeline.generate.return_value = INSUFFICIENT_EVIDENCE
+
+    result = pipeline.ask("What is retrieval?")
+
+    assert result.citations == []
+
+
+def test_section_summary(pipeline):
+    pipeline.generate.return_value = (
+        "Retrieval grounds answers [paper_001:p1-c1]."
+    )
+
+    result = pipeline.summarize_section("Introduction")
+
+    assert result["section_title"] == "Introduction"
+    assert result["passage_count"] == 1
+    assert len(result["citations"]) == 1
+
+
+def test_missing_section(pipeline):
+    with pytest.raises(ValueError, match="Section not found"):
+        pipeline.summarize_section("Unknown")
+
+
+def test_full_paper_summary(pipeline):
+    pipeline.generate.return_value = (
+        "Retrieval grounds answers [paper_001:p1-c1]."
+    )
+
+    result = pipeline.summarize_paper()
+
+    assert result["passage_count"] == 3
+    assert result["batch_count"] == 1
+
+
+def test_jargon(pipeline):
+    pipeline.generate.return_value = (
+        "Retrieval grounds answers [paper_001:p1-c1]."
+    )
+
+    result = pipeline.explain_jargon("Retrieval")
+
+    assert result["term"] == "Retrieval"
+    assert len(result["citations"]) == 1
+
+
+def test_background_provenance(pipeline):
+    pipeline.generate.side_effect = [
+        "Retrieval grounds answers [paper_001:p1-c1].",
+        "Retrieval is the process of finding relevant information.",
+    ]
+
+    result = pipeline.explain_background("Retrieval")
+
+    assert result["paper_evidence"]["label"] == "paper_evidence"
+    assert len(result["paper_evidence"]["citations"]) == 1
+
+    assert (
+        result["general_background"]["label"]
+        == "general_background"
+    )
+    assert result["general_background"]["citations"] == []
+
+
+def test_unloaded_paper():
+    service = RAGPipeline(
+        generate=Mock(),
+        model_name="qwen2.5:3b",
+        retriever=Mock(),
+    )
+
+    with pytest.raises(RuntimeError, match="Load a paper"):
+        service.ask("What is retrieval?")
