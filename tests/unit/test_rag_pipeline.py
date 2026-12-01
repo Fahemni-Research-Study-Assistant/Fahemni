@@ -206,3 +206,64 @@ def test_unloaded_paper():
 
     with pytest.raises(RuntimeError, match="Load a paper"):
         service.ask("What is retrieval?")
+
+def test_multiple_summary_batches(pipeline):
+    pipeline.max_context_chars = max(
+        len(p.text)
+        + len(p.paper_id)
+        + len(p.passage_id)
+        + 10
+        for p in pipeline.passages
+    )
+
+    pipeline.generate.side_effect = [
+        "Introduction [paper_001:p1-c1].",
+        "Methodology [paper_001:p1-c2].",
+        "Vector search [paper_001:p2-c1].",
+    ]
+
+    result = pipeline.summarize_paper()
+
+    assert result["batch_count"] == 3
+    assert result["passage_count"] == 3
+    assert len(result["citations"]) == 3
+
+
+def test_incorrect_citation_offset(pipeline):
+    from app.rag.citation_validator import validate_citations
+    from app.rag.rag_schemas import Citation
+
+    passages = pipeline.retrieve("Retrieval")
+
+    citation = Citation(
+        paper_id="paper_001",
+        passage_id="p1-c1",
+        start_offset=999,
+    )
+
+    with pytest.raises(
+        CitationValidationError,
+        match="Incorrect start offset",
+    ):
+        validate_citations(
+            [citation],
+            passages,
+            "paper_001",
+        )
+
+
+def test_jargon_insufficient_evidence(pipeline):
+    from app.rag.study_features import (
+        INSUFFICIENT_STUDY_EVIDENCE,
+    )
+
+    pipeline.generate.return_value = (
+        INSUFFICIENT_STUDY_EVIDENCE
+    )
+
+    result = pipeline.explain_jargon(
+        "Unknown terminology",
+    )
+
+    assert result["content"] == INSUFFICIENT_STUDY_EVIDENCE
+    assert result["citations"] == []
