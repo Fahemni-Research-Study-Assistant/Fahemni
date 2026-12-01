@@ -29,6 +29,11 @@ class RetrievedPassage(BaseModel):
     passage_id: str = Field(min_length=1)
     text: str = Field(min_length=1)
     score: float = Field(ge=-1.0, le=1.0)
+    page_number: int | None = Field(default=None, ge=1)
+    source_id: str | None = Field(default=None, min_length=1)
+    section_title: str | None = Field(default=None, min_length=1)
+    start_offset: int | None = Field(default=None, ge=0)
+    end_offset: int | None = Field(default=None, ge=1)
 
     @field_validator("score", mode="before")
     @classmethod
@@ -57,6 +62,10 @@ class Citation(BaseModel):
     paper_id: str = Field(min_length=1)
     passage_id: str = Field(min_length=1)
     page_number: int | None = Field(default=None, ge=1)
+    source_id: str | None = Field(default=None, min_length=1)
+    section_title: str | None = Field(default=None, min_length=1)
+    start_offset: int | None = Field(default=None, ge=0)
+    end_offset: int | None = Field(default=None, ge=1)
 
 
 class RAGResponse(BaseModel):
