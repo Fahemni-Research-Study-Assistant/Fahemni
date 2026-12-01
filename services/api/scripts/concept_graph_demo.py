@@ -12,7 +12,8 @@ import time
 from pathlib import Path
 
 from app.concepts.builder import ExtractionError, build_concept_graph
-from app.llm.ollama import LLMError, OllamaClient
+from app.concepts.prompt import PromptBudgetError
+from app.llm.ollama import LLMConfigError, LLMError, OllamaClient
 from app.services.pdf_extractor import extract_pdf
 
 
@@ -31,13 +32,18 @@ def main():
             for p in extracted["pages"]
         ],
     }
-    model = OllamaClient(model=args.model)
+    try:
+        model = OllamaClient(model=args.model)
+    except LLMConfigError as exc:
+        sys.exit(f"Configuration error: {exc}")
     print(f"Asking {model.model_name} about {args.pdf.name} "
           f"({extracted['page_count']} pages)...", file=sys.stderr)
 
     started = time.perf_counter()
     try:
         graph = build_concept_graph(paper, model)
+    except PromptBudgetError as exc:
+        sys.exit(f"Configuration error: {exc}")
     except (LLMError, ExtractionError) as exc:
         sys.exit(f"Failed: {exc}")
     print(f"Done in {time.perf_counter() - started:.1f}s.\n\nLearning order:", file=sys.stderr)

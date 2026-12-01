@@ -19,7 +19,8 @@ POST /papers/{paper_id}/concept-graph
 |---|---|
 | `services/api/app/llm/ollama.py` | Shared Ollama client (any feature can use it) |
 | `services/api/app/concepts/prompt.py` | Concept prompt (`PROMPT_VERSION`) and the reply format |
-| `services/api/app/concepts/builder.py` | Grounding checks and graph assembly |
+| `services/api/app/concepts/grounding.py` | Finds each quote in the text sent to the model |
+| `services/api/app/concepts/builder.py` | Per-concept validation, grounding and graph assembly |
 | `services/api/app/concepts/ordering.py` | Relevance score and prerequisite-first order |
 | `services/api/app/concepts/contract.py` | ConceptGraph schema 1.1 |
 | `services/api/app/routers/concepts.py` | The endpoint |
@@ -33,7 +34,8 @@ POST /papers/{paper_id}/concept-graph
 |---|---|
 | 200 | ConceptGraph JSON (below) |
 | 404 | Paper not found |
-| 502 | The model replied, but nothing usable could be built from it |
+| 500 | Server configuration error: `OLLAMA_NUM_CTX`, `OLLAMA_TIMEOUT` or `CONCEPT_MAX_PROMPT_CHARS` is invalid or cannot fit (the message names the setting) |
+| 502 | The model replied, but nothing valid could be built from it (bad format, empty fields, no grounded concept). Never a raw validation error |
 | 503 | Database unreadable, Ollama not running, or the model not downloaded |
 
 ```json
@@ -69,9 +71,15 @@ the right one; the page returned is where the quote really is. Matching ignores 
 spacing, line breaks, hyphens and curly quotes, and accepts near-exact copies (≥ 90 %
 similar). The stored quote is always the paper's own words, cut at word boundaries.
 
-These are dropped and listed in `warnings`: quotes not found in the paper; concepts
-left without evidence; links to unknown concepts; self-links; links removed to break
-cycles. If no grounded concept remains, the request fails with 502.
+Quotes are only checked against the text **actually sent to the model**: if a passage
+is cut to fit the context, its cut-off part cannot be used as evidence.
+
+These are dropped and listed in `warnings`: quotes not found in the sent text; concepts
+with an empty explanation or relevance, or otherwise failing the concept schema; concept
+names that are instruction words (such as "prerequisite"); concepts left without
+evidence; links to unknown concepts; self-links; links removed to break cycles.
+Each concept is validated on its own, so one bad concept never fails the whole graph.
+If no valid concept remains, the request fails with 502.
 
 Passages are labelled `P1`, `P2`, … in the prompt (small models copy long UUIDs
 badly) and mapped back to the real passage IDs in the result. The reply schema
@@ -99,7 +107,24 @@ those links are dropped.
 | `OLLAMA_MODEL` | `qwen2.5:3b` | Model (Rana's Week 1 development baseline) |
 | `OLLAMA_TIMEOUT` | `600` | Seconds per model call |
 | `OLLAMA_NUM_CTX` | `16384` | Tokens the model can see (prompt + reply). Ollama's own default can be 2048 and it silently drops the start of longer prompts |
-| `CONCEPT_MAX_PROMPT_CHARS` | from `OLLAMA_NUM_CTX` | Paper text sent to the model: `(num_ctx − 3000) × 3.5` characters (≈ 46,800 at 16,384) |
+| `CONCEPT_MAX_PROMPT_CHARS` | from `OLLAMA_NUM_CTX` | Paper text sent to the model: `(num_ctx − 3000) × 3.5` characters (≈ 46,800 at 16,384). Can only lower the budget |
+
+### Context budget rules
+
+3,000 tokens are reserved for the instructions and the reply, and at least 500 tokens of
+paper text are needed. Settings that cannot work are rejected with a clear message
+(HTTP 500 from the API, "Configuration error" from the demo):
+
+- `OLLAMA_NUM_CTX` below 3,500, zero, negative or not a number
+- `CONCEPT_MAX_PROMPT_CHARS` below 1,750, not a whole number, or larger than what
+  `OLLAMA_NUM_CTX` holds (e.g. more than 18,172 characters at `OLLAMA_NUM_CTX=8192`)
+
+### Truncation
+
+Passages are added in page order. A passage that only partly fits is cut at a word
+boundary (only if at least 200 characters fit) and reported as
+`Page N was cut to X of Y characters to fit the model context.`; any later passages are
+not sent and reported as `Only K of N passages fit the model context; M were not sent.`
 
 ## Run it
 
@@ -122,19 +147,30 @@ From `services/api`. The model is faked, so no Ollama or GPU is needed;
 `test_concept_api.py` needs PostgreSQL like the other API tests.
 
 ```powershell
-python -m pytest tests/test_concept_ordering.py tests/test_concept_builder.py tests/test_concept_api.py -v
+python -m pytest tests/test_concept_ordering.py tests/test_concept_builder.py tests/test_concept_grounding.py tests/test_concept_prompt.py tests/test_concept_api.py -v
 ```
+
+Real-model check (opt-in, skipped in CI; needs Ollama and `qwen2.5:3b`):
+
+```powershell
+$env:RUN_OLLAMA_TESTS = "1"; python -m pytest tests/test_concept_ollama_e2e.py -v -s
+```
+
+A recorded end-to-end run (graph, time, grounding results, warnings) is in
+[concept-graph-e2e/](concept-graph-e2e/README.md).
 
 ## Known limitations
 
 - **Runs during the request.** A 3B model on CPU can take a minute or more. Moving it
   to the RQ worker fits with the batch work in Week 3 (#13).
 - **Not saved.** Every call rebuilds the graph; concept persistence is #9 (Salma).
-- **Long papers are truncated** to the character budget, with a warning saying how
-  many passages were used. A 10-page paper (~29,000 characters, ~7,400 tokens) fits. Retrieval (#7, Rana) should pick the best passages instead.
+- **Long papers are truncated** to the character budget, with warnings (see Truncation).
+  A 10-page paper (~29,000 characters, ~7,400 tokens) fits. Retrieval (#7, Rana) should
+  pick the best passages instead.
 - **One passage per page** today, so evidence points to a page, not a paragraph.
 - **Docker:** inside Compose the API needs `OLLAMA_URL=http://host.docker.internal:11434`
   to reach Ollama on the host. Not added yet; agree with the Compose owner (Rawan).
 - **Not yet evaluated** against hand-labelled graphs; that is the evaluation milestone.
+  The recorded real run shows shallow prerequisite links from the 3B model.
 - **Shared client:** `app/llm/ollama.py` should become the one Ollama client for the
   project; agree with Rana before Q&A adds another.

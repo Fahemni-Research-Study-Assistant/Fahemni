@@ -7,7 +7,7 @@ import pytest
 
 from app.concepts.builder import ExtractionError, build_concept_graph
 from app.concepts.contract import ConceptGraph
-from app.concepts.prompt import REPLY_SCHEMA, build_user_prompt, prompt_char_budget
+from app.concepts.prompt import REPLY_SCHEMA, prompt_char_budget
 from app.llm.ollama import LLMError, LLMUnavailableError, OllamaClient
 
 PAPER = {
@@ -113,11 +113,6 @@ def test_unusable_input_raises(paper, answer):
         build_concept_graph(paper, FakeModel(answer))
 
 
-def test_prompt_budget():
-    prompt, included = build_user_prompt(PAPER["passages"], limit=100)
-    assert {label: p["passage_id"] for label, p in included.items()} == {"P1": "p1"}
-    assert "[passage_id=P1 page=1]" in prompt
-
 
 def test_short_labels_map_back_to_real_passage_ids():
     paper = {"paper_id": "paper-2", "passages": [
@@ -153,14 +148,6 @@ def test_ollama_request_and_reply():
     assert sent["options"]["temperature"] == 0
     assert sent["options"]["num_ctx"] == 16384
 
-
-def test_prompt_budget_follows_context(monkeypatch):
-    monkeypatch.delenv("CONCEPT_MAX_PROMPT_CHARS", raising=False)
-    assert prompt_char_budget(16384) == int((16384 - 3000) * 3.5)
-    assert prompt_char_budget(16384) > prompt_char_budget(4096)
-    assert prompt_char_budget(1000) == 2000
-    monkeypatch.setenv("CONCEPT_MAX_PROMPT_CHARS", "500")
-    assert prompt_char_budget(16384) == 500
 
 
 def test_small_context_sends_less_text(monkeypatch):

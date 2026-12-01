@@ -18,6 +18,20 @@ class LLMUnavailableError(LLMError):
     """Ollama could not be reached, or the model is not downloaded."""
 
 
+class LLMConfigError(ValueError):
+    """An Ollama setting (environment variable) is invalid."""
+
+
+def _positive_number(name: str, value, kind):
+    try:
+        number = kind(value)
+    except (TypeError, ValueError):
+        raise LLMConfigError(f"{name}={value!r} is not a valid number.") from None
+    if number <= 0:
+        raise LLMConfigError(f"{name}={value!r} must be greater than 0.")
+    return number
+
+
 class OllamaClient:
     def __init__(
         self,
@@ -29,10 +43,16 @@ class OllamaClient:
     ):
         self.base_url = (base_url or os.getenv("OLLAMA_URL", "http://127.0.0.1:11434")).rstrip("/")
         self.model_name = model or os.getenv("OLLAMA_MODEL", "qwen2.5:3b")
-        self.timeout = timeout or float(os.getenv("OLLAMA_TIMEOUT", "600"))
+        self.timeout = _positive_number(
+            "OLLAMA_TIMEOUT", timeout or os.getenv("OLLAMA_TIMEOUT", "600"), float
+        )
         # Tokens the model can see (prompt + reply). Ollama's own default can be
         # as low as 2048, and it silently drops the start of longer prompts.
-        self.num_ctx = num_ctx or int(os.getenv("OLLAMA_NUM_CTX", "16384"))
+        # Whether it is big enough for a feature is checked by that feature
+        # (see app/concepts/prompt.py: prompt_char_budget).
+        self.num_ctx = _positive_number(
+            "OLLAMA_NUM_CTX", num_ctx or os.getenv("OLLAMA_NUM_CTX", "16384"), int
+        )
         self.client = client or httpx.Client(timeout=self.timeout)
 
     def chat_json(self, system: str, user: str, schema: dict) -> dict:

@@ -85,3 +85,35 @@ def test_unusable_model_reply(client, paper, use_model):
 
     use_model(EmptyModel())
     assert client.post(f"/papers/{paper}/concept-graph").status_code == 502
+
+
+def test_empty_explanation_returns_502_not_500(client, paper, use_model):
+    """Regression (review finding 2): schema-invalid model output is a controlled 502."""
+
+    class BlankModel(FakeModel):
+        def chat_json(self, system, user, schema):
+            answer = super().chat_json(system, user, schema)
+            for item in answer["concepts"]:
+                item["explanation"] = ""
+            return answer
+
+    use_model(BlankModel())
+    response = client.post(f"/papers/{paper}/concept-graph")
+    assert response.status_code == 502
+    assert "grounded" in response.json()["detail"]
+
+
+def test_context_too_small_returns_configuration_error(client, paper, use_model):
+    model = FakeModel()
+    model.num_ctx = 2048
+    use_model(model)
+    response = client.post(f"/papers/{paper}/concept-graph")
+    assert response.status_code == 500
+    assert "OLLAMA_NUM_CTX" in response.json()["detail"]
+
+
+def test_invalid_ollama_setting_returns_configuration_error(client, paper, monkeypatch):
+    monkeypatch.setenv("OLLAMA_NUM_CTX", "big")
+    response = client.post(f"/papers/{paper}/concept-graph")
+    assert response.status_code == 500
+    assert "OLLAMA_NUM_CTX" in response.json()["detail"]

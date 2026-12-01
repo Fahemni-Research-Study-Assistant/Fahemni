@@ -3,7 +3,8 @@
 The model's reply is a draft. Quotes are matched against the whole paper
 (see grounding.py) and replaced by the paper's own words. Anything that cannot
 be traced back to the paper is discarded and reported in `warnings`:
-- quotes not found anywhere in the paper
+- quotes not found in the text that was sent to the model
+- concepts with an empty explanation or relevance, or otherwise invalid
 - concepts left with no evidence
 - prerequisite links to unknown concepts, and self-links
 - links dropped to break cycles
@@ -14,7 +15,7 @@ from typing import Protocol
 
 from pydantic import ValidationError
 
-from app.concepts.contract import ConceptGraph
+from app.concepts.contract import Concept, ConceptGraph
 from app.concepts.grounding import locate_quote
 from app.concepts.ordering import learning_order, relevance_scores
 from app.concepts.prompt import (
@@ -24,6 +25,13 @@ from app.concepts.prompt import (
     build_user_prompt,
     prompt_char_budget,
 )
+
+
+# Field names and instruction words small models sometimes return as "concepts".
+INSTRUCTION_WORDS = {
+    "concept", "concepts", "prerequisite", "prerequisites", "dependent", "dependents",
+    "relevance", "importance", "evidence", "explanation", "quote", "passage",
+}
 
 
 class ExtractionError(RuntimeError):
@@ -47,18 +55,26 @@ def build_concept_graph(paper: dict, model: JSONModel) -> dict:
         raise ExtractionError("The paper has no extractable text.")
 
     budget = prompt_char_budget(getattr(model, "num_ctx", None))
-    user_prompt, included = build_user_prompt(passages, limit=budget)
-    raw = model.chat_json(SYSTEM_PROMPT, user_prompt, REPLY_SCHEMA)
+    sent = build_user_prompt(passages, limit=budget)
+    raw = model.chat_json(SYSTEM_PROMPT, sent.prompt, REPLY_SCHEMA)
     try:
         draft = DraftReply.model_validate(raw)
     except ValidationError as exc:
         raise ExtractionError("The model reply did not match the expected format.") from exc
 
-    by_label = {label.casefold(): p for label, p in included.items()}
-    searchable = list(included.values())
+    # Quotes are only checked against text the model actually received.
+    by_label = {label.casefold(): p for label, p in sent.passages.items()}
+    searchable = list(sent.passages.values())
     warnings: list[str] = []
-    if len(included) < len(passages):
-        warnings.append(f"Only the first {len(included)} of {len(passages)} passages were used.")
+    for page, kept, total in sent.truncated:
+        warnings.append(
+            f"Page {page} was cut to {kept} of {total} characters to fit the model context."
+        )
+    if sent.skipped:
+        warnings.append(
+            f"Only {len(sent.passages)} of {len(passages)} passages fit the model context; "
+            f"{sent.skipped} were not sent."
+        )
 
     concepts: list[dict] = []
     importance: dict[str, int] = {}
@@ -67,6 +83,13 @@ def build_concept_graph(paper: dict, model: JSONModel) -> dict:
     for item in draft.concepts:
         name = item.name.strip()
         if not name or name.casefold() in id_by_name:
+            continue
+        if name.casefold() in INSTRUCTION_WORDS:
+            warnings.append(f"Dropped concept '{name}': it is a word from the instructions.")
+            continue
+        missing = [f for f in ("explanation", "relevance") if not getattr(item, f).strip()]
+        if missing:
+            warnings.append(f"Dropped concept '{name}': empty {' and '.join(missing)}.")
             continue
 
         evidence = []
@@ -95,16 +118,23 @@ def build_concept_graph(paper: dict, model: JSONModel) -> dict:
         while concept_id in importance:
             concept_id = f"{base}-{suffix}"
             suffix += 1
-        id_by_name[name.casefold()] = concept_id
-        importance[concept_id] = item.importance
-        concepts.append({
+        candidate = {
             "concept_id": concept_id,
             "label": name,
             "explanation": item.explanation,
             "explanation_origin": item.explanation_origin,
             "relevance": item.relevance,
             "evidence": evidence,
-        })
+        }
+        try:
+            # Same rules as the final graph; the real score is added later.
+            Concept.model_validate({**candidate, "relevance_score": 0.0})
+        except ValidationError:
+            warnings.append(f"Dropped concept '{name}': it does not match the concept schema.")
+            continue
+        id_by_name[name.casefold()] = concept_id
+        importance[concept_id] = item.importance
+        concepts.append(candidate)
 
     if not concepts:
         raise ExtractionError("The model returned no concepts that are grounded in the paper.")
@@ -130,14 +160,21 @@ def build_concept_graph(paper: dict, model: JSONModel) -> dict:
     for concept in concepts:
         concept["relevance_score"] = scores[concept["concept_id"]]
 
-    graph = ConceptGraph.model_validate({
-        "paper_id": paper_id,
-        "model": model.model_name,
-        "concepts": concepts,
-        "edges": [
-            {"prerequisite_id": p, "dependent_id": d} for p, d in edges if (p, d) not in dropped
-        ],
-        "learning_order": order,
-        "warnings": warnings,
-    })
+    try:
+        graph = ConceptGraph.model_validate({
+            "paper_id": paper_id,
+            "model": model.model_name,
+            "concepts": concepts,
+            "edges": [
+                {"prerequisite_id": p, "dependent_id": d}
+                for p, d in edges
+                if (p, d) not in dropped
+            ],
+            "learning_order": order,
+            "warnings": list(dict.fromkeys(warnings)),  # same order, no repeats
+        })
+    except ValidationError as exc:
+        # Safety net: each concept is already checked above, so this should not
+        # happen, but a model reply must never turn into an HTTP 500.
+        raise ExtractionError("The generated concept graph failed validation.") from exc
     return graph.model_dump(mode="json")
