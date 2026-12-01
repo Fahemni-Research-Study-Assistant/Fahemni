@@ -1,4 +1,3 @@
-
 "use client";
 
 import { useEffect, useRef, useState } from "react";
@@ -41,7 +40,10 @@ export default function PDFReader({
   const [pageNumber, setPageNumber] = useState(1);
   const [scale, setScale] = useState(1);
 
-  const [error, setError] = useState<string | null>(null);
+  const [uploadError, setUploadError] = useState<string | null>(null);
+  const [loadError, setLoadError] = useState<string | null>(null);
+  const [pending, setPending] = useState<{ file: File; url: string } | null>(null);
+  const pendingRef = useRef<string | null>(null);
   const [copyMessage, setCopyMessage] = useState("");
 
   const readerRef = useRef<HTMLDivElement>(null);
@@ -62,74 +64,80 @@ export default function PDFReader({
   }, [fileUrl]);
 
   // Handle PDF upload and replacement
-  function handleFileChange(
+  async function handleFileChange(
     event: React.ChangeEvent<HTMLInputElement>
   ) {
     const selectedFile = event.target.files?.[0];
 
+    event.target.value = "";
     if (!selectedFile) return;
 
-    const isPdf =
-      selectedFile.type === "application/pdf" ||
-      selectedFile.name.toLowerCase().endsWith(".pdf");
+    if (pendingRef.current) {
+      URL.revokeObjectURL(pendingRef.current);
+      pendingRef.current = null;
+    }
+    setPending(null);
+    setUploadError(null);
+    setLoadError(null);
+
+    const isPdf = selectedFile.name.toLowerCase().endsWith(".pdf");
 
     if (!isPdf) {
-      setError(
+      setUploadError(
         "Invalid file type. Please select a PDF document (.pdf)."
       );
       setCopyMessage("");
-      event.target.value = "";
       return;
     }
 
     if (selectedFile.size === 0) {
-      setError(
+      setUploadError(
         "This PDF file is empty. Please select another document."
       );
       setCopyMessage("");
-      event.target.value = "";
       return;
     }
 
     const newFileUrl = URL.createObjectURL(selectedFile);
+    pendingRef.current = newFileUrl;
+    setPending({ file: selectedFile, url: newFileUrl });
+    try {
+      const { validatePDF } = await import("./PDFViewer");
+      if (pendingRef.current !== newFileUrl) return;
+      const count = await validatePDF(newFileUrl);
+      commitReplacement({ file: selectedFile, url: newFileUrl }, count);
+    } catch {
+      rejectReplacement(newFileUrl);
+    }
+  }
 
+  useEffect(() => () => {
+    if (pendingRef.current) URL.revokeObjectURL(pendingRef.current);
+  }, []);
 
-
-    setError(null);
-    setCopyMessage("");
-    setNumPages(0);
+  function commitReplacement(candidate: { file: File; url: string }, numPages: number) {
+    if (pendingRef.current !== candidate.url) return;
+    pendingRef.current = null;
+    setPending(null);
+    setFile(candidate.file);
+    setFileUrl(candidate.url);
+    setNumPages(numPages);
     setPageNumber(1);
     setScale(1);
     setSelectedText("");
     setToolbarPosition(null);
-
+    setCopyMessage("");
+    setLoadError(null);
     window.getSelection()?.removeAllRanges();
-
-    setFile(selectedFile);
-    setFileUrl(newFileUrl);
-
-    event.target.value = "";
+    onClearNotes();
   }
 
-  // PDF loading success
-function handleLoadSuccess({ numPages }: { numPages: number }) {
-    onClearNotes();
-    setNumPages(numPages);
-    setPageNumber(1);
-    setError(null);
-}
-
-  // PDF loading error
-  function handleLoadError(loadError: Error) {
-    console.error("PDF loading failed:", loadError);
-
-    setNumPages(0);
-    setSelectedText("");
-    setToolbarPosition(null);
-
-    setError(
-      "We couldn't open this PDF. It may be corrupted, password-protected, or not a valid PDF document. Please try another file."
-    );
+  function rejectReplacement(url: string) {
+    if (pendingRef.current !== url) return;
+    pendingRef.current = null;
+    URL.revokeObjectURL(url);
+    setPending(null);
+    setLoadError("We couldn't open this PDF. It may be corrupted or password-protected. Any previously loaded document and notes have been preserved.");
   }
 
   // Page navigation
@@ -181,8 +189,12 @@ function handleLoadSuccess({ numPages }: { numPages: number }) {
 
     if (
       !range ||
-      !readerRef.current.contains(range.commonAncestorContainer)
+      !readerRef.current.contains(range.commonAncestorContainer) ||
+      !(range.commonAncestorContainer.parentElement?.closest(".react-pdf__Page__textContent") ||
+        (range.commonAncestorContainer instanceof Element && range.commonAncestorContainer.closest(".react-pdf__Page__textContent")))
     ) {
+      setSelectedText("");
+      setToolbarPosition(null);
       return;
     }
 
@@ -205,7 +217,7 @@ function handleLoadSuccess({ numPages }: { numPages: number }) {
             rect.width / 2 -
             90,
           Math.max(8, container.width - 188)
-        )
+        ) + readerRef.current.scrollLeft
       ),
     });
   }
@@ -277,6 +289,23 @@ function handleLoadSuccess({ numPages }: { numPages: number }) {
           />
         </label>
       </div>
+
+      {/* Keep upload feedback visible above the scrolling document. */}
+      {uploadError && (
+        <div role="alert" className="mx-5 my-2 rounded-lg border border-amber-400/20 bg-amber-400/10 px-4 py-3 text-sm text-amber-300">
+          {uploadError}
+        </div>
+      )}
+      {loadError && (
+        <div role="alert" className="mx-5 my-2 rounded-lg border border-red-400/20 bg-red-400/10 px-4 py-3 text-sm text-red-300">
+          {loadError}
+        </div>
+      )}
+      {pending && (
+        <p role="status" className="px-5 py-2 text-sm text-slate-400">
+          Checking PDF: {pending.file.name}...
+        </p>
+      )}
 
       {/* Page and Zoom Controls */}
       {fileUrl && (
@@ -357,7 +386,13 @@ function handleLoadSuccess({ numPages }: { numPages: number }) {
         ref={readerRef}
         onMouseUp={handleTextSelection}
         onTouchEnd={handleTextSelection}
-        className="relative min-h-0 flex-1 overflow-auto bg-[#15151f] p-4 md:p-6"
+        onKeyUp={(event) => {
+          if (event.shiftKey || event.key === "Shift") handleTextSelection();
+        }}
+        tabIndex={0}
+        aria-label="PDF reading area. Use browser caret browsing to select text with the keyboard."
+
+        className="relative min-h-0 min-w-0 flex-1 overflow-auto bg-[#15151f] p-4 md:p-6"
       >
         {/* Selection Toolbar */}
         {selectedText && toolbarPosition && (
@@ -413,28 +448,18 @@ function handleLoadSuccess({ numPages }: { numPages: number }) {
         )}
 
         {/* PDF Viewer */}
-        {fileUrl && !error && (
+        {fileUrl && (
           <div className="flex w-full min-w-0 flex-col items-center gap-4">
             <div className="w-full min-w-0 rounded-sm bg-white p-1 shadow-[0_8px_35px_rgba(0,0,0,0.3)]">
               <PDFViewer
                 fileUrl={fileUrl}
                 pageNumber={pageNumber}
                 scale={scale}
-                onLoadSuccess={handleLoadSuccess}
-                onLoadError={handleLoadError}
+                key={fileUrl}
+                onLoadSuccess={({ numPages }) => setNumPages(numPages)}
+                onLoadError={() => setLoadError("Unable to render the current PDF.")}
               />
             </div>
-          </div>
-        )}
-
-        {/* Accessible Error Message */}
-        {error && (
-          <div
-            role="alert"
-            aria-live="assertive"
-            className="mx-auto mt-4 max-w-lg rounded-lg border border-red-400/15 bg-red-400/[0.07] px-4 py-3 text-center text-sm text-red-300"
-          >
-            {error}
           </div>
         )}
 

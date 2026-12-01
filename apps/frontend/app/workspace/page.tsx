@@ -1,4 +1,3 @@
-
 "use client";
 
 import { useRef, useState } from "react";
@@ -141,7 +140,7 @@ export default function WorkspacePage() {
         }`}
       >
         {/* PDF Reader */}
-        <div className="flex min-h-[550px] min-w-0 flex-1 flex-col overflow-hidden rounded-2xl border border-white/[0.08] bg-[#1b1b27] shadow-[0_12px_40px_rgba(0,0,0,0.15)]">
+        <div className="flex h-[max(550px,calc(100dvh-210px))] min-h-[550px] min-w-0 flex-1 flex-col overflow-hidden rounded-2xl border border-white/[0.08] bg-[#1b1b27] shadow-[0_12px_40px_rgba(0,0,0,0.15)]">
           <PDFReader
             onSaveNote={handleSaveNote}
             onClearNotes={handleClearNotes}
