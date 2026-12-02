@@ -1,0 +1,1853 @@
+
+'use client';
+
+import Link from 'next/link';
+import { useEffect, useState } from 'react';
+
+import {
+  api,
+  all,
+  json,
+  upload,
+  paperName,
+  collectionPath,
+  fieldPath,
+  batchPath,
+  validateRequestedFields,
+  retainBatchRequest,
+  ApiError,
+  type RequestedField,
+  type BatchRequest,
+  type DispatchResult,
+  type Collection,
+  type Detail,
+  type Extraction,
+  type Field,
+  type Evidence,
+  type Batch,
+  type FieldStatus,
+} from './liveApi';
+
+import { csvCell } from './csv';
+
+const panel =
+  'rounded-xl border border-white/10 bg-[#1b1b27] p-5';
+
+const input =
+  'w-full rounded-lg border border-white/15 bg-[#11121a] p-2 text-sm text-white';
+
+const button =
+  'rounded-lg bg-violet-600 px-3 py-2 text-sm font-medium text-white hover:bg-violet-500 disabled:opacity-40 focus-visible:ring-2 focus-visible:ring-violet-300';
+
+const secondary =
+  'rounded-lg border border-white/20 px-3 py-2 text-sm hover:bg-white/10 disabled:opacity-40';
+
+const message = (e: unknown) =>
+  e instanceof Error ? e.message : String(e);
+
+const storageKey = (id: string) =>
+  `fahemni:collection-batch:${id}`;
+
+function storedBatch(id: string): string {
+  try {
+    return localStorage.getItem(storageKey(id)) || '';
+  } catch {
+    return '';
+  }
+}
+
+function rememberBatch(id: string, batch: string) {
+  try {
+    localStorage.setItem(storageKey(id), batch);
+  } catch {
+    // Manual batch ID remains available.
+  }
+}
+
+const activeKey = 'fahemni:active-collection';
+
+function storedActive(): string {
+  try {
+    return localStorage.getItem(activeKey) || '';
+  } catch {
+    return '';
+  }
+}
+
+function rememberActive(id: string) {
+  try {
+    if (id) {
+      localStorage.setItem(activeKey, id);
+    } else {
+      localStorage.removeItem(activeKey);
+    }
+  } catch {
+    // Selection remains available.
+  }
+}
+
+export default function CollectionsPage() {
+  const [collections, setCollections] =
+    useState<Collection[]>([]);
+
+  const [active, setActive] = useState('');
+  const [name, setName] = useState('');
+  const [error, setError] = useState('');
+  const [busy, setBusy] = useState(false);
+  const [notice, setNotice] = useState('');
+  const [refresh, setRefresh] = useState(0);
+
+  useEffect(() => {
+    const controller = new AbortController();
+
+    all<Collection>('/collections', controller.signal)
+      .then((rows) => {
+        if (controller.signal.aborted) return;
+
+        setCollections(rows);
+
+        const saved = storedActive();
+
+        setActive((old) =>
+          rows.some((row) => row.collection_id === old)
+            ? old
+            : rows.some(
+                  (row) => row.collection_id === saved
+                )
+              ? saved
+              : rows[0]?.collection_id || ''
+        );
+      })
+      .catch((e) => {
+        if (!controller.signal.aborted) {
+          setError(message(e));
+        }
+      });
+
+    return () => controller.abort();
+  }, [refresh]);
+
+  async function create() {
+    if (!name.trim() || busy) return;
+
+    setBusy(true);
+    setError('');
+
+    try {
+      const row = await api<Collection>(
+        '/collections',
+        json('POST', {
+          name: name.trim(),
+        })
+      );
+
+      setCollections((old) => [...old, row]);
+      setActive(row.collection_id);
+      rememberActive(row.collection_id);
+      setName('');
+    } catch (e) {
+      setError(message(e));
+    } finally {
+      setBusy(false);
+    }
+  }
+
+  async function remove() {
+    if (
+      !active ||
+      !window.confirm('Delete this empty collection?')
+    ) {
+      return;
+    }
+
+    setBusy(true);
+    setError('');
+
+    try {
+      await api<void>(collectionPath(active), {
+        method: 'DELETE',
+      });
+
+      setCollections((old) =>
+        old.filter(
+          (row) => row.collection_id !== active
+        )
+      );
+
+      setActive('');
+      rememberActive('');
+      setNotice('Collection deleted.');
+      setRefresh((n) => n + 1);
+    } catch (e) {
+      setError(message(e));
+    } finally {
+      setBusy(false);
+    }
+  }
+
+  return (
+    <main className="min-h-screen bg-[#11121a] text-[#eeeaf4]">
+      <header className="flex flex-wrap items-center justify-between gap-3 border-b border-white/10 bg-[#171722] px-5 py-4">
+        <Link
+          href="/"
+          className="font-semibold text-violet-300"
+        >
+          Fahemni
+        </Link>
+
+        <Link
+          href="/workspace"
+          className="text-sm text-violet-300 underline"
+        >
+          PDF workspace
+        </Link>
+      </header>
+
+      <div className="mx-auto max-w-[1600px] space-y-4 p-5 md:p-8">
+        <h1 className="text-2xl font-semibold">
+          Research collections
+        </h1>
+
+        <p className="text-sm text-slate-300">
+          Organize, extract and compare research papers.
+        </p>
+
+        <p className="rounded-lg border border-amber-400/30 p-3 text-sm text-amber-200">
+          Live extraction mode. Batches are saved and
+          dispatched to the extraction queue. Redis,
+          the worker and the configured Ollama model
+          must be available. No simulated results are
+          shown.
+        </p>
+
+        {error && (
+          <p
+            role="alert"
+            className="whitespace-pre-wrap text-sm text-red-300"
+          >
+            {error}
+          </p>
+        )}
+
+        {notice && <p role="status">{notice}</p>}
+
+        <section className={panel}>
+          <h2 className="mb-3 font-semibold">
+            Collection manager
+          </h2>
+
+          <form
+            className="flex flex-wrap gap-2"
+            onSubmit={(e) => {
+              e.preventDefault();
+              void create();
+            }}
+          >
+            <label
+              className="sr-only"
+              htmlFor="collection-name"
+            >
+              New collection name
+            </label>
+
+            <input
+              id="collection-name"
+              className={`${input} max-w-sm`}
+              placeholder="New collection name"
+              value={name}
+              maxLength={200}
+              onChange={(e) => setName(e.target.value)}
+              required
+            />
+
+            <button
+              className={button}
+              disabled={busy || !name.trim()}
+            >
+              Create
+            </button>
+          </form>
+
+          <div className="mt-3 flex flex-wrap gap-2">
+            <label
+              className="sr-only"
+              htmlFor="active-collection"
+            >
+              Active collection
+            </label>
+
+            <select
+              id="active-collection"
+              className={`${input} max-w-sm`}
+              value={active}
+              disabled={busy}
+              onChange={(e) => {
+                setActive(e.target.value);
+                rememberActive(e.target.value);
+                setError('');
+                setNotice('');
+              }}
+            >
+              <option value="">
+                Select a collection
+              </option>
+
+              {collections.map((collection) => (
+                <option
+                  key={collection.collection_id}
+                  value={collection.collection_id}
+                >
+                  {collection.name}
+                </option>
+              ))}
+            </select>
+
+            <button
+              className={secondary}
+              disabled={!active || busy}
+              onClick={() => void remove()}
+            >
+              Delete empty collection
+            </button>
+
+            <button
+              className={secondary}
+              disabled={busy}
+              onClick={() => setRefresh((n) => n + 1)}
+            >
+              Refresh collections
+            </button>
+          </div>
+        </section>
+
+        {active && (
+          <CollectionView key={active} id={active} />
+        )}
+      </div>
+    </main>
+  );
+}
+
+function CollectionView({ id }: { id: string }) {
+  const [detail, setDetail] =
+    useState<Detail | null>(null);
+
+  const [names, setNames] =
+    useState<Record<string, string>>({});
+
+  const [results, setResults] =
+    useState<Extraction[]>([]);
+
+  const [batch, setBatch] =
+    useState<Batch | null>(null);
+
+  const [batchId, setBatchId] = useState('');
+
+  const [attached, setAttached] = useState(
+    () => storedBatch(id)
+  );
+
+  const [refresh, setRefresh] = useState(0);
+  const [error, setError] = useState('');
+  const [pollError, setPollError] = useState('');
+  const [busy, setBusy] = useState(false);
+  const [notice, setNotice] = useState('');
+
+  const [edit, setEdit] = useState<{
+    extraction: Extraction;
+    field: Field;
+  } | null>(null);
+
+  const [evidence, setEvidence] =
+    useState<Evidence[] | null>(null);
+
+  const [pendingRequest, setPendingRequest] =
+    useState<BatchRequest | null>(null);
+
+  const [fields, setFields] =
+    useState<RequestedField[]>([
+      {
+        field_id: 'dataset',
+        description:
+          'Identify the dataset used for evaluation.',
+      },
+    ]);
+
+  const [loading, setLoading] = useState(true);
+  const [existing, setExisting] = useState('');
+
+  const path = collectionPath(id);
+
+  // Load collection membership and saved extraction results.
+  useEffect(() => {
+    const controller = new AbortController();
+
+    Promise.all([
+      api<Detail>(path, {
+        signal: controller.signal,
+      }),
+      all<Extraction>(
+        path + '/extractions',
+        controller.signal
+      ),
+    ])
+      .then(async ([collection, extractions]) => {
+        if (controller.signal.aborted) return;
+
+        setDetail(collection);
+        setResults(extractions);
+        setLoading(false);
+
+        const entries = await Promise.all(
+          collection.paper_ids.map(
+            async (paperId) =>
+              [
+                paperId,
+                await paperName(
+                  paperId,
+                  controller.signal
+                ).catch(() => paperId),
+              ] as const
+          )
+        );
+
+        if (!controller.signal.aborted) {
+          setNames(Object.fromEntries(entries));
+        }
+      })
+      .catch((e) => {
+        if (!controller.signal.aborted) {
+          setError(message(e));
+          setLoading(false);
+        }
+      });
+
+    return () => controller.abort();
+  }, [path, refresh]);
+
+  // Poll the tracked batch and its saved results.
+  useEffect(() => {
+    if (!attached) return;
+
+    const controller = new AbortController();
+
+    let timer: ReturnType<typeof setTimeout>;
+
+    async function poll() {
+      try {
+        const currentBatch = await api<Batch>(
+          `${path}/batches/${encodeURIComponent(attached)}`,
+          {
+            signal: controller.signal,
+          }
+        );
+
+        if (controller.signal.aborted) return;
+
+        setBatch(currentBatch);
+        setPollError('');
+
+        const extractions = await all<Extraction>(
+          path + '/extractions',
+          controller.signal
+        );
+
+        if (!controller.signal.aborted) {
+          setResults(extractions);
+        }
+      } catch (e) {
+        if (!controller.signal.aborted) {
+          setPollError(message(e));
+        }
+      } finally {
+        if (!controller.signal.aborted) {
+          timer = setTimeout(poll, 3000);
+        }
+      }
+    }
+
+    void poll();
+
+    return () => {
+      controller.abort();
+      clearTimeout(timer);
+    };
+  }, [path, attached, refresh]);
+
+  async function action(fn: () => Promise<void>) {
+    if (busy) return;
+
+    setBusy(true);
+    setError('');
+    setNotice('');
+
+    try {
+      await fn();
+    } catch (e) {
+      setError(message(e));
+    } finally {
+      setBusy(false);
+      setRefresh((n) => n + 1);
+    }
+  }
+
+  async function addFiles(files: File[]) {
+    await action(async () => {
+      const errors: string[] = [];
+      let count = 0;
+
+      for (const file of files) {
+        let storedId = '';
+
+        try {
+          const response = await upload(file);
+
+          storedId = response.paper_id;
+
+          await api(
+            path + '/papers',
+            json('POST', {
+              paper_ids: [storedId],
+            })
+          );
+
+          count++;
+        } catch (e) {
+          errors.push(
+            `${file.name}: ${message(e)}${
+              storedId
+                ? ` (stored paper ID: ${storedId}; membership not confirmed, use Add stored paper ID.)`
+                : ''
+            }`
+          );
+        }
+      }
+
+      setNotice(
+        `${count} PDF upload(s) and membership requests succeeded; duplicates reuse stored IDs.`
+      );
+
+      if (errors.length) {
+        setError(errors.join('\n'));
+      }
+    });
+  }
+
+  const paperIds = detail?.paper_ids ?? [];
+
+  // Distinguish different papers sharing the same filename.
+  const displayName = (paperId: string) => {
+    const label = names[paperId] || paperId;
+
+    const duplicates = paperIds.filter(
+      (other) => (names[other] || other) === label
+    );
+
+    return duplicates.length > 1
+      ? `${label} (${paperId.slice(0, 8)})`
+      : label;
+  };
+
+  const columns = [
+    ...new Set(
+      results.flatMap((result) =>
+        result.fields.map((field) => field.field_id)
+      )
+    ),
+  ].sort();
+
+  // Storage currently supports one extraction per collection/paper.
+  const eligibleIds = paperIds.filter(
+    (paperId) =>
+      !results.some(
+        (result) => result.paper_id === paperId
+      )
+  );
+
+  const fieldError = validateRequestedFields(fields);
+
+  // Do not allow edits to an uncertain creation request.
+  const locked = busy || !!pendingRequest;
+
+  // Dispatch an existing durable batch using the worker endpoint.
+  async function runBatch(batchId: string) {
+    try {
+      const result = await api<DispatchResult>(
+        batchPath(id, batchId) + '/run',
+        {
+          method: 'POST',
+        }
+      );
+
+      setNotice(
+        `Dispatch accepted: ${result.enqueued.length} job(s) enqueued. Watch progress below.`
+      );
+    } catch (e) {
+      throw new Error(
+        `Batch ${batchId} is saved. Dispatch failed: ${message(e)}. Use Run / resume batch to retry dispatch.`
+      );
+    }
+  }
+
+  // Create the batch with its requested fields, then dispatch it.
+  async function createBatch() {
+    if (busy || attached) return;
+
+    let request = pendingRequest;
+
+    if (!request) {
+      if (!detail || !eligibleIds.length) return;
+
+      if (eligibleIds.length > 500) {
+        setError('Batch limit is 500 papers.');
+        return;
+      }
+
+      if (fieldError) {
+        setError(fieldError);
+        return;
+      }
+
+      request = {
+        request_key: crypto.randomUUID(),
+        paper_ids: [...eligibleIds],
+        fields: fields.map((field) => ({
+          field_id: field.field_id.trim(),
+          description: field.description.trim(),
+        })),
+      };
+    }
+
+    const payload = request;
+
+    setPendingRequest(payload);
+
+    await action(async () => {
+      let createdBatch: Batch;
+
+      try {
+        createdBatch = await api<Batch>(
+          path + '/batches',
+          json('POST', payload)
+        );
+      } catch (e) {
+        // A definitive rejection clears the stale payload.
+        // Network and server failures retain the same key.
+        if (!retainBatchRequest(e)) {
+          setPendingRequest(null);
+        }
+
+        throw e;
+      }
+
+      // Preserve the batch before dispatch, because dispatch
+      // may fail even though database creation succeeded.
+      setBatch(createdBatch);
+      setAttached(createdBatch.batch_id);
+      rememberBatch(id, createdBatch.batch_id);
+      setPendingRequest(null);
+
+      await runBatch(createdBatch.batch_id);
+    });
+  }
+
+  // Reset and dispatch failed papers through the worker endpoint.
+  async function retryFailed() {
+    if (!attached) return;
+
+    await action(async () => {
+      try {
+        await api(
+          batchPath(id, attached) + '/retry-failed',
+          {
+            method: 'POST',
+          }
+        );
+
+        setNotice(
+          'Failed jobs submitted for retry. Finished papers are not repeated.'
+        );
+      } catch (e) {
+        throw new Error(
+          `Retry failed: ${message(e)}. Refresh status; use Run / resume batch if jobs were already reset to queued.`
+        );
+      }
+    });
+  }
+
+  function exportCsv() {
+    const head = [
+      'Paper',
+      'Paper ID',
+      ...columns.flatMap((column) => [
+        column,
+        `${column} status`,
+        `${column} review`,
+        `${column} evidence`,
+      ]),
+    ];
+
+    const rows = paperIds.map((paperId) => [
+      names[paperId] || paperId,
+      paperId,
+      ...columns.flatMap((column) => {
+        const field = results
+          .find(
+            (result) => result.paper_id === paperId
+          )
+          ?.fields.find(
+            (item) => item.field_id === column
+          );
+
+        return [
+          field?.value ?? field?.reason ?? '',
+          field?.status ?? 'not extracted',
+          field?.review_state ?? '',
+          field?.evidence
+            .map(
+              (item) =>
+                `Page ${item.page}; ${item.passage_id}; ${item.quote}`
+            )
+            .join('\n') ?? '',
+        ];
+      }),
+    ]);
+
+    const content = [head, ...rows]
+      .map((row) => row.map(csvCell).join(','))
+      .join('\r\n');
+
+    const url = URL.createObjectURL(
+      new Blob(['\uFEFF', content], {
+        type: 'text/csv;charset=utf-8',
+      })
+    );
+
+    const anchor = document.createElement('a');
+
+    anchor.href = url;
+    anchor.download = `collection-${id}.csv`;
+
+    document.body.appendChild(anchor);
+    anchor.click();
+    anchor.remove();
+
+    setTimeout(
+      () => URL.revokeObjectURL(url),
+      1000
+    );
+  }
+
+  const jobColors = {
+    queued: 'bg-slate-500',
+    started: 'bg-violet-500',
+    finished: 'bg-emerald-500',
+    failed: 'bg-red-500',
+  };
+
+  const jobStatuses = [
+    'queued',
+    'started',
+    'finished',
+    'failed',
+  ] as const;
+
+  return (
+    <div className="space-y-4">
+      {error && (
+        <p
+          role="alert"
+          className="whitespace-pre-wrap text-sm text-red-300"
+        >
+          {error}
+        </p>
+      )}
+
+      {notice && (
+        <p
+          role="status"
+          className="text-sm text-violet-200"
+        >
+          {notice}
+        </p>
+      )}
+
+      {loading && (
+        <p role="status">Loading collection...</p>
+      )}
+
+      <div className="grid gap-4 lg:grid-cols-[minmax(260px,1fr)_minmax(0,2fr)]">
+        {/* Collection papers */}
+        <section className={panel}>
+          <h2 className="font-semibold">
+            {detail?.name || 'Collection papers'}
+          </h2>
+
+          <label className="mt-4 block text-sm">
+            Add PDFs (25 MB each)
+
+            <input
+              type="file"
+              multiple
+              accept="application/pdf,.pdf"
+              disabled={locked || !detail}
+              className="mt-2 block w-full text-sm file:mr-2 file:rounded file:border-0 file:bg-violet-600 file:p-2 file:text-white"
+              onChange={(e) => {
+                const files = Array.from(
+                  e.target.files || []
+                );
+
+                e.target.value = '';
+
+                void addFiles(files);
+              }}
+            />
+          </label>
+
+          <form
+            className="mt-4 space-y-2"
+            onSubmit={(e) => {
+              e.preventDefault();
+
+              if (locked) return;
+
+              void action(async () => {
+                await api(
+                  path + '/papers',
+                  json('POST', {
+                    paper_ids: [existing.trim()],
+                  })
+                );
+
+                setExisting('');
+              });
+            }}
+          >
+            <label
+              className="block text-sm"
+              htmlFor="existing-paper"
+            >
+              Add stored paper ID
+            </label>
+
+            <input
+              id="existing-paper"
+              className={input}
+              value={existing}
+              disabled={locked}
+              onChange={(e) =>
+                setExisting(e.target.value)
+              }
+              required
+            />
+
+            <button
+              className={secondary}
+              disabled={
+                locked || !detail || !existing.trim()
+              }
+            >
+              Add paper
+            </button>
+          </form>
+
+          <div className="mt-4 space-y-2">
+            {paperIds.map((paperId) => (
+              <div
+                key={paperId}
+                className="flex items-start justify-between gap-2 rounded-lg bg-white/5 p-3"
+              >
+                <span
+                  className="min-w-0 break-words text-sm"
+                  title={paperId}
+                >
+                  {displayName(paperId)}
+                </span>
+
+                <button
+                  className="shrink-0 text-xs text-red-300 disabled:opacity-40"
+                  disabled={locked}
+                  onClick={() =>
+                    void action(async () => {
+                      await api(
+                        `${path}/papers/${encodeURIComponent(paperId)}`,
+                        {
+                          method: 'DELETE',
+                        }
+                      );
+                    })
+                  }
+                >
+                  Remove
+                </button>
+              </div>
+            ))}
+          </div>
+        </section>
+
+        <div className="min-w-0 space-y-4">
+          {/* Extraction configuration and progress */}
+          <section className={panel}>
+            <h2 className="font-semibold">
+              Extraction progress
+            </h2>
+
+            <p className="mt-1 text-xs text-slate-400">
+              Configure fields, dispatch jobs, and
+              monitor their durable status.
+            </p>
+
+            {/* Custom extraction fields */}
+            <fieldset
+              disabled={locked || !!attached}
+              className="mt-4 space-y-3"
+            >
+              <legend className="font-medium">
+                Extraction fields ({fields.length}/8)
+              </legend>
+
+              {fields.map((field, index) => (
+                <div
+                  key={index}
+                  className="space-y-2 rounded-lg border border-white/10 p-3"
+                >
+                  <label className="block text-sm">
+                    Field name
+
+                    <input
+                      className={input}
+                      maxLength={200}
+                      value={field.field_id}
+                      placeholder="e.g. dataset"
+                      onChange={(e) =>
+                        setFields((old) =>
+                          old.map((item, i) =>
+                            i === index
+                              ? {
+                                  ...item,
+                                  field_id: e.target.value,
+                                }
+                              : item
+                          )
+                        )
+                      }
+                    />
+                  </label>
+
+                  <label className="block text-sm">
+                    Description
+
+                    <textarea
+                      className={input}
+                      maxLength={2000}
+                      rows={2}
+                      value={field.description}
+                      placeholder="What should the model extract?"
+                      onChange={(e) =>
+                        setFields((old) =>
+                          old.map((item, i) =>
+                            i === index
+                              ? {
+                                  ...item,
+                                  description:
+                                    e.target.value,
+                                }
+                              : item
+                          )
+                        )
+                      }
+                    />
+                  </label>
+
+                  <button
+                    type="button"
+                    className={secondary}
+                    disabled={fields.length === 1}
+                    onClick={() =>
+                      setFields((old) =>
+                        old.filter(
+                          (_, i) => i !== index
+                        )
+                      )
+                    }
+                  >
+                    Remove field
+                  </button>
+                </div>
+              ))}
+
+              <button
+                type="button"
+                className={secondary}
+                disabled={fields.length >= 8}
+                onClick={() =>
+                  setFields((old) => [
+                    ...old,
+                    {
+                      field_id: '',
+                      description: '',
+                    },
+                  ])
+                }
+              >
+                Add extraction field
+              </button>
+            </fieldset>
+
+            {!attached &&
+              !pendingRequest &&
+              fieldError && (
+                <p className="mt-2 text-sm text-amber-200">
+                  {fieldError}
+                </p>
+              )}
+
+            {pendingRequest && (
+              <p
+                role="status"
+                className="mt-2 text-sm text-amber-200"
+              >
+                The previous creation outcome is
+                uncertain. Retry uses the same request
+                key, {pendingRequest.paper_ids.length}{' '}
+                paper(s) and {pendingRequest.fields.length}{' '}
+                field(s). Inputs are locked until
+                creation succeeds or is definitively
+                rejected.
+              </p>
+            )}
+
+            {/* Batch controls */}
+            <div className="mt-3 flex flex-wrap gap-2">
+              <button
+                className={button}
+                disabled={
+                  busy ||
+                  !!attached ||
+                  (!pendingRequest &&
+                    (!detail ||
+                      !eligibleIds.length ||
+                      !!fieldError ||
+                      eligibleIds.length > 500))
+                }
+                onClick={() => void createBatch()}
+              >
+                {pendingRequest
+                  ? 'Retry same batch request'
+                  : 'Create and run extraction batch'}
+              </button>
+
+              {attached && (
+                <button
+                  className={secondary}
+                  disabled={busy}
+                  onClick={() =>
+                    void action(() => runBatch(attached))
+                  }
+                >
+                  Run / resume batch
+                </button>
+              )}
+
+              {attached &&
+                !!batch?.counts.failed && (
+                  <button
+                    className={secondary}
+                    disabled={busy}
+                    onClick={() => void retryFailed()}
+                  >
+                    Retry failed papers
+                  </button>
+                )}
+
+              <button
+                className={secondary}
+                disabled={busy}
+                onClick={() =>
+                  setRefresh((n) => n + 1)
+                }
+              >
+                Refresh
+              </button>
+            </div>
+
+            {/* Track an existing batch */}
+            <form
+              className="mt-3 flex flex-wrap gap-2"
+              onSubmit={(e) => {
+                e.preventDefault();
+
+                if (locked) return;
+
+                setBatch(null);
+                setAttached(batchId.trim());
+
+                rememberBatch(
+                  id,
+                  batchId.trim()
+                );
+              }}
+            >
+              <label
+                htmlFor="batch-id"
+                className="sr-only"
+              >
+                Existing batch ID
+              </label>
+
+              <input
+                id="batch-id"
+                className={`${input} max-w-sm`}
+                placeholder="Existing batch UUID"
+                value={batchId}
+                disabled={locked}
+                onChange={(e) =>
+                  setBatchId(e.target.value)
+                }
+                required
+              />
+
+              <button
+                className={secondary}
+                disabled={locked}
+              >
+                Track batch
+              </button>
+            </form>
+
+            {attached && (
+              <p className="mt-2 break-all text-xs text-slate-400">
+                Tracked batch: {attached}
+              </p>
+            )}
+
+            {pollError && (
+              <p
+                role="alert"
+                className="mt-2 whitespace-pre-wrap text-sm text-red-300"
+              >
+                {pollError}
+              </p>
+            )}
+
+            {batch && (
+              <>
+                <div className="mt-4 grid grid-cols-2 gap-2 sm:grid-cols-4">
+                  {jobStatuses.map((status) => (
+                    <div
+                      key={status}
+                      className="rounded-lg bg-white/5 p-3"
+                    >
+                      <p className="text-xs capitalize text-slate-300">
+                        {status}
+                      </p>
+
+                      <p className="text-xl font-semibold text-violet-300">
+                        {batch.counts[status]}
+                      </p>
+                    </div>
+                  ))}
+                </div>
+
+                <p className="mt-3 text-sm">
+                  Terminal jobs (finished or failed):{' '}
+                  {batch.counts.finished +
+                    batch.counts.failed}
+                  /{batch.total}
+                </p>
+
+                {/* Segmented progress bar */}
+                <div
+                  role="img"
+                  aria-label={`Job distribution: ${batch.counts.finished} finished, ${batch.counts.failed} failed, ${batch.counts.started} started, ${batch.counts.queued} queued`}
+                  className="mt-2 flex h-3 w-full overflow-hidden rounded-full bg-slate-700"
+                >
+                  {(
+                    [
+                      'finished',
+                      'failed',
+                      'started',
+                      'queued',
+                    ] as const
+                  ).map((status) => (
+                    <div
+                      key={status}
+                      className={jobColors[status]}
+                      style={{
+                        width: `${
+                          (100 * batch.counts[status]) /
+                          (batch.total || 1)
+                        }%`,
+                      }}
+                    />
+                  ))}
+                </div>
+
+                <div className="mt-2 flex flex-wrap gap-3 text-xs text-slate-300">
+                  {(
+                    [
+                      'finished',
+                      'failed',
+                      'started',
+                      'queued',
+                    ] as const
+                  ).map((status) => (
+                    <span
+                      key={status}
+                      className="flex items-center gap-1 capitalize"
+                    >
+                      <span
+                        aria-hidden="true"
+                        className={`h-2 w-2 rounded-sm ${jobColors[status]}`}
+                      />
+
+                      {status}
+                    </span>
+                  ))}
+                </div>
+
+                {/* Per-paper progress */}
+                {batch.jobs.map((job) => (
+                  <div
+                    key={job.job_id}
+                    className="mt-2 rounded bg-white/5 p-2 text-xs"
+                  >
+                    <p className="break-words">
+                      {displayName(job.paper_id)}:{' '}
+                      {job.status}
+                    </p>
+
+                    {job.error_message && (
+                      <p className="mt-1 text-red-300">
+                        {job.error_message}
+                      </p>
+                    )}
+                  </div>
+                ))}
+              </>
+            )}
+
+            {attached && (
+              <button
+                className={`${secondary} mt-3`}
+                disabled={busy}
+                onClick={() => {
+                  setAttached('');
+                  setBatch(null);
+                  setPollError('');
+                  rememberBatch(id, '');
+                }}
+              >
+                Stop tracking batch (does not cancel jobs)
+              </button>
+            )}
+          </section>
+
+          {/* Comparison table */}
+          <section className={panel}>
+            <div className="flex flex-wrap items-center justify-between gap-2">
+              <h2 className="font-semibold">
+                Comparison table
+              </h2>
+
+              <button
+                className={button}
+                disabled={!paperIds.length}
+                onClick={exportCsv}
+              >
+                Download CSV
+              </button>
+            </div>
+
+            {!columns.length && (
+              <p className="mt-3 text-sm text-slate-400">
+                No saved extractions yet. Columns
+                appear when the worker saves results.
+              </p>
+            )}
+
+            <div className="mt-3 overflow-x-auto">
+              <table className="w-full text-left text-sm">
+                <thead>
+                  <tr className="bg-white/5">
+                    <th className="p-3">
+                      Paper
+                    </th>
+
+                    {columns.map((column) => (
+                      <th
+                        key={column}
+                        className="min-w-48 p-3 text-violet-300"
+                      >
+                        {column}
+                      </th>
+                    ))}
+                  </tr>
+                </thead>
+
+                <tbody>
+                  {paperIds.map((paperId) => {
+                    const result = results.find(
+                      (item) =>
+                        item.paper_id === paperId
+                    );
+
+                    return (
+                      <tr
+                        key={paperId}
+                        className="border-b border-white/10 align-top"
+                      >
+                        <th
+                          scope="row"
+                          className="min-w-40 break-words p-3 font-medium"
+                          title={paperId}
+                        >
+                          {displayName(paperId)}
+                        </th>
+
+                        {columns.map((column) => {
+                          const field =
+                            result?.fields.find(
+                              (item) =>
+                                item.field_id ===
+                                column
+                            );
+
+                          return (
+                            <td
+                              key={column}
+                              className="p-3"
+                            >
+                              {field && result ? (
+                                <>
+                                  <p className="whitespace-pre-wrap break-words">
+                                    {field.value ??
+                                      field.reason ??
+                                      '—'}
+                                  </p>
+
+                                  <p className="mt-1 text-xs text-slate-400">
+                                    {field.status}
+                                    {' · '}
+                                    {field.review_state}
+                                    {' · '}
+                                    v{field.version}
+                                  </p>
+
+                                  <div className="mt-2 flex flex-wrap gap-2">
+                                    <button
+                                      className="text-xs text-violet-300 underline"
+                                      disabled={busy}
+                                      onClick={() =>
+                                        setEdit({
+                                          extraction:
+                                            result,
+                                          field,
+                                        })
+                                      }
+                                    >
+                                      Review / edit
+                                    </button>
+
+                                    {field.evidence
+                                      .length > 0 && (
+                                      <button
+                                        className="text-xs text-violet-300 underline"
+                                        onClick={() =>
+                                          setEvidence(
+                                            field.evidence
+                                          )
+                                        }
+                                      >
+                                        Evidence (
+                                        {
+                                          field
+                                            .evidence
+                                            .length
+                                        }
+                                        )
+                                      </button>
+                                    )}
+                                  </div>
+                                </>
+                              ) : (
+                                <span className="text-slate-500">
+                                  Not extracted
+                                </span>
+                              )}
+                            </td>
+                          );
+                        })}
+                      </tr>
+                    );
+                  })}
+                </tbody>
+              </table>
+            </div>
+          </section>
+        </div>
+      </div>
+
+      {/* Evidence panel */}
+      {evidence && (
+        <section className={panel}>
+          <div className="flex justify-between">
+            <h2 className="font-semibold">
+              Source evidence
+            </h2>
+
+            <button
+              className={secondary}
+              onClick={() => setEvidence(null)}
+            >
+              Close
+            </button>
+          </div>
+
+          {evidence.map((item, index) => (
+            <div
+              key={`${item.passage_id}-${index}`}
+              className="mt-3 rounded bg-white/5 p-3"
+            >
+              <p className="text-sm">
+                Page {item.page}
+              </p>
+
+              <blockquote className="mt-2 whitespace-pre-wrap text-sm">
+                {item.quote}
+              </blockquote>
+
+              <p className="mt-2 break-all text-xs text-slate-400">
+                Passage ID: {item.passage_id}
+              </p>
+
+              <a
+                className="text-sm text-violet-300 underline"
+                href={`/backend/papers/${encodeURIComponent(item.paper_id)}`}
+                target="_blank"
+                rel="noreferrer"
+              >
+                Open stored paper record
+              </a>
+            </div>
+          ))}
+        </section>
+      )}
+
+      {/* Correction panel */}
+      {edit && (
+        <Correction
+          key={`${edit.field.field_record_id}-${edit.field.version}`}
+          extraction={edit.extraction}
+          field={edit.field}
+          onClose={() => setEdit(null)}
+          onSaved={() => {
+            setEdit(null);
+            setRefresh((n) => n + 1);
+          }}
+        />
+      )}
+    </div>
+  );
+}
+
+function Correction({
+  extraction,
+  field,
+  onClose,
+  onSaved,
+}: {
+  extraction: Extraction;
+  field: Field;
+  onClose: () => void;
+  onSaved: () => void;
+}) {
+  const [status, setStatus] =
+    useState<FieldStatus>(field.status);
+
+  const [value, setValue] = useState(
+    field.value || ''
+  );
+
+  const [reason, setReason] = useState(
+    field.reason || ''
+  );
+
+  const [change, setChange] = useState('');
+  const [confirmed, setConfirmed] = useState(false);
+
+  const [ev, setEv] =
+    useState<Evidence[]>(field.evidence);
+
+  const [busy, setBusy] = useState(false);
+  const [error, setError] = useState('');
+  const [stale, setStale] = useState(false);
+
+  const [history, setHistory] =
+    useState<unknown[] | null>(null);
+
+  const url = fieldPath(
+    extraction.extraction_id,
+    field.field_record_id
+  );
+
+  const changed =
+    status !== field.status ||
+    value.trim() !== (field.value || '') ||
+    reason.trim() !== (field.reason || '') ||
+    JSON.stringify(ev) !==
+      JSON.stringify(field.evidence);
+
+  async function save() {
+    setBusy(true);
+    setError('');
+
+    try {
+      await api(
+        url,
+        json('PUT', {
+          field_id: field.field_id,
+          status,
+
+          value:
+            status === 'reported'
+              ? value.trim()
+              : null,
+
+          reason:
+            status === 'reported'
+              ? field.status === 'reported'
+                ? field.reason
+                : null
+              : reason.trim(),
+
+          evidence:
+            status === 'reported'
+              ? ev
+              : status === field.status
+                ? field.evidence
+                : [],
+
+          expected_version: field.version,
+
+          review_state: changed
+            ? 'corrected'
+            : 'accepted',
+
+          change_reason: change.trim(),
+          actor: 'manual-review',
+        })
+      );
+
+      onSaved();
+    } catch (e) {
+      setError(message(e));
+
+      if (
+        e instanceof ApiError &&
+        e.status === 409
+      ) {
+        setStale(true);
+      }
+    } finally {
+      setBusy(false);
+    }
+  }
+
+  return (
+    <section className={`${panel} space-y-3`}>
+      <div className="flex justify-between gap-2">
+        <h2 className="font-semibold">
+          Review {field.field_id} (version{' '}
+          {field.version})
+        </h2>
+
+        <button
+          className={secondary}
+          disabled={busy}
+          onClick={onClose}
+        >
+          Close
+        </button>
+      </div>
+
+      <form
+        className="space-y-3"
+        onSubmit={(e) => {
+          e.preventDefault();
+          void save();
+        }}
+      >
+        <label className="block text-sm">
+          Status
+
+          <select
+            className={input}
+            value={status}
+            onChange={(e) => {
+              setStatus(
+                e.target.value as FieldStatus
+              );
+
+              setConfirmed(false);
+            }}
+          >
+            {[
+              'reported',
+              'not_reported',
+              'not_applicable',
+              'needs_review',
+            ].map((item) => (
+              <option key={item}>
+                {item}
+              </option>
+            ))}
+          </select>
+        </label>
+
+        {status === 'reported' ? (
+          <>
+            <label className="block text-sm">
+              Reported value
+
+              <textarea
+                className={input}
+                value={value}
+                maxLength={20000}
+                required
+                onChange={(e) => {
+                  setValue(e.target.value);
+                  setConfirmed(false);
+                }}
+              />
+            </label>
+
+            <p className="text-sm text-slate-300">
+              Reported values require verified
+              supporting evidence. Edit or add a
+              real passage reference; the server
+              validates the quote.
+            </p>
+
+            {ev.map((item, index) => (
+              <div
+                key={index}
+                className="space-y-2 rounded border border-white/10 p-3"
+              >
+                <label className="block text-xs">
+                  Passage UUID
+
+                  <input
+                    className={input}
+                    required
+                    value={item.passage_id}
+                    onChange={(e) => {
+                      setEv((old) =>
+                        old.map((entry, i) =>
+                          i === index
+                            ? {
+                                ...entry,
+                                passage_id:
+                                  e.target.value,
+                              }
+                            : entry
+                        )
+                      );
+
+                      setConfirmed(false);
+                    }}
+                  />
+                </label>
+
+                <label className="block text-xs">
+                  Page
+
+                  <input
+                    type="number"
+                    min={1}
+                    step={1}
+                    required
+                    className={input}
+                    value={item.page}
+                    onChange={(e) => {
+                      setEv((old) =>
+                        old.map((entry, i) =>
+                          i === index
+                            ? {
+                                ...entry,
+                                page: Number(
+                                  e.target.value
+                                ),
+                              }
+                            : entry
+                        )
+                      );
+
+                      setConfirmed(false);
+                    }}
+                  />
+                </label>
+
+                <label className="block text-xs">
+                  Exact source quote
+
+                  <textarea
+                    required
+                    className={input}
+                    maxLength={20000}
+                    value={item.quote}
+                    onChange={(e) => {
+                      setEv((old) =>
+                        old.map((entry, i) =>
+                          i === index
+                            ? {
+                                ...entry,
+                                quote: e.target.value,
+                              }
+                            : entry
+                        )
+                      );
+
+                      setConfirmed(false);
+                    }}
+                  />
+                </label>
+
+                <button
+                  type="button"
+                  className={secondary}
+                  onClick={() => {
+                    setEv((old) =>
+                      old.filter(
+                        (_, i) => i !== index
+                      )
+                    );
+
+                    setConfirmed(false);
+                  }}
+                >
+                  Remove evidence
+                </button>
+              </div>
+            ))}
+
+            <button
+              type="button"
+              className={secondary}
+              disabled={ev.length >= 100}
+              onClick={() => {
+                setEv((old) => [
+                  ...old,
+                  {
+                    paper_id:
+                      extraction.paper_id,
+                    passage_id: '',
+                    page: 1,
+                    quote: '',
+                  },
+                ]);
+
+                setConfirmed(false);
+              }}
+            >
+              Add evidence
+            </button>
+
+            <label className="flex gap-2 text-sm">
+              <input
+                type="checkbox"
+                checked={confirmed}
+                onChange={(e) =>
+                  setConfirmed(e.target.checked)
+                }
+              />
+
+              I verified that the evidence supports
+              this value.
+            </label>
+          </>
+        ) : (
+          <label className="block text-sm">
+            Reason
+
+            <textarea
+              className={input}
+              required
+              maxLength={20000}
+              value={reason}
+              onChange={(e) =>
+                setReason(e.target.value)
+              }
+            />
+          </label>
+        )}
+
+        <label className="block text-sm">
+          Change / review reason
+
+          <textarea
+            className={input}
+            required
+            maxLength={20000}
+            value={change}
+            onChange={(e) =>
+              setChange(e.target.value)
+            }
+          />
+        </label>
+
+        {error && (
+          <p
+            role="alert"
+            className="whitespace-pre-wrap text-red-300"
+          >
+            {error}
+          </p>
+        )}
+
+        <button
+          className={button}
+          disabled={
+            busy ||
+            stale ||
+            !change.trim() ||
+            (status === 'reported'
+              ? !confirmed ||
+                !value.trim() ||
+                !ev.length
+              : !reason.trim())
+          }
+        >
+          Save review
+        </button>
+
+        {stale && (
+          <button
+            type="button"
+            className={`${secondary} ml-2`}
+            onClick={onSaved}
+          >
+            Reload current version
+          </button>
+        )}
+      </form>
+
+      <button
+        className={secondary}
+        onClick={() =>
+          void all<unknown>(url + '/history')
+            .then(setHistory)
+            .catch((e) => setError(message(e)))
+        }
+      >
+        Load correction history
+      </button>
+
+      {history && (
+        <pre className="max-h-64 overflow-auto whitespace-pre-wrap break-all text-xs">
+          {JSON.stringify(history, null, 2)}
+        </pre>
+      )}
+    </section>
+  );
+}

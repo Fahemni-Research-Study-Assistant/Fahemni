@@ -103,11 +103,19 @@ export default function WorkspacePage() {
           </span>
         </div>
 
-        <div className="flex items-center gap-2 rounded-full border border-white/[0.08] bg-white/[0.03] px-3 py-1.5">
-          <span className="h-2 w-2 rounded-full bg-emerald-400" />
-          <span className="text-xs text-slate-300">
-            Research Workspace
-          </span>
+        <div className="flex items-center gap-3">
+          <Link
+            href="/collections"
+            className="rounded-lg border border-violet-400/30 bg-violet-500/10 px-3 py-2 text-xs font-medium text-violet-300 transition-colors hover:bg-violet-500/20 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-violet-300"
+          >
+            Open Collections
+          </Link>
+          <div className="hidden items-center gap-2 rounded-full sm:flex border border-white/[0.08] bg-white/[0.03] px-3 py-1.5">
+            <span className="h-2 w-2 rounded-full bg-emerald-400" />
+            <span className="text-xs text-slate-300">
+              Research Workspace
+            </span>
+          </div>
         </div>
       </header>
 
