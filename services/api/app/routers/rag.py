@@ -198,7 +198,7 @@ def summarize_section(
 
 
 @router.post(
-    "/{paper_id}/jargon",
+    "/{paper_id}/jargon/explain",
     response_model=JargonResponse,
 )
 def explain_jargon(

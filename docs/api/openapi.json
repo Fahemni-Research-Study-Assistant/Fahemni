@@ -618,13 +618,14 @@
         }
       }
     },
-    "/papers/{paper_id}/jargon": {
+    "/papers/{paper_id}/jargon/explain": {
       "post": {
         "tags": [
-          "Saved study records"
+          "RAG"
         ],
-        "summary": "Create Jargon",
-        "operationId": "create_jargon_papers__paper_id__jargon_post",
+        "summary": "Explain Jargon",
+        "description": "Explain academic terminology using paper evidence.",
+        "operationId": "explain_jargon_papers__paper_id__jargon_explain_post",
         "parameters": [
           {
             "name": "paper_id",
@@ -642,86 +643,18 @@
           "content": {
             "application/json": {
               "schema": {
-                "$ref": "#/components/schemas/JargonWrite"
+                "$ref": "#/components/schemas/JargonRequest"
               }
             }
           }
         },
-        "responses": {
-          "201": {
-            "description": "Successful Response",
-            "content": {
-              "application/json": {
-                "schema": {
-                  "$ref": "#/components/schemas/JargonRead"
-                }
-              }
-            }
-          },
-          "422": {
-            "description": "Validation Error",
-            "content": {
-              "application/json": {
-                "schema": {
-                  "$ref": "#/components/schemas/HTTPValidationError"
-                }
-              }
-            }
-          }
-        }
-      },
-      "get": {
-        "tags": [
-          "Saved study records"
-        ],
-        "summary": "List Jargon",
-        "operationId": "list_jargon_papers__paper_id__jargon_get",
-        "parameters": [
-          {
-            "name": "paper_id",
-            "in": "path",
-            "required": true,
-            "schema": {
-              "type": "string",
-              "format": "uuid",
-              "title": "Paper Id"
-            }
-          },
-          {
-            "name": "offset",
-            "in": "query",
-            "required": false,
-            "schema": {
-              "type": "integer",
-              "minimum": 0,
-              "default": 0,
-              "title": "Offset"
-            }
-          },
-          {
-            "name": "limit",
-            "in": "query",
-            "required": false,
-            "schema": {
-              "type": "integer",
-              "maximum": 500,
-              "minimum": 1,
-              "default": 100,
-              "title": "Limit"
-            }
-          }
-        ],
         "responses": {
           "200": {
             "description": "Successful Response",
             "content": {
               "application/json": {
                 "schema": {
-                  "type": "array",
-                  "items": {
-                    "$ref": "#/components/schemas/JargonRead"
-                  },
-                  "title": "Response List Jargon Papers  Paper Id  Jargon Get"
+                  "$ref": "#/components/schemas/JargonResponse"
                 }
               }
             }
@@ -1058,6 +991,127 @@
         "responses": {
           "204": {
             "description": "Successful Response"
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/papers/{paper_id}/jargon": {
+      "post": {
+        "tags": [
+          "Saved study records"
+        ],
+        "summary": "Create Jargon",
+        "operationId": "create_jargon_papers__paper_id__jargon_post",
+        "parameters": [
+          {
+            "name": "paper_id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid",
+              "title": "Paper Id"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/JargonWrite"
+              }
+            }
+          }
+        },
+        "responses": {
+          "201": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/JargonRead"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      },
+      "get": {
+        "tags": [
+          "Saved study records"
+        ],
+        "summary": "List Jargon",
+        "operationId": "list_jargon_papers__paper_id__jargon_get",
+        "parameters": [
+          {
+            "name": "paper_id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid",
+              "title": "Paper Id"
+            }
+          },
+          {
+            "name": "offset",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "type": "integer",
+              "minimum": 0,
+              "default": 0,
+              "title": "Offset"
+            }
+          },
+          {
+            "name": "limit",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "type": "integer",
+              "maximum": 500,
+              "minimum": 1,
+              "default": 100,
+              "title": "Limit"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "array",
+                  "items": {
+                    "$ref": "#/components/schemas/JargonRead"
+                  },
+                  "title": "Response List Jargon Papers  Paper Id  Jargon Get"
+                }
+              }
+            }
           },
           "422": {
             "description": "Validation Error",

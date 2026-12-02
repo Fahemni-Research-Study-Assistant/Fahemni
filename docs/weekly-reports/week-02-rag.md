@@ -353,3 +353,66 @@ test suites and frontend end-to-end workflow were not rerun
 as part of this targeted regression.
 
 GitHub CI and pull request review remain pending.
+
+## Backend CI Integration Fix
+
+### Root Cause
+
+The RAG jargon generation endpoint and the saved jargon
+creation endpoint registered the same HTTP method and path:
+
+POST /papers/{paper_id}/jargon
+
+The RAG router shadowed the persistence endpoint, resulting
+in three backend CI failures.
+
+### Resolution
+
+Jargon generation:
+POST /papers/{paper_id}/jargon/explain
+
+Jargon persistence:
+POST /papers/{paper_id}/jargon
+
+The existing persistence API contract was preserved.
+No changes were made to ML models, retrieval, prompts,
+database schemas or migrations.
+
+Two regression tests were added to verify route uniqueness
+across the seven feature routers and separate OpenAPI
+contracts for jargon generation and persistence.
+
+The API guide, architecture documentation and OpenAPI
+specification were updated.
+
+### Final Local Validation
+
+| Check | Result |
+|---|---|
+| Ruff | Passed |
+| ML unit tests | 158 passed |
+| RAG API and route tests | 15 passed |
+| Original three CI failures | All passed |
+| Study API and route regression | 43 passed |
+| Full backend regression | 343 passed, 1 failed, 1 skipped |
+| Filtered backend regression | 343 passed, 1 skipped, 1 deselected |
+| OpenAPI export | 40 paths |
+| Git whitespace validation | Passed |
+
+Database-backed tests were executed using isolated PostgreSQL
+17 and Redis 7 containers.
+
+The unfiltered Windows backend run encountered WinError 10038
+in test_watchdog_interrupts_stalled_socket.
+
+This failure is consistent with platform-specific socket
+behavior. The test passed in the previous Ubuntu CI run.
+
+The watchdog test was deselected only for the filtered local
+regression. Neither the recovery implementation nor its
+tests were modified.
+
+No existing frontend jargon API calls were identified in
+the inspected main branch references.
+
+Final Ubuntu GitHub CI verification remains pending.

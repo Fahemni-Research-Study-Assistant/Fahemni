@@ -167,7 +167,7 @@ def test_unknown_section(rag_client):
 
 def test_jargon(rag_client, pipeline):
     response = rag_client.post(
-        f"{BASE_URL}/jargon",
+        f"{BASE_URL}/jargon/explain",
         json={"term": "Retrieval"},
     )
 
@@ -239,7 +239,7 @@ def test_openapi_contains_rag_endpoints(rag_client):
         "ask",
         "summary",
         "section-summary",
-        "jargon",
+        "jargon/explain",
         "background",
     ):
         assert f"/papers/{{paper_id}}/{endpoint}" in paths

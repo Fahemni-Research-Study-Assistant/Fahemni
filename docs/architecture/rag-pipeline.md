@@ -88,7 +88,7 @@ All endpoints use POST requests.
 | /papers/{paper_id}/ask | Cited question answering |
 | /papers/{paper_id}/summary | Full-paper summary |
 | /papers/{paper_id}/section-summary | Section summary |
-| /papers/{paper_id}/jargon | Jargon explanation |
+| /papers/{paper_id}/jargon/explain | Jargon explanation |
 | /papers/{paper_id}/background | Background explanation |
 
 ## Source Modules

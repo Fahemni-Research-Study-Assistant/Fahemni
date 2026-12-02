@@ -29,7 +29,7 @@ All RAG endpoints use POST.
 | POST | /papers/{paper_id}/ask | Grounded question answering |
 | POST | /papers/{paper_id}/summary | Full-paper summary |
 | POST | /papers/{paper_id}/section-summary | Section summary |
-| POST | /papers/{paper_id}/jargon | Jargon explanation |
+| POST | /papers/{paper_id}/jargon/explain | Jargon explanation |
 | POST | /papers/{paper_id}/background | Background explanation |
 
 The paper_id path parameter identifies the stored paper.
@@ -168,7 +168,7 @@ The requested section must exist in the prepared paper.
 
 ## 4. Jargon Explanation
 
-POST /papers/{paper_id}/jargon
+POST /papers/{paper_id}/jargon/explain
 
 Request:
 
@@ -348,7 +348,7 @@ Adapt the API base URL to the frontend's existing configuration.
 export async function ragRequest<T>(
   apiBaseUrl: string,
   paperId: string,
-  endpoint: "ask" | "summary" | "section-summary" | "jargon" | "background",
+  endpoint: "ask" | "summary" | "section-summary" | "jargon/explain" | "background",
   body?: object,
   signal?: AbortSignal
 ): Promise<T> {
