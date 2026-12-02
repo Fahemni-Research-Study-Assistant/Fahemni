@@ -72,12 +72,22 @@ export default function Home() {
             in one workspace.
           </p>
 
-          <Link
-            href="/workspace"
-            className="mt-8 inline-block rounded-xl bg-[#8B5CF6] px-6 py-3 font-medium text-white transition-colors hover:bg-[#7C3AED] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-violet-300 focus-visible:ring-offset-2 focus-visible:ring-offset-[#0B1026]"
-          >
-            Open Workspace
-          </Link>
+          {/* Workspace Navigation */}
+          <div className="mt-8 flex flex-wrap items-center gap-4">
+            <Link
+              href="/workspace"
+              className="inline-block rounded-xl bg-[#8B5CF6] px-6 py-3 font-medium text-white transition-colors hover:bg-[#7C3AED] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-violet-300 focus-visible:ring-offset-2 focus-visible:ring-offset-[#0B1026]"
+            >
+              Open Workspace
+            </Link>
+
+            <Link
+              href="/collections"
+              className="inline-block rounded-xl border border-violet-500/60 bg-violet-500/10 px-6 py-3 font-medium text-violet-300 transition-colors hover:border-violet-400 hover:bg-violet-500/20 hover:text-white focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-violet-300 focus-visible:ring-offset-2 focus-visible:ring-offset-[#0B1026]"
+            >
+              Open Collections
+            </Link>
+          </div>
         </section>
 
         <section className="grid gap-5 md:grid-cols-3">
