@@ -33,7 +33,7 @@ label, not a verified identity. No Week 4 feature is included in this PR.
 | extraction_fields | Custom fields, status/value/reason, review state, version, original model output |
 | extraction_evidence | Same-paper passage UUIDs, page and source quote |
 | correction_history | Before/after state, field version, reason, actor and time |
-| batch_runs | Collection batch identity and idempotent request key |
+| batch_runs | Collection batch identity, idempotent request key and requested field definitions |
 | workflow_jobs | Extension of existing jobs: cursor, revision, lease, attempts and result reference |
 
 Migration `d3140a190001` follows `c2e9a1b04f67` on uploaded main. The installer
@@ -161,7 +161,33 @@ audit history, not an immutable compliance log.
 | Record controlled failure | POST `/workflow-jobs/{job_id}/fail` |
 | Retry a failed job | POST `/workflow-jobs/{job_id}/retry` |
 
-Batch body: `{"request_key":"a-client-generated-unique-key","paper_ids":["REAL_PAPER_UUID"]}`.
+Batch body (new batches require the durable `fields` list):
+
+```json
+{
+  "request_key": "a-client-generated-unique-key",
+  "paper_ids": ["REAL_PAPER_UUID"],
+  "fields": [
+    {"field_id": "dataset", "description": "Dataset used for evaluation"},
+    {"field_id": "model", "description": "Research model evaluated in the paper"},
+    {"field_id": "accuracy", "description": "Reported evaluation accuracy"}
+  ]
+}
+```
+
+The list must contain 1–200 unique base field IDs and nonblank descriptions
+(up to 2,000 characters each). Descriptions are extraction instructions, not just
+UI labels. The list is stored once in `batch_runs.fields` (PostgreSQL JSONB) and
+returned as top-level `fields` by batch reads, nested child-job views, job reads
+and claim/action responses. Workers must reconstruct instructions from these
+responses after a restart instead of relying on process memory.
+
+The field configuration is immutable through the API. Its IDs, descriptions and
+order participate in the idempotency fingerprint: a changed configuration needs
+a new request key. A replay with the original key and identical body returns
+the same batch. Even description-only changes conflict rather than silently
+changing instructions under an existing worker.
+
 Use a stable key when retrying the same operation. Replaying an identical batch
 returns the same child jobs; reusing its key with a different body/collection
 returns 409. Progress counts are derived from PostgreSQL job rows, not supplied
@@ -173,11 +199,53 @@ State names match the Week 1 jobs table: queued, started, finished, failed.
 The existing `job_id` is reused, not duplicated under another application ID.
 `worker_job_id` can record the actual RQ execution ID during claim.
 
+### Legacy batches and follow-up migration
+
+Follow-up revision `f3140b190003` adds the fields column and a JSON-array shape/
+size constraint. Its installer attaches it to the current single migration head
+that descends from the merged Week 3 revision. Earlier migrations are retained.
+
+Older batches keep SQL NULL (`fields: null` in reads), because their original
+instructions cannot be inferred from results or a checkpoint. Existing IDs,
+statuses, cursors, saved results and review history remain unchanged/readable.
+Extraction claims/retries are rejected with 409 for an unconfigured batch.
+Create a new configured batch with a new request key; do not populate guessed
+field definitions or reuse the old request key. Completed legacy history remains
+available; an identical completed-result replay is still idempotent.
+
+### Experiment field naming
+
+Batch definitions contain base roles such as `dataset`, `model`, `accuracy`.
+Extracted output may use those exact IDs or `exp<N>.<role>`, for example
+`exp1.dataset`, `exp1.model`, `exp1.accuracy`, `exp2.dataset`, and so on. N is a
+positive integer without leading zeros, local to a paper/extraction. The worker
+must assign the same prefix only to fields from the same experiment/evaluation
+setup. That grouping is a naming contract; it does not create an experiment table
+or establish a shared identity across papers.
+
+The `exp<digits>.` prefix is reserved for output, not user batch definitions.
+Plain custom IDs, including ordinary dotted IDs, remain valid. On atomic job
+completion, every output field must match an explicitly requested role, either
+plain or through a valid experiment prefix. Every requested role must appear at
+least once across the output; use `not_reported`/`needs_review` with a reason when
+no supported value is available. This global coverage check does not require all
+roles in every experiment group; mixed paper-level and experiment-level fields
+remain possible. Correct experiment grouping is the worker/evaluation's job.
+
+Unrequested/malformed/missing roles reject completion with 422 before any result
+or finished status is committed. The standalone collection extraction-save API
+has no batch context; it retains its existing source-validation behavior.
+
+The output's top-level `model` metadata identifies the extraction LLM. A requested
+field named `model` identifies the research model described in the source paper.
+Evidence and correction history stay attached to the full stored field ID.
+
 ### Worker protocol
 
 1. Create/read the database batch and dispatch child IDs through Rama's queue.
 2. Claim a queued job using `{"lease_seconds":300,"worker_job_id":"RQ_ID"}`.
    An expired started job can be reclaimed. An active lease rejects competitors.
+   The response includes the saved `fields`; use those definitions to build the prompt.
 3. Retain the returned `owner_token` and `revision`; inspect `cursor` before work.
    Read-only GET does not disclose the token. Do expensive model work outside
    database transactions and renew the lease while working.
