@@ -1,25 +1,12 @@
 
 """Unit tests for the Fahemni BGE + FAISS retrieval prototype."""
 
-import importlib.util
-from pathlib import Path
+
 from unittest.mock import patch
 
 import numpy as np
 import pytest
-
-MODULE_PATH = (
-    Path(__file__).resolve().parents[2]
-    / "ai-models"
-    / "inference"
-    / "retrieval_prototype.py"
-)
-
-spec = importlib.util.spec_from_file_location(
-    "retrieval_prototype", MODULE_PATH
-)
-retrieval = importlib.util.module_from_spec(spec)
-spec.loader.exec_module(retrieval)
+from app.rag import retrieval_prototype as retrieval
 
 
 class FakeEmbeddingModel:

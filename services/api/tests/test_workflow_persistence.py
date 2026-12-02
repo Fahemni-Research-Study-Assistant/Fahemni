@@ -82,6 +82,10 @@ def extraction(workflow, index=0):
 def batch(client, workflow, *, key=None):
     payload = {
         "request_key": key or uuid4().hex,
+        "fields": [
+            {"field_id": "dataset", "description": "Dataset used for evaluation"},
+            {"field_id": "optimizer", "description": "Optimizer used during training"},
+        ],
         "paper_ids": [p["paper_id"] for p in workflow["papers"]],
     }
     response = client.post(f"/collections/{workflow['collection_id']}/batches", json=payload)
@@ -392,18 +396,36 @@ def test_concurrent_workers_cannot_both_claim_one_job():
 
     from app.database import SessionLocal
     from app.models import Job
-    from app.workflow_schemas import ClaimWrite
+    from app.workflow_models import BatchRun, Collection, CollectionPaper
+    from app.workflow_schemas import BatchWrite, ClaimWrite
     from fastapi import HTTPException
-    from sqlalchemy import delete
+    from sqlalchemy import delete, select
 
     with SessionLocal() as session:
         paper = Paper(filename="claim-race.pdf", page_count=1)
         session.add(paper)
         session.flush()
-        job, _ = workflow_store.new_job(
-            session, paper.paper_id, "extraction", uuid4().hex, "synthetic"
+        collection = Collection(name="Claim contention")
+        session.add(collection)
+        session.flush()
+        session.add(
+            CollectionPaper(collection_id=collection.collection_id, paper_id=paper.paper_id)
         )
-        job_id, paper_id = job.job_id, paper.paper_id
+        session.flush()
+        batch_record = workflow_store.create_batch(
+            session,
+            collection.collection_id,
+            BatchWrite(
+                paper_ids=[paper.paper_id],
+                request_key=uuid4().hex,
+                fields=[{"field_id": "dataset", "description": "Dataset used"}],
+            ),
+        )
+        state = session.scalar(
+            select(WorkflowJob).where(WorkflowJob.batch_id == batch_record.batch_id)
+        )
+        job_id, paper_id = state.job_id, paper.paper_id
+        batch_id, collection_id = batch_record.batch_id, collection.collection_id
         session.commit()
     barrier = Barrier(2)
 
@@ -426,6 +448,11 @@ def test_concurrent_workers_cannot_both_claim_one_job():
         with SessionLocal() as session:
             session.execute(delete(WorkflowJob).where(WorkflowJob.job_id == job_id))
             session.execute(delete(Job).where(Job.job_id == job_id))
+            session.execute(delete(BatchRun).where(BatchRun.batch_id == batch_id))
+            session.execute(
+                delete(CollectionPaper).where(CollectionPaper.collection_id == collection_id)
+            )
+            session.execute(delete(Collection).where(Collection.collection_id == collection_id))
             session.execute(delete(Paper).where(Paper.paper_id == paper_id))
             session.commit()
 

@@ -153,6 +153,10 @@ def seed(client, path):
     batch_payload = {
         "paper_ids": [p["paper_id"] for p in papers],
         "request_key": "smoke-batch-" + uuid4().hex,
+        "fields": [
+            {"field_id": "dataset", "description": "Dataset used for evaluation"},
+            {"field_id": "optimizer", "description": "Optimizer used during training"},
+        ],
     }
     batch = request(
         client, "POST", f"/collections/{collection_id}/batches", 201, json=batch_payload
@@ -162,6 +166,10 @@ def seed(client, path):
     )
     if replay["batch_id"] != batch["batch_id"]:
         raise ValueError("Batch replay created a duplicate.")
+    if batch["fields"] != batch_payload["fields"] or any(
+        job["fields"] != batch_payload["fields"] for job in batch["jobs"]
+    ):
+        raise ValueError("Batch/job responses lost requested field definitions.")
     by_paper = {item["paper_id"]: item["job_id"] for item in batch["jobs"]}
     first_job = by_paper[first_id]
     worker = claim(client, first_job)
@@ -258,6 +266,8 @@ def resume(client, path):
         json={"expected_revision": job["revision"]},
     )
     worker = claim(client, job_id)
+    if worker["fields"] != state["baseline"]["batch"]["fields"]:
+        raise ValueError("Reclaimed job lost its original extraction instructions.")
     if worker["cursor"] != job["cursor"]:
         raise ValueError("Retry lost the checkpoint.")
     payload = {**own(worker), "extraction": state["resume_extraction"]}

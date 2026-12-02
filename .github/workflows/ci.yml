@@ -205,13 +205,13 @@ jobs:
         run: python -m pip check
 
       - name: Run ML lint checks
-        run: python -m ruff check ai-models/inference tests/unit
+        run: python -m ruff check ai-models/inference services/api/app/rag tests/unit
 
       - name: Run unit tests
         run: python -m pytest tests/unit -v
 
   # ----------------------------------------
-  # 5. Extraction contracts and worker tests (Rama)
+  # 5. Extraction contracts and worker tests 
   # ----------------------------------------
   extraction:
     name: Extraction - Contracts and RQ worker

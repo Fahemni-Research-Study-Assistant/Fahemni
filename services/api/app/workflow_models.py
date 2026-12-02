@@ -141,7 +141,17 @@ class BatchRun(Base):
     )
     request_key = Column(Text, nullable=False, unique=True)
     request_sha256 = Column(Text, nullable=False)
+    # NULL identifies an older batch whose requested fields were never saved.
+    fields = Column(JSONB(none_as_null=True), nullable=True)
     created_at = Column(DateTime(timezone=True), server_default=func.now(), nullable=False)
+    __table_args__ = (
+        CheckConstraint(
+            "CASE WHEN fields IS NULL THEN true "
+            "WHEN jsonb_typeof(fields) = 'array' "
+            "THEN jsonb_array_length(fields) BETWEEN 1 AND 200 ELSE false END",
+            name="ck_batch_requested_fields",
+        ).ddl_if(dialect="postgresql"),
+    )
 
 
 class WorkflowJob(Base):
