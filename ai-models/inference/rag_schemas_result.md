@@ -6,7 +6,7 @@ This document describes the Week 1 data contracts for Fahemni's retrieval-augmen
 
 The schemas are implemented using Pydantic and define how student questions, retrieved passages, generated answers, and citations are represented and validated.
 
-Implementation file: `ai-models/inference/rag_schemas.py`
+Implementation file: `services/api/app/rag/rag_schemas.py`
 
 ## Components
 
@@ -114,7 +114,7 @@ Expected result: 12 passing tests.
 Run Ruff:
 
 ```powershell
-python -m ruff check ai-models/inference/rag_schemas.py tests/unit/test_rag_schemas.py
+python -m ruff check services/api/app/rag/rag_schemas.py tests/unit/test_rag_schemas.py
 ```
 
 Expected result: `All checks passed!`
