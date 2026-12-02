@@ -1,0 +1,182 @@
+# Batch extraction: custom fields, progress, retry and review
+
+Week 3, GitHub #13 (owner: Rama). A user picks papers and the fields they want
+compared (for example *model*, *dataset*, *accuracy*). Fahemni extracts every field
+from every paper with local Qwen, links each result to its own experiment, proves
+each value with a quote from the paper, and saves it for review in the comparison
+table. One failing paper never stops the others.
+
+Storage, jobs and corrections are Salma's (#14/#57, `docs/api/week3-persistence.md`).
+This workstream adds the worker that fills them and the endpoints that run it.
+
+## Flow
+
+```text
+POST /collections/{cid}/batches              (Salma)  papers + requested fields -> one job per paper
+POST /collections/{cid}/batches/{bid}/run    (Rama)   enqueue waiting jobs on RQ
+RQ worker, per paper:
+  claim job (reads requested fields from the database)
+  for each group of up to 8 fields:
+      prompt Qwen -> parse each answer -> ground quotes -> check values
+      checkpoint (group results saved in the cursor; lease renewed)
+  complete-extraction (result + finished status in one transaction)
+  on error: fail -> automatic retry for transient errors (Ollama down, bad JSON)
+GET  /collections/{cid}/batches/{bid}/progress (Rama)  counts, % done, per-paper state
+POST /collections/{cid}/batches/{bid}/retry-failed     re-queue failed papers only
+GET  /collections/{cid}/extractions          (Salma)  results for the comparison table
+PUT  /extractions/{eid}/fields/{fid}         (Salma)  accept or correct a value (history kept)
+```
+
+| File | Role |
+|---|---|
+| `app/extraction/prompt.py` | Prompt (`PROMPT_VERSION`), per-batch reply schema, per-item parsing |
+| `app/extraction/builder.py` | Grounding, value check, experiment numbering, coverage of every field |
+| `app/extraction/worker.py` | RQ job: claim, checkpoint, heartbeat, complete, fail, retry |
+| `app/extraction/dispatch.py` | Puts jobs on the RQ queue |
+| `app/routers/extraction_runs.py` | run, retry-failed, progress endpoints |
+| `scripts/batch_extraction_demo.py` | End-to-end demo on any PDFs (no Redis needed) |
+
+Reused from Week 2: `app/llm/ollama.py` (model client), `app/concepts/grounding.py`
+(quote matching), `app/concepts/prompt.py` (passage labels and context budget).
+
+## Endpoints
+
+### Start a batch
+1. `POST /collections` and `POST /collections/{cid}/papers` (Salma).
+2. `POST /collections/{cid}/batches` with fields (Salma):
+   ```json
+   {"request_key": "unique-key", "paper_ids": ["…"],
+    "fields": [{"field_id": "model", "description": "The model or method that is evaluated"},
+               {"field_id": "dataset", "description": "The dataset used for evaluation"},
+               {"field_id": "accuracy", "description": "The reported accuracy, for that model on that dataset"}]}
+   ```
+   Descriptions are instructions for the model; write them like you would for a person.
+3. `POST /collections/{cid}/batches/{bid}/run` → `{"enqueued": [job_id…], "rq_job_ids": […]}`.
+   Enqueues queued jobs and jobs whose worker died (expired lease). Safe to call again:
+   a duplicate worker is rejected by the database lease and exits as `skipped`.
+
+### Progress — `GET /collections/{cid}/batches/{bid}/progress`
+```json
+{"total": 3, "counts": {"queued": 0, "started": 1, "finished": 1, "failed": 1},
+ "percent_done": 67, "complete": false, "fields": [...],
+ "papers": [{"job_id": "…", "paper_id": "…", "status": "started", "attempts": 1,
+             "groups_done": 0, "groups_total": 1, "warnings": [], "error": null,
+             "extraction_id": null}]}
+```
+`percent_done` counts finished and failed papers. `warnings` lists everything the
+builder changed or dropped for that paper.
+
+### Retry — `POST /collections/{cid}/batches/{bid}/retry-failed`
+Moves failed papers back to queued and enqueues them; finished papers are never redone.
+
+| Status | Meaning |
+|---|---|
+| 404 | Unknown collection/batch, or batch of another collection |
+| 409 | Batch without requested fields (created before #57) |
+| 503 | Redis unavailable; nothing is lost, call run again |
+
+## Result format
+
+Saved through Salma's `complete-extraction` (ExtractionWrite 1.0 + `model`, `prompt_version`):
+
+```json
+{"field_id": "exp2.accuracy", "status": "reported", "value": "90.3%",
+ "evidence": [{"paper_id": "…", "passage_id": "…", "page": 2,
+               "quote": "TinyBERT reaches 90.3% accuracy on the Review Sentiment dataset."}]}
+```
+
+- **Experiments.** The model answers like a table: `paper` (one value for the whole
+  paper) and `experiments` (one row per reported result). Row N becomes
+  `exp<N>.<field>`, so `exp2.model`, `exp2.dataset` and `exp2.accuracy` belong
+  together. A field answered per experiment has its paper-level duplicate dropped.
+- **Every requested field is answered** (storage requires it): if the model skips a
+  field, it is saved as `needs_review` with a reason.
+- **Provenance:** every result records `model` and `prompt_version`.
+
+### Safety rules (builder)
+
+| Model output | Saved as |
+|---|---|
+| Quote not in the text sent to the model | dropped (warning) |
+| Quote on another page than cited | kept, with the real page and passage |
+| `reported` value that does not appear in its quotes (≥80 % of its words/numbers) | `needs_review` |
+| `reported` without value or without a grounded quote | `needs_review` |
+| Field that was not requested, malformed item | dropped (warning) |
+| `not_reported` / `not_applicable` / `needs_review` without reason | default reason added |
+
+The stored quote is always the paper's own words, so Salma's source check accepts it.
+
+## Reliability
+
+| Situation | Behaviour |
+|---|---|
+| One paper fails | Only that job is `failed`; the others continue |
+| Ollama down, model missing, invalid JSON | Retried automatically: up to `EXTRACTION_MAX_ATTEMPTS` (3) with backoff 10 s, 30 s |
+| No text in the PDF, unusable reply, bad settings | Failed at once (retrying would not help); retry by hand after fixing |
+| Worker crashes mid-paper | Lease expires; `run` re-enqueues it; finished field groups are reused from the checkpoint |
+| Model call slower than the lease | A heartbeat thread renews the lease every third of it |
+| Same job enqueued twice | Second worker's claim is rejected (409) and it exits as `skipped` |
+
+## Configuration
+
+| Variable | Default | Purpose |
+|---|---|---|
+| `EXTRACTION_QUEUE` | `default` | RQ queue (the Compose worker listens on `default`) |
+| `EXTRACTION_FIELDS_PER_CALL` | `8` | Fields per model call (one checkpoint per group) |
+| `EXTRACTION_MAX_ATTEMPTS` | `3` | Automatic tries per paper for transient errors |
+| `EXTRACTION_RETRY_DELAY` | `10` | First backoff in seconds (×3 each time) |
+| `EXTRACTION_HEARTBEAT_SECONDS` | lease / 3 | Lease renewal interval during a model call |
+| `EXTRACTION_JOB_TIMEOUT` | `3600` | RQ job timeout |
+| `OLLAMA_MODEL`, `OLLAMA_NUM_CTX`, `OLLAMA_TIMEOUT`, `OLLAMA_URL` | see concept-graph.md | Model settings |
+
+## Run it
+
+Demo on PDFs, without Redis (PostgreSQL + migrations + Ollama needed), from `services/api`:
+
+```powershell
+$env:DATABASE_URL = "postgresql+psycopg://fahemni:PASSWORD@127.0.0.1:5432/fahemni"
+..\..\.venv\Scripts\python -m scripts.batch_extraction_demo tests\fixtures\sample_experiment_paper.pdf tests\fixtures\sample_concept_paper.pdf tests\fixtures\sample_blank_page.pdf
+..\..\.venv\Scripts\python -m scripts.batch_extraction_demo a.pdf b.pdf --field model="Model evaluated" --field dataset="Evaluation dataset"
+```
+
+Full stack: `docker compose up --build -d`, create the collection and batch (above),
+then `POST …/run`; the Compose `worker` service processes the queue.
+
+## Tests
+
+```powershell
+python -m pytest tests/test_extraction_builder.py tests/test_extraction_worker.py tests/test_extraction_runs_api.py -v
+```
+
+The model is faked; PostgreSQL is needed for the worker/API tests, Redis is not
+(the queue is faked).
+
+## Recorded real-model run
+
+`qwen2.5:3b`, prompt `extraction-v3`, fields task/model/dataset/accuracy/optimizer,
+three sample PDFs (`tests/fixtures`, original texts written for Fahemni):
+
+| Paper | Outcome |
+|---|---|
+| `sample_blank_page.pdf` | failed alone: "The paper has no extractable text." |
+| `sample_concept_paper.pdf` (no experiments) | finished, 2.8 s; fields correctly `not_reported` |
+| `sample_experiment_paper.pdf` (3 results) | finished, 14.8 s; **3 linked rows**: Review Sentiment 84.1 %, Review Sentiment 90.3 %, News Topics 88.7 % |
+
+Batch progress: 2 finished, 1 failed, 100 % done.
+
+## Known limitations
+
+- **Model column missing with Qwen 3B.** In the recorded run the model did not name
+  the model per experiment (saved as `not_reported`) and skipped the optimizer
+  (saved as `needs_review`). Nothing false was saved, but recall is low; compare with
+  `qwen2.5:7b` (model choice is Rana's).
+- **Experiment numbers are per field group.** With more than 8 fields, each group
+  gets its own experiment numbers (offset so IDs stay unique); rows are not merged
+  across groups.
+- **Values are checked for presence, not meaning.** A value that appears in its quote
+  is accepted even if it belongs to a different experiment.
+- **Evidence retrieval:** long papers are cut to the context budget; Rana's evidence
+  retrieval (#12) should choose the passages per field.
+- **One result per collection/paper** (storage rule): re-running with a new prompt
+  needs a new collection until versioning is designed.
+- **Concept graph** still runs in the request; moving it onto this worker is a follow-up.
