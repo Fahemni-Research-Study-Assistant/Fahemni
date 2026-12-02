@@ -1,13 +1,13 @@
 """Run / retry / progress endpoints (queue faked, no Redis)."""
 
-from uuid import uuid4
+from uuid import UUID, uuid4
 
 import pytest
-from redis.exceptions import ConnectionError as RedisConnectionError
-from test_extraction_worker import FakeModel, batch, run, session  # noqa: F401
-
 from app.extraction import dispatch
 from app.extraction.builder import MAX_FIELDS
+from app.workflow_models import BatchRun
+from redis.exceptions import ConnectionError as RedisConnectionError
+from test_extraction_worker import FakeModel, batch, run, session  # noqa: F401
 
 
 @pytest.fixture
@@ -85,9 +85,15 @@ def test_batch_at_the_field_limit_can_run(client, batch, queue):  # noqa: F811
     assert queue == [ok["jobs"]["gamma"]]
 
 
-def test_batch_over_the_field_limit_is_rejected(client, batch, queue, session):  # noqa: F811
-    """Review of #13: never split fields over calls, which could mislink experiments."""
-    big = batch_with(client, batch, MAX_FIELDS + 1)
+def test_legacy_batch_over_the_field_limit_is_rejected(client, batch, queue, session, db):  # noqa: F811
+    """Batches stored before creation was limited to eight remain protected."""
+    big = batch_with(client, batch, MAX_FIELDS)
+    # Simulate a historical row; the creation endpoint now rejects nine fields.
+    stored = db.get(BatchRun, UUID(big["batch_id"]))
+    stored.fields = [
+        {"field_id": f"field{i}", "description": "Something"} for i in range(MAX_FIELDS + 1)
+    ]
+    db.commit()
     for action in ("run", "retry-failed"):
         response = client.post(url(big, action))
         assert response.status_code == 422

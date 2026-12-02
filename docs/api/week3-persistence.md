@@ -175,12 +175,22 @@ Batch body (new batches require the durable `fields` list):
 }
 ```
 
-The list must contain 1–200 unique base field IDs and nonblank descriptions
+The list must contain 1–8 unique base field IDs and nonblank descriptions
 (up to 2,000 characters each). Descriptions are extraction instructions, not just
 UI labels. The list is stored once in `batch_runs.fields` (PostgreSQL JSONB) and
 returned as top-level `fields` by batch reads, nested child-job views, job reads
 and claim/action responses. Workers must reconstruct instructions from these
 responses after a restart instead of relying on process memory.
+
+The eight-field creation limit matches the extraction worker's single-call limit:
+all requested roles are extracted together so experiment IDs remain consistent.
+Nine or more requested fields return 422 before a batch or its jobs are created.
+This is separate from `ExtractionWrite.fields`, which still allows up to 200
+output values because multiple experiments may produce values for the same role.
+The database's existing 200-item storage bound and applied migrations remain
+unchanged. Older batches containing more than eight definitions remain readable;
+run/retry actions and the worker reject them. Create a new batch with at most
+eight fields and a new request key; experiment IDs do not link across batches.
 
 The field configuration is immutable through the API. Its IDs, descriptions and
 order participate in the idempotency fingerprint: a changed configuration needs
@@ -276,8 +286,8 @@ progress/results. Different papers can succeed/fail independently.
 - Missing records: 404. Invalid source/body: 422. Stale version, ownership,
   idempotency-key or uniqueness conflict: 409. Database failure: safe 503.
 - Lists use offset/limit, default 100 and maximum 500. Batch creation is bounded
-  to 500 paper IDs; extraction requests to 200 fields and 100 evidence items per
-  field. No 3,000-paper throughput claim is made by a two-paper storage demo.
+  to 500 paper IDs and eight requested fields; extracted output to 200 fields and
+  100 evidence items per field. No 3,000-paper throughput claim is made by a two-paper storage demo.
 - Error messages from workers must be sanitized by their caller; do not submit
   credentials or private full document contents as error strings/cursors.
 - Exact source matching proves location, not model correctness or relevance.

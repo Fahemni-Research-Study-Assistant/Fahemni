@@ -105,7 +105,9 @@ class RequestedField(Contract):
 
 class BatchWrite(MembersWrite):
     request_key: Name
-    fields: list[RequestedField] = Field(min_length=1, max_length=200)
+    # The worker extracts all requested roles in one call to keep experiments linked.
+    # ExtractionWrite keeps its separate 200-result limit for multiple experiments.
+    fields: list[RequestedField] = Field(min_length=1, max_length=8)
 
     @field_validator("fields")
     @classmethod
