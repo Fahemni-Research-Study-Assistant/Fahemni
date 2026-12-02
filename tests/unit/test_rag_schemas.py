@@ -1,24 +1,9 @@
 
 """Unit tests for Fahemni RAG schemas and prompt construction."""
 
-import importlib.util
-import sys
-from pathlib import Path
-
 import pytest
+from app.rag import rag_schemas
 from pydantic import ValidationError
-
-MODULE_PATH = (
-    Path(__file__).resolve().parents[2]
-    / "ai-models"
-    / "inference"
-    / "rag_schemas.py"
-)
-
-spec = importlib.util.spec_from_file_location("rag_schemas", MODULE_PATH)
-rag_schemas = importlib.util.module_from_spec(spec)
-sys.modules[spec.name] = rag_schemas
-spec.loader.exec_module(rag_schemas)
 
 
 def test_valid_rag_request():

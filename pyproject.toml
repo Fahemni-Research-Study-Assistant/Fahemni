@@ -1,6 +1,6 @@
 [tool.pytest.ini_options]
 testpaths = ["tests/unit"]
-pythonpath = ["."]
+pythonpath = [".", "services/api"]
 
 [tool.ruff]
 target-version = "py311"
