@@ -4,9 +4,12 @@ from copy import deepcopy
 from uuid import UUID, uuid4
 
 import pytest
+from app.extraction.builder import MAX_FIELDS
+from app.main import app
+from app.models import Job
 from app.services import workflow_store as store
-from app.workflow_models import BatchRun
-from sqlalchemy import select
+from app.workflow_models import BatchRun, WorkflowJob
+from sqlalchemy import func, select
 from sqlalchemy.exc import IntegrityError
 from test_workflow_persistence import (  # noqa: F401
     batch,
@@ -69,11 +72,45 @@ def test_bad_definitions_do_not_create_batch(client, workflow, db, problem):
     if problem == "unknown_property":
         body["fields"][0]["arbitrary"] = True
     if problem == "too_many":
-        body["fields"] = [{"field_id": str(i), "description": "Field"} for i in range(201)]
+        body["fields"] = [{"field_id": str(i), "description": "Field"} for i in range(9)]
     if problem == "reserved_prefix":
         body["fields"][0]["field_id"] = "exp1.dataset"
     assert client.post(url(workflow), json=body).status_code == 422
     assert db.scalar(select(BatchRun).where(BatchRun.request_key == body["request_key"])) is None
+
+
+@pytest.mark.parametrize("count", [1, 8])
+def test_supported_field_counts_are_saved(client, workflow, count):
+    body = payload(workflow)
+    body["fields"] = [
+        {"field_id": f"field{i}", "description": f"Extract field {i}"} for i in range(count)
+    ]
+    response = client.post(url(workflow), json=body)
+    assert response.status_code == 201, response.text
+    saved = client.get(url(workflow) + "/" + response.json()["batch_id"]).json()
+    assert saved["fields"] == body["fields"]
+    assert all(job["fields"] == body["fields"] for job in saved["jobs"])
+
+
+def test_ninth_requested_field_is_rejected_without_creating_jobs(client, workflow, db):
+    body = payload(workflow)
+    body["fields"] = [
+        {"field_id": f"field{i}", "description": "Extract this field"} for i in range(9)
+    ]
+    counts = [db.scalar(select(func.count()).select_from(model)) for model in (Job, WorkflowJob)]
+    response = client.post(url(workflow), json=body)
+    assert response.status_code == 422, response.text
+    assert any(error["loc"] == ["body", "fields"] for error in response.json()["detail"])
+    assert db.scalar(select(BatchRun).where(BatchRun.request_key == body["request_key"])) is None
+    assert [
+        db.scalar(select(func.count()).select_from(model)) for model in (Job, WorkflowJob)
+    ] == counts
+
+
+def test_openapi_separates_requested_fields_from_extracted_results():
+    schemas = app.openapi()["components"]["schemas"]
+    assert schemas["BatchWrite"]["properties"]["fields"]["maxItems"] == MAX_FIELDS == 8
+    assert schemas["ExtractionWrite"]["properties"]["fields"]["maxItems"] == 200
 
 
 def test_definitions_are_available_to_every_child_and_claim(client, workflow, db):
@@ -209,9 +246,10 @@ def test_plain_and_grouped_requested_roles_can_be_saved(client, workflow, groupe
     worker = claim(client, job["job_id"])
     body = extraction(workflow)
     if grouped:
+        # Two requested roles across five experiments produce ten output values.
         body["fields"] = [
             {**deepcopy(field), "field_id": f"exp{n}.{field['field_id']}"}
-            for n in (1, 2)
+            for n in range(1, 6)
             for field in body["fields"]
         ]
     response = client.post(
