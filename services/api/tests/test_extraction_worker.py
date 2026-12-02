@@ -9,6 +9,7 @@ from contextlib import contextmanager
 from uuid import UUID, uuid4
 
 import pytest
+from fastapi import HTTPException
 
 from app.extraction import dispatch, worker
 from test_extraction_builder import as_reply
@@ -186,27 +187,31 @@ def test_transient_error_gives_up_after_max_attempts(client, batch, session, mon
     assert progress(client, batch)["counts"]["failed"] == 1
 
 
-def test_resume_skips_groups_saved_in_the_checkpoint(client, batch, session, db, monkeypatch):
-    monkeypatch.setenv("EXTRACTION_FIELDS_PER_CALL", "2")  # 3 fields -> 2 groups
-    monkeypatch.setenv("EXTRACTION_MAX_ATTEMPTS", "1")
+def test_resume_reuses_the_extraction_saved_in_the_checkpoint(
+        client, batch, session, db, monkeypatch):
+    from app.services import workflow_store as store
+
     monkeypatch.setattr(dispatch, "enqueue_extraction", lambda job_id, revision: "rq-test")
-    model = FakeModel({"gamma": [None, LLMUnavailableError("crash in group 2")]})
+    real_complete = store.complete_extraction
 
-    first = run(batch, "gamma", model, session)
-    assert first["status"] == "failed"
+    def unavailable(*args):
+        raise HTTPException(503, "database briefly unavailable")
+
+    model = FakeModel()
+    monkeypatch.setattr(store, "complete_extraction", unavailable)
+    assert run(batch, "gamma", model, session)["status"] == "failed"
     state = db.get(WorkflowJob, UUID(batch["jobs"]["gamma"]))
-    assert state.cursor["groups_done"] == 1 and state.cursor["groups_total"] == 2
+    assert state.cursor["stage"] == "extracted" and state.cursor["extraction"]
 
+    monkeypatch.setattr(store, "complete_extraction", real_complete)
     retried = client.post(f"/collections/{batch['collection_id']}/batches/"
                           f"{batch['batch_id']}/retry-failed")
     assert retried.status_code == 200, retried.text
     assert retried.json()["retried"] == [batch["jobs"]["gamma"]]
     assert db.get(Job, UUID(batch["jobs"]["gamma"])).status == "queued"
 
-    calls_before = len(model.calls)
-    second = run(batch, "gamma", model, session)
-    assert second["status"] == "finished"
-    assert len(model.calls) - calls_before == 1  # only the unfinished group was redone
+    assert run(batch, "gamma", model, session)["status"] == "finished"
+    assert model.calls == ["gamma"]  # the model was not asked again
 
 
 def test_second_worker_on_the_same_job_is_skipped(batch, session):

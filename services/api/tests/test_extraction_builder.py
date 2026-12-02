@@ -5,11 +5,10 @@ from uuid import uuid4
 import pytest
 
 from app.extraction.builder import (
+    MAX_FIELDS,
     NO_ANSWER,
     ExtractionError,
     build_extraction,
-    experiment_count,
-    merge_groups,
     role_of,
     value_in_quotes,
 )
@@ -116,15 +115,12 @@ def test_prompt_sends_field_descriptions_and_passages():
     assert "[passage_id=P2 page=2]" in model.prompts[0]
 
 
-def test_experiments_are_renumbered_and_offset():
+def test_experiments_are_renumbered():
     reply = {"paper": {}, "experiments": [
         {}, {"model": as_reply([item("model", "Model Alpha", ALPHA)])["paper"]["model"]},
         {"model": as_reply([item("model", "Model Beta", BETA)])["paper"]["model"]}]}
     extraction, _ = build_extraction(PAPER, FIELDS[1:2], FakeModel(reply))
     assert set(by_id(extraction)) == {"exp1.model", "exp2.model"}
-    extraction, _ = build_extraction(PAPER, FIELDS[1:2], FakeModel(reply), experiment_offset=2)
-    assert set(by_id(extraction)) == {"exp3.model", "exp4.model"}
-    assert experiment_count(extraction) == 4
 
 
 def test_value_missing_from_its_quote_needs_review():
@@ -216,12 +212,30 @@ def test_unusable_input_raises(paper, reply):
         build_extraction(paper, FIELDS, FakeModel(reply))
 
 
-def test_merge_groups_keeps_all_fields():
-    a, _ = build_extraction(PAPER, FIELDS[:2], FakeModel(good_reply()))
-    b, _ = build_extraction(PAPER, FIELDS[2:], FakeModel(good_reply()), experiment_count(a))
-    merged = merge_groups(PAPER_ID, "fake-qwen", [a, b])
-    assert len(merged["fields"]) == len(a["fields"]) + len(b["fields"])
-    ExtractionWrite.model_validate(merged)
+def padded(count):
+    """`count` fields with accuracy LAST, so it would fall into a later group."""
+    filler = [{"field_id": f"extra{i}", "description": "Filler"} for i in range(count - 3)]
+    return [FIELDS[1], FIELDS[2], *filler, FIELDS[3]]
+
+
+def test_fields_at_the_limit_stay_linked_in_one_call():
+    """Review of #13: model, dataset and result must keep one experiment number."""
+    model = FakeModel(good_reply())
+    extraction, _ = build_extraction(PAPER, padded(MAX_FIELDS), model)
+    fields = by_id(extraction)
+    assert len(model.prompts) == 1
+    assert [fields[f"exp1.{r}"]["value"] for r in ("model", "dataset", "accuracy")] == [
+        "Model Alpha", "Dataset X", "91.2%"]
+    assert [fields[f"exp2.{r}"]["value"] for r in ("model", "dataset", "accuracy")] == [
+        "Model Beta", "Dataset Y", "85.0%"]
+    assert "exp3.accuracy" not in fields
+
+
+def test_more_fields_than_the_limit_are_rejected_before_the_model_call():
+    model = FakeModel(good_reply())
+    with pytest.raises(ExtractionError, match=f"at most {MAX_FIELDS}"):
+        build_extraction(PAPER, padded(MAX_FIELDS + 1), model)
+    assert model.prompts == []
 
 
 @pytest.mark.parametrize("value,quotes,expected", [

@@ -2,13 +2,15 @@
 
 Follows Salma's durable job protocol (app/services/workflow_store.py):
 
-    claim -> [model call per field group -> checkpoint] ... -> complete-extraction
+    claim -> one model call -> checkpoint -> complete-extraction
                     \\-> fail -> (transient error) retry -> claim again
 
 - The requested fields are read from the claimed job, so a restarted worker
   rebuilds its instructions from the database, not from memory.
-- Model calls run outside database transactions; each group's result is saved
-  in the checkpoint cursor, so a crash never repeats a finished group.
+- All fields are extracted in one model call, so experiment numbers stay
+  consistent (see builder.MAX_FIELDS).
+- The model call runs outside database transactions; its result is saved in the
+  checkpoint cursor, so a crash before completion does not repeat the call.
 - Ollama being down or replying badly is retried automatically (MAX_ATTEMPTS);
   problems retrying cannot fix fail at once and can be retried by the user.
 - One paper failing never touches the other papers' jobs.
@@ -28,8 +30,6 @@ from app.concepts.prompt import PromptBudgetError
 from app.extraction.builder import (
     ExtractionError,
     build_extraction,
-    experiment_count,
-    merge_groups,
 )
 from app.extraction.prompt import PROMPT_VERSION
 from app.llm.ollama import LLMConfigError, LLMError, OllamaClient
@@ -47,10 +47,6 @@ CURSOR_LIMIT = 30_000  # bytes; storage allows 32 KiB
 
 def _setting(name: str, default: int) -> int:
     return int(os.getenv(name, str(default)))
-
-
-def fields_per_call() -> int:
-    return max(1, _setting("EXTRACTION_FIELDS_PER_CALL", 8))
 
 
 def max_attempts() -> int:
@@ -138,39 +134,32 @@ def _sanitize(exc: Exception) -> str:
     return text[:500]
 
 
-def _groups(fields: list[dict]) -> list[list[dict]]:
-    size = fields_per_call()
-    return [fields[i:i + size] for i in range(0, len(fields), size)]
-
-
-def _resumable(cursor: dict | None, fields: list[dict], model_name: str) -> list[dict]:
-    """Saved group results that still match this batch, model and prompt."""
+def _resumable(cursor: dict | None, fields: list[dict], model_name: str) -> dict | None:
+    """The saved extraction, if it still matches this batch, model and prompt."""
     if not cursor:
-        return []
+        return None
     same = (
         cursor.get("field_ids") == [f["field_id"] for f in fields]
         and cursor.get("model") == model_name
         and cursor.get("prompt_version") == PROMPT_VERSION
     )
-    return list(cursor.get("groups") or []) if same else []
+    return cursor.get("extraction") if same else None
 
 
-def _cursor(fields, model_name, done, total, warnings) -> dict:
+def _cursor(fields: list[dict], model_name: str, extraction: dict, warnings: list[str]) -> dict:
     cursor = {
-        "stage": "extracting" if len(done) < total else "ready_to_complete",
+        "stage": "extracted",
         "field_ids": [f["field_id"] for f in fields],
         "model": model_name,
         "prompt_version": PROMPT_VERSION,
-        "groups_done": len(done),
-        "groups_total": total,
-        "groups": done,
+        "extraction": extraction,
         "warnings": warnings[-30:],
     }
     if len(json.dumps(cursor).encode()) > CURSOR_LIMIT:
-        # Too large to keep the drafts: keep progress only; a restart redoes them.
-        cursor["groups"] = []
+        # Too large to keep the result: a restart repeats the model call.
+        cursor["extraction"] = None
         cursor["warnings"] = warnings[-5:]
-        cursor["note"] = "Group results too large for the checkpoint; not resumable."
+        cursor["note"] = "Result too large for the checkpoint; not resumable."
     return cursor
 
 
@@ -201,9 +190,8 @@ def run_once(job_id: str, model, session_factory, allow_retry: bool = False) -> 
 
     token, revision = state["owner_token"], state["revision"]
     fields = state["fields"] or []
-    groups = _groups(fields)
-    done = _resumable(state.get("cursor"), fields, model.model_name)
-    warnings: list[str] = list((state.get("cursor") or {}).get("warnings") or []) if done else []
+    extraction = _resumable(state.get("cursor"), fields, model.model_name)
+    warnings: list[str] = list(state["cursor"].get("warnings") or []) if extraction else []
 
     def write(action, payload):
         nonlocal revision
@@ -239,20 +227,16 @@ def run_once(job_id: str, model, session_factory, allow_retry: bool = False) -> 
             write("checkpoint", CheckpointWrite(owner_token=token, expected_revision=revision,
                                                 cursor=cursor, lease_seconds=lease))
 
-        for group in groups[len(done):]:
-            offset = sum(experiment_count(g) for g in done)
+        if extraction is None:
             with _Heartbeat(renew, heartbeat_seconds(lease)) as beat:
-                extraction, group_warnings = build_extraction(paper, group, model, offset)
+                extraction, warnings = build_extraction(paper, fields, model)
             if beat.error is not None:
                 raise beat.error
-            done.append({"fields": extraction["fields"]})
-            warnings.extend(group_warnings)
-            cursor = _cursor(fields, model.model_name, done, len(groups), warnings)
+            cursor = _cursor(fields, model.model_name, extraction, warnings)
             write("checkpoint", CheckpointWrite(owner_token=token, expected_revision=revision,
                                                 cursor=cursor, lease_seconds=lease))
 
-        result = ExtractionWrite.model_validate(
-            merge_groups(str(paper["paper_id"]), model.model_name, done))
+        result = ExtractionWrite.model_validate(extraction)
         wf = write("complete_extraction", ExtractionComplete(
             owner_token=token, expected_revision=revision, extraction=result))
         return {"status": "finished", "extraction_id": wf.result["extraction_id"],

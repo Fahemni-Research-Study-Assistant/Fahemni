@@ -28,6 +28,10 @@ from app.extraction.prompt import (
     reply_schema,
 )
 
+# All fields of a paper go into ONE model call. Experiment numbers only mean
+# something inside one reply, so splitting the fields over several calls could
+# link a result to the wrong model or dataset. Larger requests are rejected.
+MAX_FIELDS = 8
 MAX_VALUE_CHARS = 500
 MIN_VALUE_TOKEN_SHARE = 0.8
 NO_ANSWER = "The model did not return this field; please review the paper."
@@ -35,6 +39,17 @@ NO_ANSWER = "The model did not return this field; please review the paper."
 
 class ExtractionError(RuntimeError):
     """No usable extraction could be built (bad reply, no text)."""
+
+
+def field_limit_problem(requested: list[dict]) -> str | None:
+    """Why this field list is not supported, or None if it is."""
+    if len(requested) <= MAX_FIELDS:
+        return None
+    return (
+        f"{len(requested)} fields were requested, but at most {MAX_FIELDS} are supported "
+        "per batch, so that results stay linked to their own experiment. "
+        "Create a new batch with fewer fields."
+    )
 
 
 class JSONModel(Protocol):
@@ -117,12 +132,12 @@ def _finalize(draft: DraftField, output_id: str, evidence: list, missing: int,
             "reason": f"Needs review: {problem}.", "evidence": evidence}
 
 
-def build_extraction(paper: dict, requested: list[dict], model: JSONModel,
-                     experiment_offset: int = 0) -> tuple[dict, list[str]]:
-    """Extract `requested` fields from `paper` with one model call.
+def build_extraction(paper: dict, requested: list[dict],
+                     model: JSONModel) -> tuple[dict, list[str]]:
+    """Extract all `requested` fields from `paper` with one model call.
 
-    Returns (extraction, warnings). `experiment_offset` keeps experiment numbers
-    unique when the fields are processed in several groups.
+    Returns (extraction, warnings). More than MAX_FIELDS fields are rejected
+    before the model is called.
     """
     paper_id = str(paper["paper_id"])
     passages = [p for p in paper["passages"] if p["text"].strip()]
@@ -130,6 +145,8 @@ def build_extraction(paper: dict, requested: list[dict], model: JSONModel,
         raise ExtractionError("The paper has no extractable text.")
     if not requested:
         raise ExtractionError("No fields were requested.")
+    if problem := field_limit_problem(requested):
+        raise ExtractionError(problem)
 
     budget = prompt_char_budget(getattr(model, "num_ctx", None))
     sent = build_user_prompt(passages, limit=budget)
@@ -158,7 +175,7 @@ def build_extraction(paper: dict, requested: list[dict], model: JSONModel,
             continue
         if draft.experiment > 0:
             number = experiment_numbers.setdefault(
-                draft.experiment, experiment_offset + len(experiment_numbers) + 1
+                draft.experiment, len(experiment_numbers) + 1
             )
             output_id = f"exp{number}.{role}"
         else:
@@ -192,20 +209,3 @@ def build_extraction(paper: dict, requested: list[dict], model: JSONModel,
         "fields": list(fields.values()),
     }
     return extraction, list(dict.fromkeys(warnings))
-
-
-def merge_groups(paper_id: str, model_name: str, groups: list[dict]) -> dict:
-    """Combine the extractions of several field groups into one result."""
-    return {
-        "schema_version": "1.0",
-        "paper_id": paper_id,
-        "model": model_name,
-        "prompt_version": PROMPT_VERSION,
-        "fields": [field for group in groups for field in group["fields"]],
-    }
-
-
-def experiment_count(extraction: dict) -> int:
-    numbers = {int(m.group(1)) for f in extraction["fields"]
-               if (m := EXPERIMENT_ID.fullmatch(f["field_id"]))}
-    return max(numbers, default=0)

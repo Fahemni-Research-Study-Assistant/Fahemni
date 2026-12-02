@@ -7,6 +7,7 @@ from redis.exceptions import ConnectionError as RedisConnectionError
 from test_extraction_worker import FakeModel, batch, run, session  # noqa: F401
 
 from app.extraction import dispatch
+from app.extraction.builder import MAX_FIELDS
 
 
 @pytest.fixture
@@ -67,3 +68,34 @@ def test_unknown_batch_or_wrong_collection(client, batch):  # noqa: F811
     other = client.post("/collections", json={"name": "Other"}).json()["collection_id"]
     assert client.post(f"/collections/{other}/batches/{batch['batch_id']}/run"
                        ).status_code == 404
+
+
+def batch_with(client, base, count):
+    fields = [{"field_id": f"field{i}", "description": "Something"} for i in range(count)]
+    created = client.post(f"/collections/{base['collection_id']}/batches", json={
+        "request_key": uuid4().hex, "paper_ids": [base["papers"]["gamma"]], "fields": fields})
+    assert created.status_code == 201, created.text
+    body = created.json()
+    return {**base, "batch_id": body["batch_id"], "jobs": {"gamma": body["jobs"][0]["job_id"]}}
+
+
+def test_batch_at_the_field_limit_can_run(client, batch, queue):  # noqa: F811
+    ok = batch_with(client, batch, MAX_FIELDS)
+    assert client.post(url(ok, "run")).status_code == 200
+    assert queue == [ok["jobs"]["gamma"]]
+
+
+def test_batch_over_the_field_limit_is_rejected(client, batch, queue, session):  # noqa: F811
+    """Review of #13: never split fields over calls, which could mislink experiments."""
+    big = batch_with(client, batch, MAX_FIELDS + 1)
+    for action in ("run", "retry-failed"):
+        response = client.post(url(big, action))
+        assert response.status_code == 422
+        assert f"at most {MAX_FIELDS}" in response.json()["detail"]
+    assert queue == []
+
+    # A job that reaches a worker anyway fails clearly, without a model call.
+    model = FakeModel()
+    outcome = run(big, "gamma", model, session)
+    assert outcome["status"] == "failed" and f"at most {MAX_FIELDS}" in outcome["error"]
+    assert model.calls == []

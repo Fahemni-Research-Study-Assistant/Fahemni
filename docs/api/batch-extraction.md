@@ -16,9 +16,9 @@ POST /collections/{cid}/batches              (Salma)  papers + requested fields 
 POST /collections/{cid}/batches/{bid}/run    (Rama)   enqueue waiting jobs on RQ
 RQ worker, per paper:
   claim job (reads requested fields from the database)
-  for each group of up to 8 fields:
+  one model call for all fields (at most 8):
       prompt Qwen -> parse each answer -> ground quotes -> check values
-      checkpoint (group results saved in the cursor; lease renewed)
+  checkpoint (result saved in the cursor; lease renewed)
   complete-extraction (result + finished status in one transaction)
   on error: fail -> automatic retry for transient errors (Ollama down, bad JSON)
 GET  /collections/{cid}/batches/{bid}/progress (Rama)  counts, % done, per-paper state
@@ -60,10 +60,11 @@ Reused from Week 2: `app/llm/ollama.py` (model client), `app/concepts/grounding.
 {"total": 3, "counts": {"queued": 0, "started": 1, "finished": 1, "failed": 1},
  "percent_done": 67, "complete": false, "fields": [...],
  "papers": [{"job_id": "…", "paper_id": "…", "status": "started", "attempts": 1,
-             "groups_done": 0, "groups_total": 1, "warnings": [], "error": null,
+             "stage": null, "warnings": [], "error": null,
              "extraction_id": null}]}
 ```
-`percent_done` counts finished and failed papers. `warnings` lists everything the
+`percent_done` counts finished and failed papers. `stage` is `"extracted"` once the
+model's answer is saved in the checkpoint. `warnings` lists everything the
 builder changed or dropped for that paper.
 
 ### Retry — `POST /collections/{cid}/batches/{bid}/retry-failed`
@@ -73,6 +74,7 @@ Moves failed papers back to queued and enqueues them; finished papers are never 
 |---|---|
 | 404 | Unknown collection/batch, or batch of another collection |
 | 409 | Batch without requested fields (created before #57) |
+| 422 | Batch with more than 8 fields (`run` and `retry-failed`); create a smaller batch |
 | 503 | Redis unavailable; nothing is lost, call run again |
 
 ## Result format
@@ -113,7 +115,7 @@ The stored quote is always the paper's own words, so Salma's source check accept
 | One paper fails | Only that job is `failed`; the others continue |
 | Ollama down, model missing, invalid JSON | Retried automatically: up to `EXTRACTION_MAX_ATTEMPTS` (3) with backoff 10 s, 30 s |
 | No text in the PDF, unusable reply, bad settings | Failed at once (retrying would not help); retry by hand after fixing |
-| Worker crashes mid-paper | Lease expires; `run` re-enqueues it; finished field groups are reused from the checkpoint |
+| Worker crashes mid-paper | Lease expires; `run` re-enqueues it; if the model had already answered, that result is reused from the checkpoint |
 | Model call slower than the lease | A heartbeat thread renews the lease every third of it |
 | Same job enqueued twice | Second worker's claim is rejected (409) and it exits as `skipped` |
 
@@ -122,7 +124,6 @@ The stored quote is always the paper's own words, so Salma's source check accept
 | Variable | Default | Purpose |
 |---|---|---|
 | `EXTRACTION_QUEUE` | `default` | RQ queue (the Compose worker listens on `default`) |
-| `EXTRACTION_FIELDS_PER_CALL` | `8` | Fields per model call (one checkpoint per group) |
 | `EXTRACTION_MAX_ATTEMPTS` | `3` | Automatic tries per paper for transient errors |
 | `EXTRACTION_RETRY_DELAY` | `10` | First backoff in seconds (×3 each time) |
 | `EXTRACTION_HEARTBEAT_SECONDS` | lease / 3 | Lease renewal interval during a model call |
@@ -170,9 +171,11 @@ Batch progress: 2 finished, 1 failed, 100 % done.
   the model per experiment (saved as `not_reported`) and skipped the optimizer
   (saved as `needs_review`). Nothing false was saved, but recall is low; compare with
   `qwen2.5:7b` (model choice is Rana's).
-- **Experiment numbers are per field group.** With more than 8 fields, each group
-  gets its own experiment numbers (offset so IDs stay unique); rows are not merged
-  across groups.
+- **At most 8 fields per batch** (`MAX_FIELDS` in `app/extraction/builder.py`).
+  Experiment numbers only mean something inside one model reply, so all fields are
+  extracted in one call. Splitting them over calls could link a result to the wrong
+  model or dataset. Storage accepts up to 200 fields when a batch is created; the
+  limit is enforced when the batch is run.
 - **Values are checked for presence, not meaning.** A value that appears in its quote
   is accepted even if it belongs to a different experiment.
 - **Evidence retrieval:** long papers are cut to the context budget; Rana's evidence

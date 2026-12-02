@@ -13,6 +13,7 @@ from redis.exceptions import RedisError
 from sqlalchemy import select
 
 from app.extraction import dispatch
+from app.extraction.builder import field_limit_problem
 from app.models import Job
 from app.routers.study import StudyDB
 from app.services import workflow_store as store
@@ -47,6 +48,14 @@ def _runnable(job: Job, workflow: WorkflowJob, instant: datetime) -> bool:
             and workflow.lease_expires_at <= instant)
 
 
+def _require_supported_fields(batch: BatchRun) -> None:
+    """Reject unusable batches before any paper is started or retried."""
+    if not batch.fields:
+        raise HTTPException(409, "This batch has no requested fields; create a new batch.")
+    if problem := field_limit_problem(batch.fields):
+        raise HTTPException(422, problem)
+
+
 def _enqueue(job_ids: list[tuple[UUID, int]]) -> list[str]:
     try:
         return [dispatch.enqueue_extraction(job_id, revision) for job_id, revision in job_ids]
@@ -59,8 +68,7 @@ def _enqueue(job_ids: list[tuple[UUID, int]]) -> list[str]:
 def run_batch(collection_id: UUID, batch_id: UUID, db: StudyDB):
     """Send every waiting paper of the batch to the worker. Safe to call again."""
     batch = _batch(db, collection_id, batch_id)
-    if not batch.fields:
-        raise HTTPException(409, "This batch has no requested fields; create a new batch.")
+    _require_supported_fields(batch)
     instant = store.now(db)
     todo = [(job.job_id, wf.revision) for job, wf in _pairs(db, batch)
             if _runnable(job, wf, instant)]
@@ -74,6 +82,7 @@ def run_batch(collection_id: UUID, batch_id: UUID, db: StudyDB):
 def retry_failed(collection_id: UUID, batch_id: UUID, db: StudyDB):
     """Put failed papers back in the queue; finished papers are never redone."""
     batch = _batch(db, collection_id, batch_id)
+    _require_supported_fields(batch)
     retried = []
     for job, wf in _pairs(db, batch):
         if job.status == "failed":
@@ -100,8 +109,7 @@ def batch_progress(collection_id: UUID, batch_id: UUID, db: StudyDB):
             "paper_id": str(job.paper_id),
             "status": job.status,
             "attempts": wf.attempts,
-            "groups_done": cursor.get("groups_done", 0),
-            "groups_total": cursor.get("groups_total"),
+            "stage": cursor.get("stage"),
             "warnings": cursor.get("warnings", []),
             "error": job.error_message,
             "extraction_id": (wf.result or {}).get("extraction_id"),
