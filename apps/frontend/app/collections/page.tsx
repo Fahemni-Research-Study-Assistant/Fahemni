@@ -1,8 +1,8 @@
 
-"use client";
+'use client';
 
-import Link from "next/link";
-import { useEffect, useState } from "react";
+import Link from 'next/link';
+import { useEffect, useState } from 'react';
 
 import {
   api,
@@ -12,7 +12,13 @@ import {
   paperName,
   collectionPath,
   fieldPath,
+  batchPath,
+  validateRequestedFields,
+  retainBatchRequest,
   ApiError,
+  type RequestedField,
+  type BatchRequest,
+  type DispatchResult,
   type Collection,
   type Detail,
   type Extraction,
@@ -20,21 +26,21 @@ import {
   type Evidence,
   type Batch,
   type FieldStatus,
-} from "./liveApi";
+} from './liveApi';
 
-import { csvCell } from "./csv";
+import { csvCell } from './csv';
 
 const panel =
-  "rounded-xl border border-white/10 bg-[#1b1b27] p-5";
+  'rounded-xl border border-white/10 bg-[#1b1b27] p-5';
 
 const input =
-  "w-full rounded-lg border border-white/15 bg-[#11121a] p-2 text-sm text-white";
+  'w-full rounded-lg border border-white/15 bg-[#11121a] p-2 text-sm text-white';
 
 const button =
-  "rounded-lg bg-violet-600 px-3 py-2 text-sm font-medium text-white hover:bg-violet-500 disabled:opacity-40 focus-visible:ring-2 focus-visible:ring-violet-300";
+  'rounded-lg bg-violet-600 px-3 py-2 text-sm font-medium text-white hover:bg-violet-500 disabled:opacity-40 focus-visible:ring-2 focus-visible:ring-violet-300';
 
 const secondary =
-  "rounded-lg border border-white/20 px-3 py-2 text-sm hover:bg-white/10 disabled:opacity-40";
+  'rounded-lg border border-white/20 px-3 py-2 text-sm hover:bg-white/10 disabled:opacity-40';
 
 const message = (e: unknown) =>
   e instanceof Error ? e.message : String(e);
@@ -44,9 +50,9 @@ const storageKey = (id: string) =>
 
 function storedBatch(id: string): string {
   try {
-    return localStorage.getItem(storageKey(id)) || "";
+    return localStorage.getItem(storageKey(id)) || '';
   } catch {
-    return "";
+    return '';
   }
 }
 
@@ -58,13 +64,13 @@ function rememberBatch(id: string, batch: string) {
   }
 }
 
-const activeKey = "fahemni:active-collection";
+const activeKey = 'fahemni:active-collection';
 
 function storedActive(): string {
   try {
-    return localStorage.getItem(activeKey) || "";
+    return localStorage.getItem(activeKey) || '';
   } catch {
-    return "";
+    return '';
   }
 }
 
@@ -84,17 +90,17 @@ export default function CollectionsPage() {
   const [collections, setCollections] =
     useState<Collection[]>([]);
 
-  const [active, setActive] = useState("");
-  const [name, setName] = useState("");
-  const [error, setError] = useState("");
+  const [active, setActive] = useState('');
+  const [name, setName] = useState('');
+  const [error, setError] = useState('');
   const [busy, setBusy] = useState(false);
-  const [notice, setNotice] = useState("");
+  const [notice, setNotice] = useState('');
   const [refresh, setRefresh] = useState(0);
 
   useEffect(() => {
     const controller = new AbortController();
 
-    all<Collection>("/collections", controller.signal)
+    all<Collection>('/collections', controller.signal)
       .then((rows) => {
         if (controller.signal.aborted) return;
 
@@ -103,11 +109,13 @@ export default function CollectionsPage() {
         const saved = storedActive();
 
         setActive((old) =>
-          rows.some((r) => r.collection_id === old)
+          rows.some((row) => row.collection_id === old)
             ? old
-            : rows.some((r) => r.collection_id === saved)
+            : rows.some(
+                  (row) => row.collection_id === saved
+                )
               ? saved
-              : rows[0]?.collection_id || ""
+              : rows[0]?.collection_id || ''
         );
       })
       .catch((e) => {
@@ -123,12 +131,12 @@ export default function CollectionsPage() {
     if (!name.trim() || busy) return;
 
     setBusy(true);
-    setError("");
+    setError('');
 
     try {
       const row = await api<Collection>(
-        "/collections",
-        json("POST", {
+        '/collections',
+        json('POST', {
           name: name.trim(),
         })
       );
@@ -136,7 +144,7 @@ export default function CollectionsPage() {
       setCollections((old) => [...old, row]);
       setActive(row.collection_id);
       rememberActive(row.collection_id);
-      setName("");
+      setName('');
     } catch (e) {
       setError(message(e));
     } finally {
@@ -147,26 +155,28 @@ export default function CollectionsPage() {
   async function remove() {
     if (
       !active ||
-      !window.confirm("Delete this empty collection?")
+      !window.confirm('Delete this empty collection?')
     ) {
       return;
     }
 
     setBusy(true);
-    setError("");
+    setError('');
 
     try {
       await api<void>(collectionPath(active), {
-        method: "DELETE",
+        method: 'DELETE',
       });
 
       setCollections((old) =>
-        old.filter((r) => r.collection_id !== active)
+        old.filter(
+          (row) => row.collection_id !== active
+        )
       );
 
-      setActive("");
-      rememberActive("");
-      setNotice("Collection deleted.");
+      setActive('');
+      rememberActive('');
+      setNotice('Collection deleted.');
       setRefresh((n) => n + 1);
     } catch (e) {
       setError(message(e));
@@ -203,14 +213,18 @@ export default function CollectionsPage() {
         </p>
 
         <p className="rounded-lg border border-amber-400/30 p-3 text-sm text-amber-200">
-          Live database mode. Creating or retrying a batch
-          updates durable job records only; an extraction
-          worker must dispatch and process them. No
-          simulated results are shown.
+          Live extraction mode. Batches are saved and
+          dispatched to the extraction queue. Redis,
+          the worker and the configured Ollama model
+          must be available. No simulated results are
+          shown.
         </p>
 
         {error && (
-          <p role="alert" className="text-sm text-red-300">
+          <p
+            role="alert"
+            className="whitespace-pre-wrap text-sm text-red-300"
+          >
             {error}
           </p>
         )}
@@ -270,8 +284,8 @@ export default function CollectionsPage() {
               onChange={(e) => {
                 setActive(e.target.value);
                 rememberActive(e.target.value);
-                setError("");
-                setNotice("");
+                setError('');
+                setNotice('');
               }}
             >
               <option value="">
@@ -327,17 +341,17 @@ function CollectionView({ id }: { id: string }) {
   const [batch, setBatch] =
     useState<Batch | null>(null);
 
-  const [batchId, setBatchId] = useState("");
+  const [batchId, setBatchId] = useState('');
 
   const [attached, setAttached] = useState(
     () => storedBatch(id)
   );
 
   const [refresh, setRefresh] = useState(0);
-  const [error, setError] = useState("");
-  const [pollError, setPollError] = useState("");
+  const [error, setError] = useState('');
+  const [pollError, setPollError] = useState('');
   const [busy, setBusy] = useState(false);
-  const [notice, setNotice] = useState("");
+  const [notice, setNotice] = useState('');
 
   const [edit, setEdit] = useState<{
     extraction: Extraction;
@@ -348,16 +362,23 @@ function CollectionView({ id }: { id: string }) {
     useState<Evidence[] | null>(null);
 
   const [pendingRequest, setPendingRequest] =
-    useState<{
-      key: string;
-      ids: string[];
-    } | null>(null);
+    useState<BatchRequest | null>(null);
+
+  const [fields, setFields] =
+    useState<RequestedField[]>([
+      {
+        field_id: 'dataset',
+        description:
+          'Identify the dataset used for evaluation.',
+      },
+    ]);
 
   const [loading, setLoading] = useState(true);
-  const [existing, setExisting] = useState("");
+  const [existing, setExisting] = useState('');
 
   const path = collectionPath(id);
 
+  // Load collection membership and saved extraction results.
   useEffect(() => {
     const controller = new AbortController();
 
@@ -366,7 +387,7 @@ function CollectionView({ id }: { id: string }) {
         signal: controller.signal,
       }),
       all<Extraction>(
-        path + "/extractions",
+        path + '/extractions',
         controller.signal
       ),
     ])
@@ -404,6 +425,7 @@ function CollectionView({ id }: { id: string }) {
     return () => controller.abort();
   }, [path, refresh]);
 
+  // Poll the tracked batch and its saved results.
   useEffect(() => {
     if (!attached) return;
 
@@ -423,10 +445,10 @@ function CollectionView({ id }: { id: string }) {
         if (controller.signal.aborted) return;
 
         setBatch(currentBatch);
-        setPollError("");
+        setPollError('');
 
         const extractions = await all<Extraction>(
-          path + "/extractions",
+          path + '/extractions',
           controller.signal
         );
 
@@ -456,8 +478,8 @@ function CollectionView({ id }: { id: string }) {
     if (busy) return;
 
     setBusy(true);
-    setError("");
-    setNotice("");
+    setError('');
+    setNotice('');
 
     try {
       await fn();
@@ -472,11 +494,10 @@ function CollectionView({ id }: { id: string }) {
   async function addFiles(files: File[]) {
     await action(async () => {
       const errors: string[] = [];
-
       let count = 0;
 
       for (const file of files) {
-        let storedId = "";
+        let storedId = '';
 
         try {
           const response = await upload(file);
@@ -484,8 +505,8 @@ function CollectionView({ id }: { id: string }) {
           storedId = response.paper_id;
 
           await api(
-            path + "/papers",
-            json("POST", {
+            path + '/papers',
+            json('POST', {
               paper_ids: [storedId],
             })
           );
@@ -496,7 +517,7 @@ function CollectionView({ id }: { id: string }) {
             `${file.name}: ${message(e)}${
               storedId
                 ? ` (stored paper ID: ${storedId}; membership not confirmed, use Add stored paper ID.)`
-                : ""
+                : ''
             }`
           );
         }
@@ -507,13 +528,14 @@ function CollectionView({ id }: { id: string }) {
       );
 
       if (errors.length) {
-        setError(errors.join("\n"));
+        setError(errors.join('\n'));
       }
     });
   }
 
   const paperIds = detail?.paper_ids ?? [];
 
+  // Distinguish different papers sharing the same filename.
   const displayName = (paperId: string) => {
     const label = names[paperId] || paperId;
 
@@ -534,56 +556,129 @@ function CollectionView({ id }: { id: string }) {
     ),
   ].sort();
 
-  async function createBatch() {
-    if (!detail || !paperIds.length) return;
+  // Storage currently supports one extraction per collection/paper.
+  const eligibleIds = paperIds.filter(
+    (paperId) =>
+      !results.some(
+        (result) => result.paper_id === paperId
+      )
+  );
 
-    const ids = paperIds.filter(
-      (paperId) =>
-        !results.some(
-          (result) => result.paper_id === paperId
-        )
-    );
+  const fieldError = validateRequestedFields(fields);
 
-    if (!ids.length) return;
+  // Do not allow edits to an uncertain creation request.
+  const locked = busy || !!pendingRequest;
 
-    if (ids.length > 500) {
-      setError(
-        "Batch limit is 500 papers. Ask the worker owner to split this collection into batches."
+  // Dispatch an existing durable batch using the worker endpoint.
+  async function runBatch(batchId: string) {
+    try {
+      const result = await api<DispatchResult>(
+        batchPath(id, batchId) + '/run',
+        {
+          method: 'POST',
+        }
       );
-      return;
-    }
-
-    const request = pendingRequest ?? {
-      key: crypto.randomUUID(),
-      ids,
-    };
-
-    setPendingRequest(request);
-
-    await action(async () => {
-      const response = await api<Batch>(
-        path + "/batches",
-        json("POST", {
-          request_key: request.key,
-          paper_ids: request.ids,
-        })
-      );
-
-      setBatch(response);
-      setAttached(response.batch_id);
-      rememberBatch(id, response.batch_id);
-      setPendingRequest(null);
 
       setNotice(
-        "Durable batch created. Worker dispatch is required."
+        `Dispatch accepted: ${result.enqueued.length} job(s) enqueued. Watch progress below.`
       );
+    } catch (e) {
+      throw new Error(
+        `Batch ${batchId} is saved. Dispatch failed: ${message(e)}. Use Run / resume batch to retry dispatch.`
+      );
+    }
+  }
+
+  // Create the batch with its requested fields, then dispatch it.
+  async function createBatch() {
+    if (busy || attached) return;
+
+    let request = pendingRequest;
+
+    if (!request) {
+      if (!detail || !eligibleIds.length) return;
+
+      if (eligibleIds.length > 500) {
+        setError('Batch limit is 500 papers.');
+        return;
+      }
+
+      if (fieldError) {
+        setError(fieldError);
+        return;
+      }
+
+      request = {
+        request_key: crypto.randomUUID(),
+        paper_ids: [...eligibleIds],
+        fields: fields.map((field) => ({
+          field_id: field.field_id.trim(),
+          description: field.description.trim(),
+        })),
+      };
+    }
+
+    const payload = request;
+
+    setPendingRequest(payload);
+
+    await action(async () => {
+      let createdBatch: Batch;
+
+      try {
+        createdBatch = await api<Batch>(
+          path + '/batches',
+          json('POST', payload)
+        );
+      } catch (e) {
+        // A definitive rejection clears the stale payload.
+        // Network and server failures retain the same key.
+        if (!retainBatchRequest(e)) {
+          setPendingRequest(null);
+        }
+
+        throw e;
+      }
+
+      // Preserve the batch before dispatch, because dispatch
+      // may fail even though database creation succeeded.
+      setBatch(createdBatch);
+      setAttached(createdBatch.batch_id);
+      rememberBatch(id, createdBatch.batch_id);
+      setPendingRequest(null);
+
+      await runBatch(createdBatch.batch_id);
+    });
+  }
+
+  // Reset and dispatch failed papers through the worker endpoint.
+  async function retryFailed() {
+    if (!attached) return;
+
+    await action(async () => {
+      try {
+        await api(
+          batchPath(id, attached) + '/retry-failed',
+          {
+            method: 'POST',
+          }
+        );
+
+        setNotice(
+          'Failed jobs submitted for retry. Finished papers are not repeated.'
+        );
+      } catch (e) {
+        throw new Error(
+          `Retry failed: ${message(e)}. Refresh status; use Run / resume batch if jobs were already reset to queued.`
+        );
+      }
     });
   }
 
   function exportCsv() {
     const head = [
-      "Paper",
-      "Paper ID",
+      'Paper',
+      'Paper ID',
       ...columns.flatMap((column) => [
         column,
         `${column} status`,
@@ -605,30 +700,30 @@ function CollectionView({ id }: { id: string }) {
           );
 
         return [
-          field?.value ?? field?.reason ?? "",
-          field?.status ?? "not extracted",
-          field?.review_state ?? "",
+          field?.value ?? field?.reason ?? '',
+          field?.status ?? 'not extracted',
+          field?.review_state ?? '',
           field?.evidence
             .map(
               (item) =>
                 `Page ${item.page}; ${item.passage_id}; ${item.quote}`
             )
-            .join("\n") ?? "",
+            .join('\n') ?? '',
         ];
       }),
     ]);
 
     const content = [head, ...rows]
-      .map((row) => row.map(csvCell).join(","))
-      .join("\r\n");
+      .map((row) => row.map(csvCell).join(','))
+      .join('\r\n');
 
     const url = URL.createObjectURL(
-      new Blob(["\uFEFF", content], {
-        type: "text/csv;charset=utf-8",
+      new Blob(['\uFEFF', content], {
+        type: 'text/csv;charset=utf-8',
       })
     );
 
-    const anchor = document.createElement("a");
+    const anchor = document.createElement('a');
 
     anchor.href = url;
     anchor.download = `collection-${id}.csv`;
@@ -644,17 +739,17 @@ function CollectionView({ id }: { id: string }) {
   }
 
   const jobColors = {
-    queued: "bg-slate-600",
-    started: "bg-violet-500",
-    finished: "bg-emerald-500",
-    failed: "bg-red-500",
+    queued: 'bg-slate-500',
+    started: 'bg-violet-500',
+    finished: 'bg-emerald-500',
+    failed: 'bg-red-500',
   };
 
   const jobStatuses = [
-    "queued",
-    "started",
-    "finished",
-    "failed",
+    'queued',
+    'started',
+    'finished',
+    'failed',
   ] as const;
 
   return (
@@ -682,10 +777,10 @@ function CollectionView({ id }: { id: string }) {
       )}
 
       <div className="grid gap-4 lg:grid-cols-[minmax(260px,1fr)_minmax(0,2fr)]">
-        {/* Collection Papers */}
+        {/* Collection papers */}
         <section className={panel}>
           <h2 className="font-semibold">
-            {detail?.name || "Collection papers"}
+            {detail?.name || 'Collection papers'}
           </h2>
 
           <label className="mt-4 block text-sm">
@@ -695,14 +790,14 @@ function CollectionView({ id }: { id: string }) {
               type="file"
               multiple
               accept="application/pdf,.pdf"
-              disabled={busy || !detail}
+              disabled={locked || !detail}
               className="mt-2 block w-full text-sm file:mr-2 file:rounded file:border-0 file:bg-violet-600 file:p-2 file:text-white"
               onChange={(e) => {
                 const files = Array.from(
                   e.target.files || []
                 );
 
-                e.target.value = "";
+                e.target.value = '';
 
                 void addFiles(files);
               }}
@@ -714,15 +809,17 @@ function CollectionView({ id }: { id: string }) {
             onSubmit={(e) => {
               e.preventDefault();
 
+              if (locked) return;
+
               void action(async () => {
                 await api(
-                  path + "/papers",
-                  json("POST", {
+                  path + '/papers',
+                  json('POST', {
                     paper_ids: [existing.trim()],
                   })
                 );
 
-                setExisting("");
+                setExisting('');
               });
             }}
           >
@@ -737,6 +834,7 @@ function CollectionView({ id }: { id: string }) {
               id="existing-paper"
               className={input}
               value={existing}
+              disabled={locked}
               onChange={(e) =>
                 setExisting(e.target.value)
               }
@@ -746,7 +844,7 @@ function CollectionView({ id }: { id: string }) {
             <button
               className={secondary}
               disabled={
-                busy || !detail || !existing.trim()
+                locked || !detail || !existing.trim()
               }
             >
               Add paper
@@ -768,13 +866,13 @@ function CollectionView({ id }: { id: string }) {
 
                 <button
                   className="shrink-0 text-xs text-red-300 disabled:opacity-40"
-                  disabled={busy}
+                  disabled={locked}
                   onClick={() =>
                     void action(async () => {
                       await api(
                         `${path}/papers/${encodeURIComponent(paperId)}`,
                         {
-                          method: "DELETE",
+                          method: 'DELETE',
                         }
                       );
                     })
@@ -788,38 +886,179 @@ function CollectionView({ id }: { id: string }) {
         </section>
 
         <div className="min-w-0 space-y-4">
-          {/* Extraction Progress */}
+          {/* Extraction configuration and progress */}
           <section className={panel}>
             <h2 className="font-semibold">
               Extraction progress
             </h2>
 
             <p className="mt-1 text-xs text-slate-400">
-              Database job status; queue dispatch is
-              not included.
+              Configure fields, dispatch jobs, and
+              monitor their durable status.
             </p>
 
+            {/* Custom extraction fields */}
+            <fieldset
+              disabled={locked || !!attached}
+              className="mt-4 space-y-3"
+            >
+              <legend className="font-medium">
+                Extraction fields ({fields.length}/8)
+              </legend>
+
+              {fields.map((field, index) => (
+                <div
+                  key={index}
+                  className="space-y-2 rounded-lg border border-white/10 p-3"
+                >
+                  <label className="block text-sm">
+                    Field name
+
+                    <input
+                      className={input}
+                      maxLength={200}
+                      value={field.field_id}
+                      placeholder="e.g. dataset"
+                      onChange={(e) =>
+                        setFields((old) =>
+                          old.map((item, i) =>
+                            i === index
+                              ? {
+                                  ...item,
+                                  field_id: e.target.value,
+                                }
+                              : item
+                          )
+                        )
+                      }
+                    />
+                  </label>
+
+                  <label className="block text-sm">
+                    Description
+
+                    <textarea
+                      className={input}
+                      maxLength={2000}
+                      rows={2}
+                      value={field.description}
+                      placeholder="What should the model extract?"
+                      onChange={(e) =>
+                        setFields((old) =>
+                          old.map((item, i) =>
+                            i === index
+                              ? {
+                                  ...item,
+                                  description:
+                                    e.target.value,
+                                }
+                              : item
+                          )
+                        )
+                      }
+                    />
+                  </label>
+
+                  <button
+                    type="button"
+                    className={secondary}
+                    disabled={fields.length === 1}
+                    onClick={() =>
+                      setFields((old) =>
+                        old.filter(
+                          (_, i) => i !== index
+                        )
+                      )
+                    }
+                  >
+                    Remove field
+                  </button>
+                </div>
+              ))}
+
+              <button
+                type="button"
+                className={secondary}
+                disabled={fields.length >= 8}
+                onClick={() =>
+                  setFields((old) => [
+                    ...old,
+                    {
+                      field_id: '',
+                      description: '',
+                    },
+                  ])
+                }
+              >
+                Add extraction field
+              </button>
+            </fieldset>
+
+            {!attached &&
+              !pendingRequest &&
+              fieldError && (
+                <p className="mt-2 text-sm text-amber-200">
+                  {fieldError}
+                </p>
+              )}
+
+            {pendingRequest && (
+              <p
+                role="status"
+                className="mt-2 text-sm text-amber-200"
+              >
+                The previous creation outcome is
+                uncertain. Retry uses the same request
+                key, {pendingRequest.paper_ids.length}{' '}
+                paper(s) and {pendingRequest.fields.length}{' '}
+                field(s). Inputs are locked until
+                creation succeeds or is definitively
+                rejected.
+              </p>
+            )}
+
+            {/* Batch controls */}
             <div className="mt-3 flex flex-wrap gap-2">
               <button
                 className={button}
                 disabled={
                   busy ||
-                  !detail ||
-                  !paperIds.some(
-                    (paperId) =>
-                      !results.some(
-                        (result) =>
-                          result.paper_id === paperId
-                      )
-                  ) ||
-                  !!attached
+                  !!attached ||
+                  (!pendingRequest &&
+                    (!detail ||
+                      !eligibleIds.length ||
+                      !!fieldError ||
+                      eligibleIds.length > 500))
                 }
                 onClick={() => void createBatch()}
               >
                 {pendingRequest
-                  ? "Retry batch request"
-                  : "Create pending batch"}
+                  ? 'Retry same batch request'
+                  : 'Create and run extraction batch'}
               </button>
+
+              {attached && (
+                <button
+                  className={secondary}
+                  disabled={busy}
+                  onClick={() =>
+                    void action(() => runBatch(attached))
+                  }
+                >
+                  Run / resume batch
+                </button>
+              )}
+
+              {attached &&
+                !!batch?.counts.failed && (
+                  <button
+                    className={secondary}
+                    disabled={busy}
+                    onClick={() => void retryFailed()}
+                  >
+                    Retry failed papers
+                  </button>
+                )}
 
               <button
                 className={secondary}
@@ -832,10 +1071,13 @@ function CollectionView({ id }: { id: string }) {
               </button>
             </div>
 
+            {/* Track an existing batch */}
             <form
               className="mt-3 flex flex-wrap gap-2"
               onSubmit={(e) => {
                 e.preventDefault();
+
+                if (locked) return;
 
                 setBatch(null);
                 setAttached(batchId.trim());
@@ -858,6 +1100,7 @@ function CollectionView({ id }: { id: string }) {
                 className={`${input} max-w-sm`}
                 placeholder="Existing batch UUID"
                 value={batchId}
+                disabled={locked}
                 onChange={(e) =>
                   setBatchId(e.target.value)
                 }
@@ -866,7 +1109,7 @@ function CollectionView({ id }: { id: string }) {
 
               <button
                 className={secondary}
-                disabled={busy}
+                disabled={locked}
               >
                 Track batch
               </button>
@@ -881,7 +1124,7 @@ function CollectionView({ id }: { id: string }) {
             {pollError && (
               <p
                 role="alert"
-                className="mt-2 text-sm text-red-300"
+                className="mt-2 whitespace-pre-wrap text-sm text-red-300"
               >
                 {pollError}
               </p>
@@ -907,24 +1150,24 @@ function CollectionView({ id }: { id: string }) {
                 </div>
 
                 <p className="mt-3 text-sm">
-                  Finished including failures:{" "}
+                  Terminal jobs (finished or failed):{' '}
                   {batch.counts.finished +
                     batch.counts.failed}
                   /{batch.total}
                 </p>
 
-                {/* Segmented Progress Bar */}
+                {/* Segmented progress bar */}
                 <div
                   role="img"
-                  aria-label={`Batch progress: ${batch.counts.finished} finished, ${batch.counts.failed} failed, ${batch.counts.started} started, ${batch.counts.queued} queued`}
-                  className="mt-2 flex h-3 w-full overflow-hidden rounded-full bg-white/10"
+                  aria-label={`Job distribution: ${batch.counts.finished} finished, ${batch.counts.failed} failed, ${batch.counts.started} started, ${batch.counts.queued} queued`}
+                  className="mt-2 flex h-3 w-full overflow-hidden rounded-full bg-slate-700"
                 >
                   {(
                     [
-                      "finished",
-                      "failed",
-                      "started",
-                      "queued",
+                      'finished',
+                      'failed',
+                      'started',
+                      'queued',
                     ] as const
                   ).map((status) => (
                     <div
@@ -932,40 +1175,45 @@ function CollectionView({ id }: { id: string }) {
                       className={jobColors[status]}
                       style={{
                         width: `${
-                          (batch.counts[status] /
-                            (batch.total || 1)) *
-                          100
+                          (100 * batch.counts[status]) /
+                          (batch.total || 1)
                         }%`,
                       }}
                     />
                   ))}
                 </div>
 
-                <div className="mt-2 flex flex-wrap gap-3">
-                  {jobStatuses.map((status) => (
-                    <div
+                <div className="mt-2 flex flex-wrap gap-3 text-xs text-slate-300">
+                  {(
+                    [
+                      'finished',
+                      'failed',
+                      'started',
+                      'queued',
+                    ] as const
+                  ).map((status) => (
+                    <span
                       key={status}
-                      className="flex items-center gap-1.5 text-xs text-slate-300"
+                      className="flex items-center gap-1 capitalize"
                     >
                       <span
-                        className={`h-2.5 w-2.5 rounded-sm ${jobColors[status]}`}
+                        aria-hidden="true"
+                        className={`h-2 w-2 rounded-sm ${jobColors[status]}`}
                       />
 
-                      <span className="capitalize">
-                        {status}:{" "}
-                        {batch.counts[status]}
-                      </span>
-                    </div>
+                      {status}
+                    </span>
                   ))}
                 </div>
 
+                {/* Per-paper progress */}
                 {batch.jobs.map((job) => (
                   <div
                     key={job.job_id}
                     className="mt-2 rounded bg-white/5 p-2 text-xs"
                   >
                     <p className="break-words">
-                      {displayName(job.paper_id)}:{" "}
+                      {displayName(job.paper_id)}:{' '}
                       {job.status}
                     </p>
 
@@ -973,30 +1221,6 @@ function CollectionView({ id }: { id: string }) {
                       <p className="mt-1 text-red-300">
                         {job.error_message}
                       </p>
-                    )}
-
-                    {job.status === "failed" && (
-                      <button
-                        className={`${secondary} mt-2`}
-                        disabled={busy}
-                        onClick={() =>
-                          void action(async () => {
-                            await api(
-                              `/workflow-jobs/${job.job_id}/retry`,
-                              json("POST", {
-                                expected_revision:
-                                  job.revision,
-                              })
-                            );
-
-                            setNotice(
-                              "Job returned to queued state; worker dispatch required."
-                            );
-                          })
-                        }
-                      >
-                        Reset to queued
-                      </button>
                     )}
                   </div>
                 ))}
@@ -1008,19 +1232,18 @@ function CollectionView({ id }: { id: string }) {
                 className={`${secondary} mt-3`}
                 disabled={busy}
                 onClick={() => {
-                  setAttached("");
+                  setAttached('');
                   setBatch(null);
-                  setPollError("");
-                  rememberBatch(id, "");
+                  setPollError('');
+                  rememberBatch(id, '');
                 }}
               >
-                Stop tracking batch (does not cancel
-                jobs)
+                Stop tracking batch (does not cancel jobs)
               </button>
             )}
           </section>
 
-          {/* Comparison Table */}
+          {/* Comparison table */}
           <section className={panel}>
             <div className="flex flex-wrap items-center justify-between gap-2">
               <h2 className="font-semibold">
@@ -1100,14 +1323,14 @@ function CollectionView({ id }: { id: string }) {
                                   <p className="whitespace-pre-wrap break-words">
                                     {field.value ??
                                       field.reason ??
-                                      "—"}
+                                      '—'}
                                   </p>
 
                                   <p className="mt-1 text-xs text-slate-400">
                                     {field.status}
-                                    {" · "}
+                                    {' · '}
                                     {field.review_state}
-                                    {" · "}
+                                    {' · '}
                                     v{field.version}
                                   </p>
 
@@ -1165,7 +1388,7 @@ function CollectionView({ id }: { id: string }) {
         </div>
       </div>
 
-      {/* Evidence Panel */}
+      {/* Evidence panel */}
       {evidence && (
         <section className={panel}>
           <div className="flex justify-between">
@@ -1211,7 +1434,7 @@ function CollectionView({ id }: { id: string }) {
         </section>
       )}
 
-      {/* Correction Panel */}
+      {/* Correction panel */}
       {edit && (
         <Correction
           key={`${edit.field.field_record_id}-${edit.field.version}`}
@@ -1243,22 +1466,21 @@ function Correction({
     useState<FieldStatus>(field.status);
 
   const [value, setValue] = useState(
-    field.value || ""
+    field.value || ''
   );
 
   const [reason, setReason] = useState(
-    field.reason || ""
+    field.reason || ''
   );
 
-  const [change, setChange] = useState("");
+  const [change, setChange] = useState('');
   const [confirmed, setConfirmed] = useState(false);
 
-  const [ev, setEv] = useState<Evidence[]>(
-    field.evidence
-  );
+  const [ev, setEv] =
+    useState<Evidence[]>(field.evidence);
 
   const [busy, setBusy] = useState(false);
-  const [error, setError] = useState("");
+  const [error, setError] = useState('');
   const [stale, setStale] = useState(false);
 
   const [history, setHistory] =
@@ -1271,36 +1493,36 @@ function Correction({
 
   const changed =
     status !== field.status ||
-    value.trim() !== (field.value || "") ||
-    reason.trim() !== (field.reason || "") ||
+    value.trim() !== (field.value || '') ||
+    reason.trim() !== (field.reason || '') ||
     JSON.stringify(ev) !==
       JSON.stringify(field.evidence);
 
   async function save() {
     setBusy(true);
-    setError("");
+    setError('');
 
     try {
       await api(
         url,
-        json("PUT", {
+        json('PUT', {
           field_id: field.field_id,
           status,
 
           value:
-            status === "reported"
+            status === 'reported'
               ? value.trim()
               : null,
 
           reason:
-            status === "reported"
-              ? field.status === "reported"
+            status === 'reported'
+              ? field.status === 'reported'
                 ? field.reason
                 : null
               : reason.trim(),
 
           evidence:
-            status === "reported"
+            status === 'reported'
               ? ev
               : status === field.status
                 ? field.evidence
@@ -1309,11 +1531,11 @@ function Correction({
           expected_version: field.version,
 
           review_state: changed
-            ? "corrected"
-            : "accepted",
+            ? 'corrected'
+            : 'accepted',
 
           change_reason: change.trim(),
-          actor: "manual-review",
+          actor: 'manual-review',
         })
       );
 
@@ -1336,7 +1558,7 @@ function Correction({
     <section className={`${panel} space-y-3`}>
       <div className="flex justify-between gap-2">
         <h2 className="font-semibold">
-          Review {field.field_id} (version{" "}
+          Review {field.field_id} (version{' '}
           {field.version})
         </h2>
 
@@ -1366,14 +1588,15 @@ function Correction({
               setStatus(
                 e.target.value as FieldStatus
               );
+
               setConfirmed(false);
             }}
           >
             {[
-              "reported",
-              "not_reported",
-              "not_applicable",
-              "needs_review",
+              'reported',
+              'not_reported',
+              'not_applicable',
+              'needs_review',
             ].map((item) => (
               <option key={item}>
                 {item}
@@ -1382,7 +1605,7 @@ function Correction({
           </select>
         </label>
 
-        {status === "reported" ? (
+        {status === 'reported' ? (
           <>
             <label className="block text-sm">
               Reported value
@@ -1518,9 +1741,9 @@ function Correction({
                   {
                     paper_id:
                       extraction.paper_id,
-                    passage_id: "",
+                    passage_id: '',
                     page: 1,
-                    quote: "",
+                    quote: '',
                   },
                 ]);
 
@@ -1576,7 +1799,7 @@ function Correction({
         {error && (
           <p
             role="alert"
-            className="text-red-300"
+            className="whitespace-pre-wrap text-red-300"
           >
             {error}
           </p>
@@ -1588,7 +1811,7 @@ function Correction({
             busy ||
             stale ||
             !change.trim() ||
-            (status === "reported"
+            (status === 'reported'
               ? !confirmed ||
                 !value.trim() ||
                 !ev.length
@@ -1612,7 +1835,7 @@ function Correction({
       <button
         className={secondary}
         onClick={() =>
-          void all<unknown>(url + "/history")
+          void all<unknown>(url + '/history')
             .then(setHistory)
             .catch((e) => setError(message(e)))
         }

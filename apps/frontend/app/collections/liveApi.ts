@@ -17,10 +17,10 @@ export type Evidence = {
 };
 
 export type FieldStatus =
-  | "reported"
-  | "not_reported"
-  | "not_applicable"
-  | "needs_review";
+  | 'reported'
+  | 'not_reported'
+  | 'not_applicable'
+  | 'needs_review';
 
 export type Field = {
   field_record_id: string;
@@ -42,15 +42,31 @@ export type Extraction = {
 export type Job = {
   job_id: string;
   paper_id: string;
-  status: "queued" | "started" | "finished" | "failed";
+  status: 'queued' | 'started' | 'finished' | 'failed';
   revision: number;
   error_message: string | null;
+};
+
+export type RequestedField = {
+  field_id: string;
+  description: string;
+};
+
+export type BatchRequest = {
+  request_key: string;
+  paper_ids: string[];
+  fields: RequestedField[];
+};
+
+export type DispatchResult = {
+  enqueued: string[];
+  rq_job_ids: string[];
 };
 
 export type Batch = {
   batch_id: string;
   total: number;
-  counts: Record<Job["status"], number>;
+  counts: Record<Job['status'], number>;
   jobs: Job[];
 };
 
@@ -63,12 +79,99 @@ export class ApiError extends Error {
   }
 }
 
+// Support both standard FastAPI errors and validation error lists.
+export function errorDetail(
+  detail: unknown,
+  status: number
+): string {
+  if (typeof detail === 'string' && detail.trim()) {
+    return detail;
+  }
+
+  if (Array.isArray(detail)) {
+    const messages = detail.flatMap((item: unknown) => {
+      if (!item || typeof item !== 'object') {
+        return [];
+      }
+
+      const entry = item as {
+        loc?: unknown;
+        msg?: unknown;
+      };
+
+      if (typeof entry.msg !== 'string') {
+        return [];
+      }
+
+      const location = Array.isArray(entry.loc)
+        ? entry.loc.map(String).join('.')
+        : '';
+
+      return [
+        location
+          ? `${location}: ${entry.msg}`
+          : entry.msg,
+      ];
+    });
+
+    if (messages.length) {
+      return messages.join('\n');
+    }
+  }
+
+  return `Request failed (HTTP ${status}).`;
+}
+
+// Retain the original request only when its outcome is uncertain.
+export function retainBatchRequest(error: unknown): boolean {
+  return error instanceof ApiError
+    ? error.status >= 500 && error.status < 600
+    : error instanceof TypeError;
+}
+
+// Match the storage constraints and the worker's eight-field limit.
+export function validateRequestedFields(
+  fields: RequestedField[]
+): string | null {
+  if (fields.length < 1 || fields.length > 8) {
+    return 'Enter between 1 and 8 extraction fields.';
+  }
+
+  const names = fields.map((field) =>
+    field.field_id.trim()
+  );
+
+  if (names.some((name) => !name || name.length > 200)) {
+    return 'Field names must contain 1–200 characters.';
+  }
+
+  if (names.some((name) => /^exp\d+\./.test(name))) {
+    return 'Use base field names, without exp<N>. prefixes.';
+  }
+
+  if (new Set(names).size !== names.length) {
+    return 'Field names must be unique.';
+  }
+
+  if (
+    fields.some(
+      (field) =>
+        !field.description.trim() ||
+        field.description.trim().length > 2000
+    )
+  ) {
+    return 'Descriptions must contain 1–2,000 characters.';
+  }
+
+  return null;
+}
+
 export async function api<T>(
   path: string,
   init: RequestInit = {}
 ): Promise<T> {
-  const response = await fetch("/backend" + path, {
-    cache: "no-store",
+  const response = await fetch('/backend' + path, {
+    cache: 'no-store',
     ...init,
   });
 
@@ -77,9 +180,7 @@ export async function api<T>(
 
     throw new ApiError(
       response.status,
-      typeof data?.detail === "string"
-        ? data.detail
-        : `Request failed (HTTP ${response.status}).`
+      errorDetail(data?.detail, response.status)
     );
   }
 
@@ -97,7 +198,7 @@ export function json(
   return {
     method,
     headers: {
-      "Content-Type": "application/json",
+      'Content-Type': 'application/json',
     },
     body: JSON.stringify(body),
   };
@@ -126,6 +227,12 @@ export async function all<T>(
 export const collectionPath = (id: string) =>
   `/collections/${encodeURIComponent(id)}`;
 
+export const batchPath = (
+  collection: string,
+  batch: string
+) =>
+  `${collectionPath(collection)}/batches/${encodeURIComponent(batch)}`;
+
 export const fieldPath = (
   extraction: string,
   field: string
@@ -138,32 +245,34 @@ export async function upload(file: File) {
     file.size === 0 ||
     file.size > 25 * 1024 * 1024
   ) {
-    throw new Error("Select a non-empty PDF up to 25 MB.");
+    throw new Error(
+      'Select a non-empty PDF up to 25 MB.'
+    );
   }
 
   if (
-    !(await file.slice(0, 1024).text()).includes("%PDF-")
+    !(await file.slice(0, 1024).text()).includes('%PDF-')
   ) {
-    throw new Error("PDF header missing.");
+    throw new Error('PDF header missing.');
   }
 
   const body = new FormData();
 
   body.append(
-    "file",
-    file.type === "application/pdf"
+    'file',
+    file.type === 'application/pdf'
       ? file
       : new File([file], file.name, {
-          type: "application/pdf",
+          type: 'application/pdf',
         })
   );
 
   return api<{
     paper_id: string;
-    status: "stored" | "duplicate";
+    status: 'stored' | 'duplicate';
     page_count: number;
-  }>("/papers", {
-    method: "POST",
+  }>('/papers', {
+    method: 'POST',
     body,
   });
 }
@@ -178,14 +287,14 @@ export async function paperName(
   );
 
   for (const key of [
-    "title",
-    "filename",
-    "file_name",
-    "original_filename",
-    "source_filename",
+    'title',
+    'filename',
+    'file_name',
+    'original_filename',
+    'source_filename',
   ]) {
     if (
-      typeof paper[key] === "string" &&
+      typeof paper[key] === 'string' &&
       paper[key]
     ) {
       return paper[key] as string;
