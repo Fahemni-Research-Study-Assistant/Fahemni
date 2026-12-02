@@ -2,6 +2,7 @@
 
 import hashlib
 import json
+import re
 from datetime import timedelta
 from uuid import uuid4
 
@@ -232,10 +233,45 @@ def job_pair(db, job_id):
     return require(db, Job, job_id, lock=True), workflow
 
 
+def requested_fields(db, workflow, *, required=False):
+    batch = db.get(BatchRun, workflow.batch_id) if workflow.batch_id else None
+    fields = batch.fields if batch is not None else None
+    if required and not fields:
+        raise HTTPException(
+            409,
+            "Batch has no saved requested fields. Create a new batch with fields and a new request_key; existing history is retained.",
+        )
+    return fields
+
+
+def validate_requested_output(fields, extraction):
+    wanted = {item["field_id"] for item in fields}
+    found = set()
+    for item in extraction.fields:
+        if item.field_id in wanted:
+            role = item.field_id
+        else:
+            match = re.fullmatch(r"exp[1-9]\d*\.(.+)", item.field_id)
+            role = match.group(1) if match else None
+        if role not in wanted:
+            raise HTTPException(
+                422, f"Extracted field '{item.field_id}' was not requested by this batch."
+            )
+        found.add(role)
+    if wanted - found:
+        raise HTTPException(
+            422,
+            "Missing requested roles: "
+            + ", ".join(sorted(wanted - found))
+            + ". Use an explicit unreported/review status when no supported value is available.",
+        )
+
+
 def job_dict(db, job, workflow, *, token=False):
     value = {
         **columns(job),
         **columns(workflow, exclude=("owner_token", "completion_sha256", "request_sha256")),
+        "fields": requested_fields(db, workflow),
     }
     if token:
         value["owner_token"] = workflow.owner_token
@@ -253,7 +289,10 @@ def create_batch(db, collection_id, payload):
     for paper_id in payload.paper_ids:
         require_member(db, collection_id, paper_id)
     batch = BatchRun(
-        collection_id=collection_id, request_key=payload.request_key, request_sha256=fingerprint
+        collection_id=collection_id,
+        request_key=payload.request_key,
+        request_sha256=fingerprint,
+        fields=[item.model_dump() for item in payload.fields],
     )
     db.add(batch)
     db.flush()
@@ -294,6 +333,8 @@ def now(db):
 
 def claim(db, job_id, payload):
     job, workflow = job_pair(db, job_id)
+    if job.job_type == "extraction":
+        requested_fields(db, workflow, required=True)
     instant = now(db)
     if job.status != "queued" and not (
         job.status == "started" and workflow.lease_expires_at <= instant
@@ -361,6 +402,7 @@ def complete_extraction(db, job_id, payload):
     owned(db, job, workflow, payload)
     if job.paper_id != payload.extraction.paper_id:
         raise HTTPException(422, "Result belongs to another paper.")
+    validate_requested_output(requested_fields(db, workflow, required=True), payload.extraction)
     record = save_extraction(db, workflow.collection_id, payload.extraction)
     finish(
         db,
@@ -385,6 +427,8 @@ def fail(db, job_id, payload):
 
 def retry(db, job_id, payload):
     job, workflow = job_pair(db, job_id)
+    if job.job_type == "extraction":
+        requested_fields(db, workflow, required=True)
     if job.status != "failed" or workflow.revision != payload.expected_revision:
         raise HTTPException(409, "Retry requires the current revision of a failed job.")
     job.status = "queued"

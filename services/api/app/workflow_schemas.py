@@ -1,6 +1,7 @@
 """Stable storage/worker contracts for issue #14."""
 
 import json
+import re
 from typing import Annotated, Literal
 from uuid import UUID
 
@@ -86,8 +87,33 @@ class CorrectionWrite(FieldValue):
     actor: Name = "manual-review"
 
 
+class RequestedField(Contract):
+    field_id: Name
+    description: Annotated[
+        str, StringConstraints(strip_whitespace=True, min_length=1, max_length=2000)
+    ]
+
+    @field_validator("field_id")
+    @classmethod
+    def base_role(cls, value):
+        if re.match(r"^exp\d+\.", value):
+            raise ValueError(
+                "Batch fields use base roles; exp<N>. prefixes belong to extracted output."
+            )
+        return value
+
+
 class BatchWrite(MembersWrite):
     request_key: Name
+    fields: list[RequestedField] = Field(min_length=1, max_length=200)
+
+    @field_validator("fields")
+    @classmethod
+    def unique_fields(cls, value):
+        keys = [item.field_id for item in value]
+        if len(keys) != len(set(keys)):
+            raise ValueError("Requested field IDs must be unique.")
+        return value
 
 
 class ClaimWrite(Contract):

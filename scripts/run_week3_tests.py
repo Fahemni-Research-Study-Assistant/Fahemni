@@ -40,6 +40,7 @@ def main():
             "-m",
             "pytest",
             "tests/test_workflow_persistence.py",
+            "tests/test_batch_field_contract.py",
             "-v",
             f"--junitxml={args.evidence_dir / 'week3-tests.xml'}",
         ],
