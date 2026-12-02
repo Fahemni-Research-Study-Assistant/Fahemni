@@ -22,6 +22,12 @@ POST /papers/{paper_id}/concept-graph
 - Owner: Rama
 - Details: docs/api/concept-graph.md
 
+POST /collections/{collection_id}/batches/{batch_id}/run
+- Enqueues the batch's waiting papers on the extraction worker (safe to repeat)
+- POST .../retry-failed re-queues failed papers; GET .../progress reports counts and per-paper state
+- Owner: Rama
+- Details: docs/api/batch-extraction.md
+
 ## Proposed contracts — not yet implemented
 
 POST /papers

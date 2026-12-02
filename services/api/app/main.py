@@ -2,6 +2,7 @@
 from fastapi.middleware.cors import CORSMiddleware
 
 from app.routers.concepts import router as concepts_router
+from app.routers.extraction_runs import router as extraction_runs_router
 from app.routers.imports import router as imports_router
 from app.routers.paper_lookup import router as lookup_router
 from app.routers.papers import router as papers_router
@@ -30,6 +31,7 @@ app.include_router(concepts_router)
 app.include_router(rag_router)
 app.include_router(study_router)
 app.include_router(workflows_router)
+app.include_router(extraction_runs_router)
 
 
 @app.get("/health", tags=["Health"])
