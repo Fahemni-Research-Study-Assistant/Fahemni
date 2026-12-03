@@ -6,6 +6,7 @@ import { BookOpen, Layers, NotebookPen, BookMarked, Network } from "lucide-react
 import PDFReader, {
   type StudyNote,
 } from "./components/PDFReader";
+import ConceptsPanel from "./components/ConceptsPanel";
 
 import { createNote, listNotes, type NoteDraft } from "./notesApi";
 
@@ -250,16 +251,19 @@ export default function WorkspacePage() {
               <p className="fa-study-pending">Waiting for AI integration</p>
             </section>
 
-            <section className="fa-study-card">
-              <div className="flex items-center gap-2">
-                <Network size={19} className="text-[#665185]" aria-hidden="true" />
-                <h3 className="fa-heading text-lg">Concepts</h3>
-              </div>
-              <p className="fa-muted mt-2 text-xs leading-5">
-                Key ideas and concepts extracted from your document will appear here.
-              </p>
-              <p className="fa-study-pending">Waiting for AI integration</p>
-            </section>
+            {paperId ? (
+              <ConceptsPanel key={paperId} paperId={paperId} />
+            ) : (
+              <section className="fa-study-card">
+                <div className="flex items-center gap-2">
+                  <Network size={19} className="text-[#665185]" aria-hidden="true" />
+                  <h3 className="fa-heading text-lg">Concepts</h3>
+                </div>
+                <p className="fa-muted mt-2 text-xs leading-5">
+                  Upload a paper to build its concept map.
+                </p>
+              </section>
+            )}
           </div>
         </aside>
       </section>
