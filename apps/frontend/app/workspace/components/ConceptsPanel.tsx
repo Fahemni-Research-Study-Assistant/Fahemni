@@ -54,8 +54,9 @@ function LinkArcs({ graph }: { graph: ConceptGraph }) {
 /** Mount with key={paperId}, so a new paper never shows the previous paper's map. */
 export default function ConceptsPanel({ paperId }: { paperId: string }) {
   const [graph, setGraph] = useState<ConceptGraph | null>(null);
-  const [status, setStatus] = useState<"loading" | "idle" | "building">("loading");
+  const [status, setStatus] = useState<"loading" | "idle" | "building" | "saving">("loading");
   const [error, setError] = useState("");
+  const [cancelled, setCancelled] = useState(false);
   const [selected, setSelected] = useState("");
   const buildController = useRef<AbortController | null>(null);
 
@@ -83,11 +84,13 @@ export default function ConceptsPanel({ paperId }: { paperId: string }) {
     buildController.current = controller;
     setStatus("building");
     setError("");
+    setCancelled(false);
     try {
       const built = await buildGraph(paperId, controller.signal);
       if (controller.signal.aborted) return;
       setGraph(built);
       setSelected("");
+      setStatus("saving");
       try {
         await saveGraph(built, controller.signal);
       } catch (reason) {
@@ -101,6 +104,13 @@ export default function ConceptsPanel({ paperId }: { paperId: string }) {
     } finally {
       if (!controller.signal.aborted) setStatus("idle");
     }
+  }
+
+  /** Stops waiting only: the API finishes the model call. See docs/api/concept-graph.md. */
+  function cancelBuild() {
+    buildController.current?.abort();
+    setStatus("idle");
+    setCancelled(true);
   }
 
   const concepts = graph ? inLearningOrder(graph) : [];
@@ -122,7 +132,7 @@ export default function ConceptsPanel({ paperId }: { paperId: string }) {
 
       <p className="fa-muted mt-2 text-xs leading-5">
         {graph
-          ? "Learn from top to bottom. An arrow means: learn this first. Select a concept for details."
+          ? "Learn from top to bottom. Each arrow goes from a concept to learn first to a concept that builds on it. Select a concept for details."
           : "Find the key concepts in this paper and what to learn first."}
       </p>
 
@@ -195,16 +205,31 @@ export default function ConceptsPanel({ paperId }: { paperId: string }) {
       {status !== "loading" && (
         <button
           type="button"
-          disabled={status === "building"}
+          disabled={status !== "idle"}
           onClick={() => void build()}
           className={`fa-button mt-3 w-full text-sm ${graph ? "fa-button-secondary" : "fa-button-primary"}`}
         >
-          {status === "building" ? "Building..." : graph ? "Build again" : "Build concept map"}
+          {status === "building" ? "Building..." : status === "saving" ? "Saving..." : graph ? "Build again" : "Build concept map"}
         </button>
       )}
       {status === "building" && (
+        <>
+          <button
+            type="button"
+            onClick={cancelBuild}
+            className="fa-button fa-button-secondary mt-2 w-full text-sm"
+          >
+            Cancel
+          </button>
+          <p role="status" className="fa-muted mt-2 text-xs leading-5">
+            The local model is reading the paper. This can take a minute or more. Keep this paper open.
+          </p>
+        </>
+      )}
+      {cancelled && (
         <p role="status" className="fa-muted mt-2 text-xs leading-5">
-          The local model is reading the paper. This can take a minute or more. Keep this paper open.
+          Cancelled. Nothing was changed. The local model may still be finishing this
+          request, so a new build can take longer to start.
         </p>
       )}
       {graph && status === "idle" && (
