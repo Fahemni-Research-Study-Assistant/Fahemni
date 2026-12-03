@@ -2,7 +2,7 @@
 
 import { useEffect, useRef, useState } from "react";
 import Link from "next/link";
-import { BookOpen, Layers, NotebookPen, BookMarked, Network } from "lucide-react";
+import { BookOpen, Layers, NotebookPen, BookMarked, Network, PanelRightClose, PanelRightOpen } from "lucide-react";
 import PDFReader, {
   type StudyNote,
 } from "./components/PDFReader";
@@ -11,13 +11,15 @@ import { createNote, listNotes, type NoteDraft } from "./notesApi";
 
 const MIN_PANEL_WIDTH = 280;
 const MAX_PANEL_WIDTH = 560;
-const INITIAL_PANEL_WIDTH = 380;
+const INITIAL_PANEL_WIDTH = 346;
 
 export default function WorkspacePage() {
   const [paperId, setPaperId] = useState<string | null>(null);
   const [notes, setNotes] = useState<StudyNote[]>([]);
   const [panelWidth, setPanelWidth] = useState(INITIAL_PANEL_WIDTH);
   const [isDragging, setIsDragging] = useState(false);
+  const [panelCollapsed, setPanelCollapsed] = useState(false);
+  const panelToggleLabel = panelCollapsed ? "Expand study panel" : "Shrink study panel";
 
   const workspaceRef = useRef<HTMLElement>(null);
 
@@ -172,21 +174,37 @@ export default function WorkspacePage() {
           onPointerUp={handleDividerPointerUp}
           onPointerCancel={handleDividerPointerUp}
           onKeyDown={handleDividerKeyDown}
-          className={`fa-study-divider ${isDragging ? "fa-study-divider-active" : ""}`}
+          className={`fa-study-divider ${isDragging ? "fa-study-divider-active" : ""} ${panelCollapsed ? "invisible" : ""}`}
           title="Drag to resize the study panel"
         >
           <span aria-hidden="true" />
         </div>
 
         <aside
-          style={{ width: `min(100%, ${panelWidth}px)` }}
-          className="fa-study-assistant"
+          style={{
+            "--panel-width": `${panelWidth}px`,
+            width: panelCollapsed ? "50px" : `${panelWidth}px`,
+          } as React.CSSProperties}
+          className={`fa-study-assistant ${panelCollapsed ? "fa-study-assistant-collapsed" : ""} ${isDragging ? "" : "fa-study-assistant-animated"}`}
         >
+          <button
+            type="button"
+            className="fa-collapse-button fa-study-assistant-toggle"
+            aria-label={panelToggleLabel}
+            aria-expanded={!panelCollapsed}
+            title={panelToggleLabel}
+            onClick={() => setPanelCollapsed(!panelCollapsed)}
+          >
+            {panelCollapsed
+              ? <PanelRightOpen size={18} strokeWidth={1.7} aria-hidden="true" />
+              : <PanelRightClose size={18} strokeWidth={1.7} aria-hidden="true" />}
+          </button>
+
           <div className="fa-study-assistant-header">
             <div className="fa-icon-tile bg-[#dcd4ed] text-[#665185]">
               <NotebookPen size={24} strokeWidth={1.6} aria-hidden="true" />
             </div>
-            <div className="min-w-0">
+            <div className="min-w-0 flex-1">
               <h2 className="fa-heading text-xl">AI Study Assistant</h2>
               <p className="fa-muted mt-1 text-xs">Your research companion</p>
               {paperId && (
@@ -197,6 +215,7 @@ export default function WorkspacePage() {
             </div>
           </div>
 
+          {/* Hidden, not removed, so work in progress in the panel continues. */}
           <div className="fa-study-assistant-body">
             <section className="fa-study-card">
               <div className="flex items-center justify-between gap-2">
