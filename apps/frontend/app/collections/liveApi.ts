@@ -129,6 +129,54 @@ export function retainBatchRequest(error: unknown): boolean {
     : error instanceof TypeError;
 }
 
+// Shown when a saved batch could not be sent to the extraction queue.
+export function dispatchError(error: unknown): string {
+  // 503: the queue is down. No HTTP answer: the API itself is unreachable.
+  if (
+    !(error instanceof ApiError) ||
+    error.status === 503
+  ) {
+    return 'The extraction service is offline right now. Your request is saved and nothing was lost. When the service is back, click "Resume extraction".';
+  }
+
+  return `Your request is saved, but the extraction could not start: ${error.message}`;
+}
+
+// One plain sentence describing where a batch is.
+export function batchSummary(
+  counts: Batch['counts'],
+  total: number
+): string {
+  const done = counts.finished + counts.failed;
+
+  if (done >= total) {
+    return counts.failed
+      ? `Finished: ${counts.finished} of ${total} paper(s) read, ${counts.failed} failed.`
+      : `All ${total} paper(s) are done. See the comparison table below.`;
+  }
+
+  if (!counts.started) {
+    return `${done} of ${total} paper(s) done. The rest are waiting to start. If this does not change, the extraction service may be offline: click "Resume extraction".`;
+  }
+
+  return `${done} of ${total} paper(s) done. This updates by itself.`;
+}
+
+// Each paper is extracted once per collection, so new fields never reach
+// papers that already have results.
+export function extractionHint(
+  total: number,
+  withoutResults: number
+): string | null {
+  if (!total || withoutResults === total) return null;
+
+  if (!withoutResults) {
+    return 'Every paper here already has results, and each paper can be extracted only once per collection. To find new fields, create a new collection, add the same papers, and enter all your fields before you start.';
+  }
+
+  return `Only the ${withoutResults} paper(s) without results will be read. New fields are not added to papers that already have results.`;
+}
+
 // Match the storage constraints and the worker's eight-field limit.
 export function validateRequestedFields(
   fields: RequestedField[]
