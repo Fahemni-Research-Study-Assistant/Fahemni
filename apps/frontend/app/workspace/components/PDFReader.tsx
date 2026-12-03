@@ -2,6 +2,8 @@
 
 import { useEffect, useRef, useState } from "react";
 import dynamic from "next/dynamic";
+import type { NoteDraft } from "../notesApi";
+import { FileText, BookOpen, Upload } from "lucide-react";
 
 const PDFViewer = dynamic(
   () => import("./PDFViewer"),
@@ -9,7 +11,7 @@ const PDFViewer = dynamic(
     ssr: false,
     loading: () => (
       <div className="flex justify-center py-10">
-        <p className="text-sm text-slate-400">
+        <p className="text-sm text-[#526174]">
           Loading PDF viewer...
         </p>
       </div>
@@ -20,13 +22,13 @@ const PDFViewer = dynamic(
 export interface StudyNote {
   id: string;
   text: string;
-  pageNumber: number;
+  pageNumber: number | null;
   createdAt: string;
   paperId: string;
 }
 
 interface PDFReaderProps {
-  onSaveNote: (note: StudyNote) => void;
+  onSaveNote: (note: NoteDraft) => Promise<void>;
   onClearNotes: () => void;
   paperId: string | null;
   onPaperChange: (id: string) => void;
@@ -52,6 +54,9 @@ export default function PDFReader({
   const [pending, setPending] = useState<{ file: File; url: string } | null>(null);
   const pendingRef = useRef<string | null>(null);
   const [copyMessage, setCopyMessage] = useState("");
+  const [savingNote, setSavingNote] = useState(false);
+  const savingRef = useRef(false);
+  const [noteError, setNoteError] = useState("");
 
   const readerRef = useRef<HTMLDivElement>(null);
 
@@ -77,7 +82,7 @@ export default function PDFReader({
     const selectedFile = event.target.files?.[0];
 
     event.target.value = "";
-    if (!selectedFile) return;
+    if (!selectedFile || savingRef.current) return;
 
     requestRef.current?.abort();
     if (pendingRef.current) {
@@ -169,6 +174,7 @@ export default function PDFReader({
     setSelectedText("");
     setToolbarPosition(null);
     setCopyMessage("");
+    setNoteError("");
     setLoadError(null);
     window.getSelection()?.removeAllRanges();
     onClearNotes();
@@ -219,6 +225,7 @@ export default function PDFReader({
 
   // Detect selected text inside the PDF
   function handleTextSelection() {
+    if (savingRef.current) return;
     const selection = window.getSelection();
     const text = selection?.toString().trim();
 
@@ -276,51 +283,49 @@ export default function PDFReader({
   }
 
   // Save selected text as a note
-  function handleSaveNote() {
-    if (!selectedText || !paperId) return;
-
-    const note: StudyNote = {
-      id: crypto.randomUUID(),
-      paperId,
-      text: selectedText,
-      pageNumber,
-      createdAt: new Date().toLocaleString(),
-    };
-
-    onSaveNote(note);
-
-    setCopyMessage("Note saved!");
-
-    window.getSelection()?.removeAllRanges();
-    setSelectedText("");
-    setToolbarPosition(null);
+  async function handleSaveNote() {
+    if (!selectedText || !paperId || savingRef.current || pendingRef.current) return;
+    savingRef.current = true;
+    setSavingNote(true);
+    setNoteError("");
+    setCopyMessage("");
+    try {
+      await onSaveNote({ paperId, text: selectedText, pageNumber });
+      setCopyMessage("Note saved!");
+      window.getSelection()?.removeAllRanges();
+      setSelectedText("");
+      setToolbarPosition(null);
+    } catch (error) {
+      setNoteError(error instanceof Error ? error.message : "Unable to save note.");
+    } finally {
+      savingRef.current = false;
+      setSavingNote(false);
+    }
   }
 
   return (
     <div className="flex min-h-0 flex-1 flex-col">
       {/* PDF Reader Header */}
-      <div className="flex flex-wrap items-center justify-between gap-4 border-b border-white/[0.07] bg-[#1d1c29] px-5 py-4">
+      <div className="flex flex-wrap items-center justify-between gap-3 border-b border-[#d5dce5] bg-[#fffcf9]/80 px-4 py-3">
         <div className="flex min-w-0 items-center gap-3">
-          <div className="flex h-10 w-10 shrink-0 items-center justify-center rounded-xl border border-violet-400/15 bg-violet-400/10 text-sm font-semibold text-violet-300">
-            PDF
+          <div className="flex h-10 w-10 shrink-0 items-center justify-center rounded-xl border border-[#d8cde8] bg-[#e6dff0] text-sm font-semibold text-[#665185]">
+            <FileText size={21} strokeWidth={1.5} aria-hidden="true" />
           </div>
 
           <div className="min-w-0">
-            <h2 className="text-sm font-semibold text-white">
+            <h2 className="fa-heading text-lg">
               PDF Reader
             </h2>
 
-            <p className="mt-1 max-w-[240px] truncate text-xs text-slate-400">
+            <p className="mt-1 max-w-[180px] truncate sm:max-w-[240px] text-xs text-[#526174]">
               {file ? file.name : "No document uploaded"}
             </p>
           </div>
         </div>
 
         {/* Keyboard-accessible PDF upload */}
-        <label className="flex cursor-pointer items-center gap-2 rounded-lg border border-violet-400/20 bg-violet-500 px-4 py-2.5 text-sm font-medium text-white shadow-sm shadow-violet-950/20 transition hover:bg-violet-400 focus-within:outline-none focus-within:ring-2 focus-within:ring-violet-300 focus-within:ring-offset-2 focus-within:ring-offset-[#1d1c29]">
-          <span className="text-base" aria-hidden="true">
-            +
-          </span>
+        <label className="flex cursor-pointer has-[:disabled]:cursor-not-allowed has-[:disabled]:opacity-50 items-center gap-2 rounded-lg border border-[#d8cde8] bg-[#29445f] px-4 py-2.5 text-sm font-medium text-white shadow-sm shadow-[#172b43]/10 transition hover:bg-[#172b43] focus-within:outline-none focus-within:ring-2 focus-within:ring-[#8e80ad] focus-within:ring-offset-2 focus-within:ring-offset-[#fffcf9]">
+          <Upload size={16} aria-hidden="true" />
 
           {file ? "Replace PDF" : "Upload PDF"}
 
@@ -328,7 +333,7 @@ export default function PDFReader({
             type="file"
             accept="application/pdf,.pdf"
             onChange={handleFileChange}
-            disabled={pending !== null}
+            disabled={pending !== null || savingNote}
             aria-label="Upload a PDF document"
             className="sr-only"
           />
@@ -337,53 +342,69 @@ export default function PDFReader({
 
       {/* Keep upload feedback visible above the scrolling document. */}
       {uploadError && (
-        <div role="alert" className="mx-5 my-2 rounded-lg border border-amber-400/20 bg-amber-400/10 px-4 py-3 text-sm text-amber-300">
+        <div role="alert" className="mx-5 my-2 rounded-lg border border-amber-400/20 bg-[#fffbeb] px-4 py-3 text-sm text-[#854d0e]">
           {uploadError}
         </div>
       )}
       {loadError && (
-        <div role="alert" className="mx-5 my-2 rounded-lg border border-red-400/20 bg-red-400/10 px-4 py-3 text-sm text-red-300">
+        <div role="alert" className="mx-5 my-2 rounded-lg border border-red-400/20 bg-[#fff1f2] px-4 py-3 text-sm text-[#991b1b]">
           {loadError}
         </div>
       )}
       {apiError && (
-        <div role="alert" className="mx-5 my-2 rounded-lg border border-red-400/20 bg-red-400/10 px-4 py-3 text-sm text-red-300">
+        <div role="alert" className="mx-5 my-2 rounded-lg border border-red-400/20 bg-[#fff1f2] px-4 py-3 text-sm text-[#991b1b]">
           {apiError}
         </div>
       )}
       {pending && (
-        <p role="status" className="px-5 py-2 text-sm text-slate-400">
+        <p role="status" className="px-5 py-2 text-sm text-[#526174]">
           Validating and storing PDF: {pending.file.name}...
         </p>
       )}
 
+      {noteError && (
+        <div role="alert" className="mx-4 my-2 rounded-lg bg-red-50 px-3 py-2 text-sm text-red-800">
+          {noteError}
+        </div>
+      )}
+        {/* Copy / Note Feedback */}
+        {copyMessage && (
+          <div
+            role="status"
+            aria-live="polite"
+            className="mx-auto mt-4 w-fit rounded-full border border-emerald-400/15 bg-[#ecfdf5] px-4 py-2 text-xs font-medium text-[#166534]"
+          >
+            {copyMessage}
+          </div>
+        )}
+
       {/* Page and Zoom Controls */}
       {fileUrl && (
-        <div className="flex flex-wrap items-center justify-between gap-3 border-b border-white/[0.07] bg-[#191923] px-5 py-3">
-          <div className="flex items-center gap-3">
+        <div className="flex flex-wrap items-center justify-between gap-3 border-b border-[#d5dce5] bg-[#edf1f5]/85 px-3 py-2">
+          <div className="flex flex-wrap items-center gap-2">
             <button
               type="button"
               onClick={goToPreviousPage}
-              disabled={pageNumber <= 1}
-              className="rounded-lg border border-white/10 bg-[#242431] px-3 py-2 text-xs font-medium text-slate-300 transition hover:border-violet-400/30 hover:bg-violet-500/10 hover:text-white disabled:cursor-not-allowed disabled:opacity-30"
+              disabled={savingNote || pageNumber <= 1}
+              className="rounded-lg border border-[#cbd5e1] bg-white/90 px-3 py-2 text-xs font-medium text-[#29445f] transition hover:border-[#91a4b9] hover:bg-[#dce6f0] hover:text-[#172b43] disabled:cursor-not-allowed disabled:opacity-30"
             >
               ← Previous
             </button>
 
             <div
-              className="flex items-center gap-1.5 rounded-lg border border-white/[0.07] bg-[#222230] px-3 py-2"
+              className="flex items-center gap-1.5 rounded-lg border border-[#d5dce5] bg-white/80 px-3 py-2"
               aria-live="polite"
               aria-label={`Page ${pageNumber} of ${numPages || "loading"}`}
             >
-              <span className="text-sm font-semibold tabular-nums text-violet-300">
+              <span className="text-sm font-semibold tabular-nums text-[#665185]">
                 {pageNumber}
               </span>
 
-              <span className="text-xs text-slate-500">
+              <span className="text-xs text-[#596779]">
                 /
               </span>
 
-              <span className="text-xs tabular-nums text-slate-400">
+              <span className="text-xs tabular-nums text-[#526174]">
                 {numPages || "..."}
               </span>
             </div>
@@ -391,20 +412,20 @@ export default function PDFReader({
             <button
               type="button"
               onClick={goToNextPage}
-              disabled={pageNumber >= numPages || numPages === 0}
-              className="rounded-lg border border-white/10 bg-[#242431] px-3 py-2 text-xs font-medium text-slate-300 transition hover:border-violet-400/30 hover:bg-violet-500/10 hover:text-white disabled:cursor-not-allowed disabled:opacity-30"
+              disabled={savingNote || pageNumber >= numPages || numPages === 0}
+              className="rounded-lg border border-[#cbd5e1] bg-white/90 px-3 py-2 text-xs font-medium text-[#29445f] transition hover:border-[#91a4b9] hover:bg-[#dce6f0] hover:text-[#172b43] disabled:cursor-not-allowed disabled:opacity-30"
             >
               Next →
             </button>
           </div>
 
-          <div className="flex items-center gap-2">
+          <div className="flex flex-wrap items-center gap-2">
             <button
               type="button"
               onClick={zoomOut}
               disabled={scale <= 0.6}
               aria-label="Zoom out"
-              className="flex h-9 w-9 items-center justify-center rounded-lg border border-white/10 bg-[#242431] text-lg text-slate-300 transition hover:border-violet-400/30 hover:text-white focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-violet-300 disabled:opacity-30"
+              className="flex h-9 w-9 items-center justify-center rounded-lg border border-[#cbd5e1] bg-white/90 text-lg text-[#29445f] transition hover:border-[#91a4b9] hover:text-[#172b43] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#8e80ad] disabled:opacity-30"
             >
               −
             </button>
@@ -412,7 +433,7 @@ export default function PDFReader({
             <button
               type="button"
               onClick={resetZoom}
-              className="min-w-[70px] rounded-lg border border-violet-400/15 bg-violet-400/[0.07] px-3 py-2 text-xs font-semibold tabular-nums text-violet-300 transition hover:bg-violet-400/15 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-violet-300"
+              className="min-w-[70px] rounded-lg border border-[#d8cde8] bg-[#e6dff0] px-3 py-2 text-xs font-semibold tabular-nums text-[#665185] transition hover:bg-[#d9cfea] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#8e80ad]"
               title="Reset zoom"
             >
               {Math.round(scale * 100)}%
@@ -423,7 +444,7 @@ export default function PDFReader({
               onClick={zoomIn}
               disabled={scale >= 2}
               aria-label="Zoom in"
-              className="flex h-9 w-9 items-center justify-center rounded-lg border border-white/10 bg-[#242431] text-lg text-slate-300 transition hover:border-violet-400/30 hover:text-white focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-violet-300 disabled:opacity-30"
+              className="flex h-9 w-9 items-center justify-center rounded-lg border border-[#cbd5e1] bg-white/90 text-lg text-[#29445f] transition hover:border-[#91a4b9] hover:text-[#172b43] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#8e80ad] disabled:opacity-30"
             >
               +
             </button>
@@ -442,12 +463,12 @@ export default function PDFReader({
         tabIndex={0}
         aria-label="PDF reading area. Use browser caret browsing to select text with the keyboard."
 
-        className="relative min-h-0 min-w-0 flex-1 overflow-auto bg-[#15151f] p-4 md:p-6"
+        className="relative min-h-0 min-w-0 flex-1 overflow-auto bg-[#e1e7ee] p-4 md:p-6"
       >
         {/* Selection Toolbar */}
         {selectedText && toolbarPosition && (
           <div
-            className="absolute z-50 flex items-center gap-1.5 rounded-xl border border-violet-400/20 bg-[#242331] p-1.5 shadow-xl shadow-black/30"
+            className="absolute z-50 flex items-center gap-1.5 rounded-xl border border-[#d8cde8] bg-[#fffcf9] p-1.5 shadow-xl shadow-[#172b43]/20"
             style={{
               top: toolbarPosition.top,
               left: toolbarPosition.left,
@@ -457,41 +478,42 @@ export default function PDFReader({
               type="button"
               onMouseDown={(event) => event.preventDefault()}
               onClick={handleCopy}
-              className="rounded-lg px-3 py-2 text-xs font-medium text-slate-300 transition hover:bg-white/[0.07] hover:text-white focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-violet-300"
+              className="rounded-lg px-3 py-2 text-xs font-medium text-[#29445f] transition hover:bg-[#e2eaf3] hover:text-[#172b43] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#8e80ad]"
             >
               Copy
             </button>
 
-            <div className="h-5 w-px bg-white/10" />
+            <div className="h-5 w-px bg-[#d5dce5]" />
 
             <button
               type="button"
               onMouseDown={(event) => event.preventDefault()}
               onClick={handleSaveNote}
-              className="rounded-lg bg-violet-500 px-3 py-2 text-xs font-semibold text-white transition hover:bg-violet-400 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-violet-300"
+              disabled={savingNote || pending !== null}
+              className="rounded-lg bg-[#29445f] px-3 py-2 text-xs font-semibold text-white transition hover:bg-[#172b43] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#8e80ad]"
             >
-              Save Note
+              {savingNote ? "Saving..." : "Save Note"}
             </button>
           </div>
         )}
 
         {/* Empty State */}
         {!fileUrl && (
-          <div className="flex h-full min-h-[400px] flex-col items-center justify-center px-4 text-center">
-            <div className="mb-5 flex h-20 w-20 items-center justify-center rounded-2xl border border-violet-400/15 bg-violet-400/[0.07] text-xl font-semibold tracking-wider text-violet-300">
-              PDF
+          <div className="flex h-full min-h-[260px] flex-col items-center justify-center px-4 text-center">
+            <div className="mb-5 flex h-20 w-20 items-center justify-center rounded-2xl border border-[#d8cde8] bg-[#e6dff0] text-xl font-semibold tracking-wider text-[#665185]">
+              <BookOpen size={36} strokeWidth={1.35} aria-hidden="true" />
             </div>
 
-            <h3 className="text-lg font-semibold text-slate-200">
+            <h3 className="fa-heading text-xl">
               Your document will appear here
             </h3>
 
-            <p className="mt-2 max-w-sm text-sm leading-6 text-slate-500">
+            <p className="mt-2 max-w-sm text-sm leading-6 text-[#596779]">
               Upload a research paper to start reading and
               exploring its concepts with Fahemni.
             </p>
 
-            <p className="mt-5 text-xs text-slate-600">
+            <p className="mt-5 text-xs text-[#596779]">
               Supported format: PDF
             </p>
           </div>
@@ -500,7 +522,7 @@ export default function PDFReader({
         {/* PDF Viewer */}
         {fileUrl && (
           <div className="flex w-full min-w-0 flex-col items-center gap-4">
-            <div className="w-full min-w-0 rounded-sm bg-white p-1 shadow-[0_8px_35px_rgba(0,0,0,0.3)]">
+            <div className="w-full min-w-0 rounded-sm bg-white p-1 shadow-[0_8px_25px_rgba(23,43,67,0.12)]">
               <PDFViewer
                 fileUrl={fileUrl}
                 pageNumber={pageNumber}
@@ -513,16 +535,7 @@ export default function PDFReader({
           </div>
         )}
 
-        {/* Copy / Note Feedback */}
-        {copyMessage && (
-          <div
-            role="status"
-            aria-live="polite"
-            className="mx-auto mt-4 w-fit rounded-full border border-emerald-400/15 bg-emerald-400/[0.07] px-4 py-2 text-xs font-medium text-emerald-300"
-          >
-            {copyMessage}
-          </div>
-        )}
+
       </div>
     </div>
   );
