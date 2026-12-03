@@ -74,6 +74,27 @@ reads concept graphs yet; the only 1.0 consumer is the Week 1 contract itself.
 `tests/unit/test_concept_schema_compat.py` checks the converted output against the real
 1.0 contract.
 
+## Workspace panel and cancellation
+
+The workspace **Concepts** panel (`apps/frontend/app/workspace/components/ConceptsPanel.tsx`)
+loads the saved graph when a paper opens, and calls this endpoint only when the student
+clicks **Build**. It then saves the result with `PUT /papers/{paper_id}/saved-concept-graph`.
+Arrows point from a prerequisite to the concept that depends on it.
+
+**Cancel** (and opening another paper) stops the browser from waiting. It does not stop
+the work on the server:
+
+- The endpoint is synchronous and does not check whether the client disconnected, so the
+  Ollama call continues until it finishes or reaches `OLLAMA_TIMEOUT` (600 s by default).
+- The late result is discarded. The endpoint itself saves nothing, and the panel does not
+  send the `PUT`, so a previously saved graph stays unchanged.
+- The model stays busy meanwhile. A new build, or any other feature using Ollama, can wait
+  for it, and cancelling repeatedly can leave several calls waiting.
+- Cancel is offered while the graph is being built, not during the short save that follows.
+
+Really stopping the work needs a background job that can be cancelled (see Known
+limitations).
+
 ## Grounding rules
 
 The model's reply is only a draft. Each quote is searched for in the whole paper
@@ -182,7 +203,9 @@ A recorded end-to-end run (graph, time, grounding results, warnings) is in
 
 - **Runs during the request.** A 3B model on CPU can take a minute or more. Moving it
   to the RQ worker fits with the batch work in Week 3 (#13).
-- **Not saved.** Every call rebuilds the graph; concept persistence is #9 (Salma).
+- **Cannot be cancelled on the server.** See Workspace panel and cancellation.
+- **Not saved by this endpoint.** Every call rebuilds the graph; the client saves it through
+  `PUT /papers/{paper_id}/saved-concept-graph`.
 - **Long papers are truncated** to the character budget, with warnings (see Truncation).
   A 10-page paper (~29,000 characters, ~7,400 tokens) fits. Retrieval (#7, Rana) should
   pick the best passages instead.

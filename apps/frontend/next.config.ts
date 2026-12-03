@@ -3,7 +3,12 @@ import type { NextConfig } from "next";
 
 const nextConfig: NextConfig = {
   output: "standalone",
-  experimental: { proxyClientMaxBodySize: "26mb" },
+  experimental: {
+    proxyClientMaxBodySize: "26mb",
+    // Local model answers can take minutes; the default limit is 30 seconds.
+    // Slightly above the API's own OLLAMA_TIMEOUT (600 s), so its error arrives first.
+    proxyTimeout: 630_000,
+  },
 
   async rewrites() {
     return [
