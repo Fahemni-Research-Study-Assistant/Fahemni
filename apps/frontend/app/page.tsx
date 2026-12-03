@@ -3,15 +3,51 @@
 
 import { useEffect, useState } from "react";
 import Link from "next/link";
-import FolderImport from "../components/FolderImport";
+import {
+  ArrowRight,
+  BookOpen,
+  Network,
+  Sparkles,
+  Layers,
+  Activity,
+  Sprout,
+} from "lucide-react";
 
 type HealthResponse = {
   status: string;
   service: string;
 };
 
+const features = [
+  {
+    title: "Paper Reader",
+    description:
+      "Study research papers with source-linked explanations and an integrated reading workspace.",
+    icon: BookOpen,
+    background: "#dce6f0",
+    color: "#345577",
+  },
+  {
+    title: "Concept Maps",
+    description:
+      "Explore relationships between research concepts and build a deeper understanding of scientific ideas.",
+    icon: Network,
+    background: "#dcd4ed",
+    color: "#665185",
+  },
+  {
+    title: "Research Assistant",
+    description:
+      "Ask questions grounded in your sources and work through complex academic information.",
+    icon: Sparkles,
+    background: "#f0d6c5",
+    color: "#98664d",
+  },
+];
+
 export default function Home() {
-  const [apiStatus, setApiStatus] = useState("Checking...");
+  const [apiStatus, setApiStatus] =
+    useState("Checking...");
 
   useEffect(() => {
     let cancelled = false;
@@ -22,17 +58,24 @@ export default function Home() {
           cache: "no-store",
         });
 
-        if (!response.ok) throw new Error("API unavailable");
+        if (!response.ok) {
+          throw new Error("API unavailable");
+        }
 
-        const data: HealthResponse = await response.json();
+        const data: HealthResponse =
+          await response.json();
 
         if (!cancelled) {
           setApiStatus(
-            data.status === "ok" ? "Connected" : "Unavailable"
+            data.status === "ok"
+              ? "Connected"
+              : "Unavailable"
           );
         }
       } catch {
-        if (!cancelled) setApiStatus("Disconnected");
+        if (!cancelled) {
+          setApiStatus("Disconnected");
+        }
       }
     }
 
@@ -44,79 +87,103 @@ export default function Home() {
   }, []);
 
   return (
-    <main className="min-h-screen bg-[#0B1026] px-6 py-12 text-white">
-      <div className="mx-auto max-w-6xl">
-        <header className="flex items-center justify-between border-b border-white/10 pb-6">
-          <h1 className="text-3xl font-bold text-[#C4B5FD]">
-            Fahemni
-          </h1>
+    <main className="fa-home">
+      {/* Hero section */}
+      <section className="fa-panel fa-home-hero">
+        <div className="flex items-center gap-2 fa-home-eyebrow">
+          <Sprout size={17} strokeWidth={1.6} />
+          Your personal research workspace
+        </div>
 
-          <span className="text-sm text-slate-300">
-            Research & Study Assistant
-          </span>
-        </header>
-
-        <section className="py-24">
-          <p className="mb-4 text-sm uppercase tracking-widest text-[#C4B5FD]">
-            AI-powered research workspace
-          </p>
-
-          <h2 className="max-w-3xl text-5xl font-semibold leading-tight">
-            Understand research papers,
+        <h1 className="fa-home-title">
+          Understand research papers,
+          <br />
+          <span className="italic text-[#71839b]">
             not just read them.
-          </h2>
+          </span>
+        </h1>
 
-          <p className="mt-6 max-w-2xl text-lg text-slate-300">
-            Import scientific papers, explore concepts,
-            ask questions, and organize knowledge
-            in one workspace.
-          </p>
+        <p className="fa-home-description">
+          Discover scientific knowledge, explore concepts,
+          ask meaningful questions, and organize your research
+          in one thoughtfully designed workspace.
+        </p>
 
-          {/* Workspace Navigation */}
-          <div className="mt-8 flex flex-wrap items-center gap-4">
-            <Link
-              href="/workspace"
-              className="inline-block rounded-xl bg-[#8B5CF6] px-6 py-3 font-medium text-white transition-colors hover:bg-[#7C3AED] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-violet-300 focus-visible:ring-offset-2 focus-visible:ring-offset-[#0B1026]"
-            >
-              Open Workspace
-            </Link>
+        {/* Main navigation actions */}
+        <div className="mt-6 flex flex-wrap gap-3">
+          <Link
+            href="/workspace"
+            className="fa-button fa-button-primary"
+          >
+            <BookOpen size={18} />
+            Open workspace
+            <ArrowRight size={16} />
+          </Link>
 
-            <Link
-              href="/collections"
-              className="inline-block rounded-xl border border-violet-500/60 bg-violet-500/10 px-6 py-3 font-medium text-violet-300 transition-colors hover:border-violet-400 hover:bg-violet-500/20 hover:text-white focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-violet-300 focus-visible:ring-offset-2 focus-visible:ring-offset-[#0B1026]"
-            >
-              Open Collections
-            </Link>
-          </div>
-        </section>
+          <Link
+            href="/collections"
+            className="fa-button fa-button-secondary"
+          >
+            <Layers size={18} />
+            Explore collections
+          </Link>
+        </div>
 
-        <section className="grid gap-5 md:grid-cols-3">
-          {[
-            ["Paper Reader", "Study PDFs with source-linked explanations."],
-            ["Concept Maps", "Explore relationships between research concepts."],
-            ["Research Assistant", "Ask questions grounded in your sources."],
-          ].map(([title, description]) => (
-            <div
+        {/* Live API connection status */}
+        <div className="mt-6 flex items-center gap-2 text-xs text-[#596779]">
+          <span
+            className={`h-2 w-2 rounded-full ${
+              apiStatus === "Connected"
+                ? "bg-emerald-500"
+                : apiStatus === "Checking..."
+                  ? "bg-amber-400"
+                  : "bg-red-400"
+            }`}
+          />
+          Research API: {apiStatus}
+        </div>
+      </section>
+
+      {/* Feature cards */}
+      <section className="fa-feature-grid">
+        {features.map(
+          ({
+            title,
+            description,
+            icon: Icon,
+            background,
+            color,
+          }) => (
+            <article
               key={title}
-              className="rounded-2xl border border-white/10 bg-white/5 p-6"
+              className="fa-panel fa-feature-card"
             >
-              <h3 className="text-xl font-semibold">
-                {title}
-              </h3>
+              <div
+                className="fa-icon-tile"
+                style={{ background, color }}
+              >
+                <Icon size={24} strokeWidth={1.6} />
+              </div>
 
-              <p className="mt-3 text-slate-300">
-                {description}
-              </p>
-            </div>
-          ))}
-        </section>
+              <h3>{title}</h3>
 
-        <FolderImport />
+              <p>{description}</p>
+            </article>
+          )
+        )}
+      </section>
 
-        <footer className="mt-20 border-t border-white/10 pt-6 text-sm text-slate-400">
+      {/* Footer */}
+      <footer className="fa-home-footer">
+        <span>
+          Fahemni · Research. Understand. Connect.
+        </span>
+
+        <span className="flex items-center gap-2">
+          <Activity size={15} />
           API status: {apiStatus}
-        </footer>
-      </div>
+        </span>
+      </footer>
     </main>
   );
 }

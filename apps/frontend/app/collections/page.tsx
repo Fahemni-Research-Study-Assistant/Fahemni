@@ -1,8 +1,20 @@
-
 'use client';
 
 import Link from 'next/link';
 import { useEffect, useState } from 'react';
+import {
+  ArrowUpRight,
+  BookOpen,
+  Download,
+  FileText,
+  FolderOpen,
+  Layers,
+  ListChecks,
+  ShieldCheck,
+  Table2,
+  PencilLine,
+  Quote,
+} from 'lucide-react';
 
 import {
   api,
@@ -31,16 +43,16 @@ import {
 import { csvCell } from './csv';
 
 const panel =
-  'rounded-xl border border-white/10 bg-[#1b1b27] p-5';
+  'fa-panel min-w-0 !p-5 sm:!p-6';
 
 const input =
-  'w-full rounded-lg border border-white/15 bg-[#11121a] p-2 text-sm text-white';
+  'mt-1 w-full min-w-0 rounded-xl border border-[#ccd6e1] bg-white/80 px-3 py-2.5 text-sm text-[#25364a] placeholder:text-[#687789] outline-none focus:border-[#7695b5] focus:ring-2 focus:ring-[#a9c3dc]/40 disabled:cursor-not-allowed disabled:opacity-60';
 
 const button =
-  'rounded-lg bg-violet-600 px-3 py-2 text-sm font-medium text-white hover:bg-violet-500 disabled:opacity-40 focus-visible:ring-2 focus-visible:ring-violet-300';
+  'fa-button fa-button-primary';
 
 const secondary =
-  'rounded-lg border border-white/20 px-3 py-2 text-sm hover:bg-white/10 disabled:opacity-40';
+  'fa-button fa-button-secondary';
 
 const message = (e: unknown) =>
   e instanceof Error ? e.message : String(e);
@@ -186,58 +198,64 @@ export default function CollectionsPage() {
   }
 
   return (
-    <main className="min-h-screen bg-[#11121a] text-[#eeeaf4]">
-      <header className="flex flex-wrap items-center justify-between gap-3 border-b border-white/10 bg-[#171722] px-5 py-4">
-        <Link
-          href="/"
-          className="font-semibold text-violet-300"
-        >
-          Fahemni
-        </Link>
-
-        <Link
-          href="/workspace"
-          className="text-sm text-violet-300 underline"
-        >
+    <main className="mx-auto w-full min-w-0 max-w-[1600px] space-y-4">
+      <header className="fa-panel flex flex-wrap items-center justify-between gap-5">
+        <div className="min-w-0">
+          <div className="fa-home-eyebrow flex items-center gap-2">
+            <Layers size={16} strokeWidth={1.7} aria-hidden="true" />
+            Multi-paper research workspace
+          </div>
+          <h1 className="fa-heading mt-3 text-3xl sm:text-4xl">
+            Research collections
+          </h1>
+          <p className="fa-muted mt-2 text-sm leading-relaxed">
+            Organize, extract and compare research papers.
+          </p>
+        </div>
+        <Link href="/workspace" className="fa-button fa-button-secondary">
+          <BookOpen size={17} aria-hidden="true" />
           PDF workspace
+          <ArrowUpRight size={14} aria-hidden="true" />
         </Link>
       </header>
 
-      <div className="mx-auto max-w-[1600px] space-y-4 p-5 md:p-8">
-        <h1 className="text-2xl font-semibold">
-          Research collections
-        </h1>
-
-        <p className="text-sm text-slate-300">
-          Organize, extract and compare research papers.
-        </p>
-
-        <p className="rounded-lg border border-amber-400/30 p-3 text-sm text-amber-200">
-          Live extraction mode. Batches are saved and
-          dispatched to the extraction queue. Redis,
-          the worker and the configured Ollama model
-          must be available. No simulated results are
-          shown.
-        </p>
+      <div className="min-w-0 space-y-4">
+        <div className="flex items-start gap-3 rounded-2xl border border-[#d0dce5] bg-[#eef4f5]/90 p-4 text-[#29445f] shadow-sm">
+          <ShieldCheck size={21} className="mt-0.5 shrink-0" strokeWidth={1.7} aria-hidden="true" />
+          <div className="min-w-0">
+            <p className="text-sm font-semibold">Live extraction mode</p>
+            <p className="mt-1 text-xs leading-relaxed">
+              Batches are saved and dispatched to the extraction queue. Redis,
+              the worker and the configured Ollama model must be available.
+              No simulated results are shown.
+            </p>
+          </div>
+        </div>
 
         {error && (
           <p
             role="alert"
-            className="whitespace-pre-wrap text-sm text-red-300"
+            className="whitespace-pre-wrap rounded-xl border border-[#e9c4c8] bg-[#fdf0f0] p-3 text-sm text-[#943743]"
           >
             {error}
           </p>
         )}
 
-        {notice && <p role="status">{notice}</p>}
+        {notice && <p role="status" className="rounded-xl border border-[#c5dcd4] bg-[#edf6f1] p-3 text-sm text-[#245c4a]">{notice}</p>}
 
         <section className={panel}>
-          <h2 className="mb-3 font-semibold">
-            Collection manager
-          </h2>
+          <div className="mb-5 flex items-center gap-3">
+            <div className="fa-icon-tile bg-[#dce6f0] text-[#29445f]">
+              <FolderOpen size={24} strokeWidth={1.6} aria-hidden="true" />
+            </div>
+            <div>
+              <h2 className="fa-heading text-xl">Collection manager</h2>
+              <p className="fa-muted mt-1 text-xs">Create or select a group of research papers.</p>
+            </div>
+          </div>
 
           <form
-            className="flex flex-wrap gap-2"
+            className="flex flex-wrap items-center gap-2"
             onSubmit={(e) => {
               e.preventDefault();
               void create();
@@ -268,7 +286,7 @@ export default function CollectionsPage() {
             </button>
           </form>
 
-          <div className="mt-3 flex flex-wrap gap-2">
+          <div className="mt-3 flex flex-wrap items-center gap-2">
             <label
               className="sr-only"
               htmlFor="active-collection"
@@ -739,10 +757,17 @@ function CollectionView({ id }: { id: string }) {
   }
 
   const jobColors = {
-    queued: 'bg-slate-500',
-    started: 'bg-violet-500',
-    finished: 'bg-emerald-500',
-    failed: 'bg-red-500',
+    queued: 'bg-[#9aaabd]',
+    started: 'bg-[#9c88ba]',
+    finished: 'bg-[#5a9e89]',
+    failed: 'bg-[#c86e77]',
+  };
+
+  const jobCardColors = {
+    queued: 'bg-[#e8edf3] text-[#455b73]',
+    started: 'bg-[#eee6f6] text-[#675186]',
+    finished: 'bg-[#e1f1e9] text-[#25634f]',
+    failed: 'bg-[#fae6e7] text-[#943743]',
   };
 
   const jobStatuses = [
@@ -757,7 +782,7 @@ function CollectionView({ id }: { id: string }) {
       {error && (
         <p
           role="alert"
-          className="whitespace-pre-wrap text-sm text-red-300"
+          className="whitespace-pre-wrap rounded-xl border border-[#e9c4c8] bg-[#fdf0f0] p-3 text-sm text-[#943743]"
         >
           {error}
         </p>
@@ -766,7 +791,7 @@ function CollectionView({ id }: { id: string }) {
       {notice && (
         <p
           role="status"
-          className="text-sm text-violet-200"
+          className="rounded-xl border border-[#c5dcd4] bg-[#edf6f1] p-3 text-sm text-[#245c4a]"
         >
           {notice}
         </p>
@@ -776,14 +801,23 @@ function CollectionView({ id }: { id: string }) {
         <p role="status">Loading collection...</p>
       )}
 
-      <div className="grid gap-4 lg:grid-cols-[minmax(260px,1fr)_minmax(0,2fr)]">
+      <div className="grid min-w-0 items-start gap-4 xl:grid-cols-[minmax(0,1fr)_minmax(0,1.55fr)]">
         {/* Collection papers */}
         <section className={panel}>
-          <h2 className="font-semibold">
-            {detail?.name || 'Collection papers'}
-          </h2>
+          <div className="flex items-start gap-3">
+            <div className="fa-icon-tile bg-[#dce6f0] text-[#29445f]">
+              <FileText size={23} strokeWidth={1.6} aria-hidden="true" />
+            </div>
+            <div className="min-w-0">
+              <p className="fa-home-eyebrow !tracking-wider">Collection papers</p>
+              <h2 className="fa-heading mt-1 break-words text-xl">
+                {detail?.name || 'Collection papers'}
+              </h2>
+              <p className="fa-muted mt-1 text-xs">{paperIds.length} paper(s) in this collection</p>
+            </div>
+          </div>
 
-          <label className="mt-4 block text-sm">
+          <label className="mt-5 block rounded-2xl border border-dashed border-[#b1c1d2] bg-white/45 p-4 text-sm font-medium">
             Add PDFs (25 MB each)
 
             <input
@@ -791,7 +825,7 @@ function CollectionView({ id }: { id: string }) {
               multiple
               accept="application/pdf,.pdf"
               disabled={locked || !detail}
-              className="mt-2 block w-full text-sm file:mr-2 file:rounded file:border-0 file:bg-violet-600 file:p-2 file:text-white"
+              className="mt-3 block w-full min-w-0 text-xs text-[#596779] file:mr-3 file:cursor-pointer file:rounded-lg file:border-0 file:bg-[#29445f] file:px-3 file:py-2.5 file:font-medium file:text-white disabled:opacity-50"
               onChange={(e) => {
                 const files = Array.from(
                   e.target.files || []
@@ -824,7 +858,7 @@ function CollectionView({ id }: { id: string }) {
             }}
           >
             <label
-              className="block text-sm"
+              className="block text-sm font-medium text-[#29445f]"
               htmlFor="existing-paper"
             >
               Add stored paper ID
@@ -855,7 +889,7 @@ function CollectionView({ id }: { id: string }) {
             {paperIds.map((paperId) => (
               <div
                 key={paperId}
-                className="flex items-start justify-between gap-2 rounded-lg bg-white/5 p-3"
+                className="flex items-start justify-between gap-2 rounded-lg bg-[#edf1f6]/80 p-3"
               >
                 <span
                   className="min-w-0 break-words text-sm"
@@ -865,7 +899,7 @@ function CollectionView({ id }: { id: string }) {
                 </span>
 
                 <button
-                  className="shrink-0 text-xs text-red-300 disabled:opacity-40"
+                  className="shrink-0 text-xs text-[#a63f49] disabled:opacity-40"
                   disabled={locked}
                   onClick={() =>
                     void action(async () => {
@@ -888,30 +922,33 @@ function CollectionView({ id }: { id: string }) {
         <div className="min-w-0 space-y-4">
           {/* Extraction configuration and progress */}
           <section className={panel}>
-            <h2 className="font-semibold">
-              Extraction progress
-            </h2>
-
-            <p className="mt-1 text-xs text-slate-400">
-              Configure fields, dispatch jobs, and
-              monitor their durable status.
-            </p>
+            <div className="flex items-center gap-3">
+              <div className="fa-icon-tile bg-[#e3dbef] text-[#665185]">
+                <ListChecks size={24} strokeWidth={1.6} aria-hidden="true" />
+              </div>
+              <div className="min-w-0">
+                <h2 className="fa-heading text-xl">Extraction setup &amp; progress</h2>
+                <p className="fa-muted mt-1 text-xs leading-relaxed">
+                  Configure fields, dispatch jobs, and monitor their durable status.
+                </p>
+              </div>
+            </div>
 
             {/* Custom extraction fields */}
             <fieldset
               disabled={locked || !!attached}
-              className="mt-4 space-y-3"
+              className="mt-5 min-w-0 space-y-3"
             >
-              <legend className="font-medium">
+              <legend className="mb-2 text-sm font-semibold text-[#29445f]">
                 Extraction fields ({fields.length}/8)
               </legend>
 
               {fields.map((field, index) => (
                 <div
                   key={index}
-                  className="space-y-2 rounded-lg border border-white/10 p-3"
+                  className="space-y-3 rounded-xl border border-[#d5dfe9] bg-white/55 p-4"
                 >
-                  <label className="block text-sm">
+                  <label className="block text-sm font-medium text-[#29445f]">
                     Field name
 
                     <input
@@ -934,7 +971,7 @@ function CollectionView({ id }: { id: string }) {
                     />
                   </label>
 
-                  <label className="block text-sm">
+                  <label className="block text-sm font-medium text-[#29445f]">
                     Description
 
                     <textarea
@@ -997,7 +1034,7 @@ function CollectionView({ id }: { id: string }) {
             {!attached &&
               !pendingRequest &&
               fieldError && (
-                <p className="mt-2 text-sm text-amber-200">
+                <p className="mt-2 rounded-lg border border-[#ead8b7] bg-[#fff6e5] p-3 text-sm text-[#80551f]">
                   {fieldError}
                 </p>
               )}
@@ -1005,7 +1042,7 @@ function CollectionView({ id }: { id: string }) {
             {pendingRequest && (
               <p
                 role="status"
-                className="mt-2 text-sm text-amber-200"
+                className="mt-2 rounded-lg border border-[#ead8b7] bg-[#fff6e5] p-3 text-sm text-[#80551f]"
               >
                 The previous creation outcome is
                 uncertain. Retry uses the same request
@@ -1018,7 +1055,7 @@ function CollectionView({ id }: { id: string }) {
             )}
 
             {/* Batch controls */}
-            <div className="mt-3 flex flex-wrap gap-2">
+            <div className="mt-3 flex flex-wrap items-center gap-2">
               <button
                 className={button}
                 disabled={
@@ -1073,7 +1110,7 @@ function CollectionView({ id }: { id: string }) {
 
             {/* Track an existing batch */}
             <form
-              className="mt-3 flex flex-wrap gap-2"
+              className="mt-3 flex flex-wrap items-center gap-2"
               onSubmit={(e) => {
                 e.preventDefault();
 
@@ -1116,7 +1153,7 @@ function CollectionView({ id }: { id: string }) {
             </form>
 
             {attached && (
-              <p className="mt-2 break-all text-xs text-slate-400">
+              <p className="mt-2 break-all text-xs text-[#596779]">
                 Tracked batch: {attached}
               </p>
             )}
@@ -1124,7 +1161,7 @@ function CollectionView({ id }: { id: string }) {
             {pollError && (
               <p
                 role="alert"
-                className="mt-2 whitespace-pre-wrap text-sm text-red-300"
+                className="mt-2 whitespace-pre-wrap rounded-xl border border-[#e9c4c8] bg-[#fdf0f0] p-3 text-sm text-[#943743]"
               >
                 {pollError}
               </p>
@@ -1136,13 +1173,13 @@ function CollectionView({ id }: { id: string }) {
                   {jobStatuses.map((status) => (
                     <div
                       key={status}
-                      className="rounded-lg bg-white/5 p-3"
+                      className={`rounded-xl p-3 ${jobCardColors[status]}`}
                     >
-                      <p className="text-xs capitalize text-slate-300">
+                      <p className="text-xs font-medium capitalize">
                         {status}
                       </p>
 
-                      <p className="text-xl font-semibold text-violet-300">
+                      <p className="mt-1 text-2xl font-semibold tabular-nums">
                         {batch.counts[status]}
                       </p>
                     </div>
@@ -1160,7 +1197,7 @@ function CollectionView({ id }: { id: string }) {
                 <div
                   role="img"
                   aria-label={`Job distribution: ${batch.counts.finished} finished, ${batch.counts.failed} failed, ${batch.counts.started} started, ${batch.counts.queued} queued`}
-                  className="mt-2 flex h-3 w-full overflow-hidden rounded-full bg-slate-700"
+                  className="mt-2 flex h-3 w-full overflow-hidden rounded-full bg-[#dde4ec]"
                 >
                   {(
                     [
@@ -1183,7 +1220,7 @@ function CollectionView({ id }: { id: string }) {
                   ))}
                 </div>
 
-                <div className="mt-2 flex flex-wrap gap-3 text-xs text-slate-300">
+                <div className="mt-2 flex flex-wrap gap-3 text-xs text-[#596779]">
                   {(
                     [
                       'finished',
@@ -1210,7 +1247,7 @@ function CollectionView({ id }: { id: string }) {
                 {batch.jobs.map((job) => (
                   <div
                     key={job.job_id}
-                    className="mt-2 rounded bg-white/5 p-2 text-xs"
+                    className="mt-2 rounded-lg border border-[#d5dfe9] bg-[#edf1f6]/80 p-3 text-xs"
                   >
                     <p className="break-words">
                       {displayName(job.paper_id)}:{' '}
@@ -1218,7 +1255,7 @@ function CollectionView({ id }: { id: string }) {
                     </p>
 
                     {job.error_message && (
-                      <p className="mt-1 text-red-300">
+                      <p className="mt-1 text-[#a63f49]">
                         {job.error_message}
                       </p>
                     )}
@@ -1243,156 +1280,165 @@ function CollectionView({ id }: { id: string }) {
             )}
           </section>
 
-          {/* Comparison table */}
-          <section className={panel}>
-            <div className="flex flex-wrap items-center justify-between gap-2">
-              <h2 className="font-semibold">
-                Comparison table
-              </h2>
-
-              <button
-                className={button}
-                disabled={!paperIds.length}
-                onClick={exportCsv}
-              >
-                Download CSV
-              </button>
-            </div>
-
-            {!columns.length && (
-              <p className="mt-3 text-sm text-slate-400">
-                No saved extractions yet. Columns
-                appear when the worker saves results.
-              </p>
-            )}
-
-            <div className="mt-3 overflow-x-auto">
-              <table className="w-full text-left text-sm">
-                <thead>
-                  <tr className="bg-white/5">
-                    <th className="p-3">
-                      Paper
-                    </th>
-
-                    {columns.map((column) => (
-                      <th
-                        key={column}
-                        className="min-w-48 p-3 text-violet-300"
-                      >
-                        {column}
-                      </th>
-                    ))}
-                  </tr>
-                </thead>
-
-                <tbody>
-                  {paperIds.map((paperId) => {
-                    const result = results.find(
-                      (item) =>
-                        item.paper_id === paperId
-                    );
-
-                    return (
-                      <tr
-                        key={paperId}
-                        className="border-b border-white/10 align-top"
-                      >
-                        <th
-                          scope="row"
-                          className="min-w-40 break-words p-3 font-medium"
-                          title={paperId}
-                        >
-                          {displayName(paperId)}
-                        </th>
-
-                        {columns.map((column) => {
-                          const field =
-                            result?.fields.find(
-                              (item) =>
-                                item.field_id ===
-                                column
-                            );
-
-                          return (
-                            <td
-                              key={column}
-                              className="p-3"
-                            >
-                              {field && result ? (
-                                <>
-                                  <p className="whitespace-pre-wrap break-words">
-                                    {field.value ??
-                                      field.reason ??
-                                      '—'}
-                                  </p>
-
-                                  <p className="mt-1 text-xs text-slate-400">
-                                    {field.status}
-                                    {' · '}
-                                    {field.review_state}
-                                    {' · '}
-                                    v{field.version}
-                                  </p>
-
-                                  <div className="mt-2 flex flex-wrap gap-2">
-                                    <button
-                                      className="text-xs text-violet-300 underline"
-                                      disabled={busy}
-                                      onClick={() =>
-                                        setEdit({
-                                          extraction:
-                                            result,
-                                          field,
-                                        })
-                                      }
-                                    >
-                                      Review / edit
-                                    </button>
-
-                                    {field.evidence
-                                      .length > 0 && (
-                                      <button
-                                        className="text-xs text-violet-300 underline"
-                                        onClick={() =>
-                                          setEvidence(
-                                            field.evidence
-                                          )
-                                        }
-                                      >
-                                        Evidence (
-                                        {
-                                          field
-                                            .evidence
-                                            .length
-                                        }
-                                        )
-                                      </button>
-                                    )}
-                                  </div>
-                                </>
-                              ) : (
-                                <span className="text-slate-500">
-                                  Not extracted
-                                </span>
-                              )}
-                            </td>
-                          );
-                        })}
-                      </tr>
-                    );
-                  })}
-                </tbody>
-              </table>
-            </div>
-          </section>
         </div>
       </div>
+
+      {/* Comparison table — full width for experiment-specific columns */}
+      <section className={panel}>
+        <div className="flex flex-wrap items-center justify-between gap-2">
+          <div className="flex min-w-0 items-center gap-3">
+            <div className="fa-icon-tile bg-[#dfeee8] text-[#326c58]">
+              <Table2 size={24} strokeWidth={1.6} aria-hidden="true" />
+            </div>
+            <div className="min-w-0">
+              <h2 className="fa-heading text-xl">Comparison table</h2>
+              <p className="fa-muted mt-1 text-xs">{paperIds.length} paper(s) · {columns.length} output field(s)</p>
+            </div>
+          </div>
+
+          <button
+            className={button}
+            disabled={!paperIds.length}
+            onClick={exportCsv}
+          >
+            <Download size={16} aria-hidden="true" />
+            Download CSV
+          </button>
+        </div>
+
+        {!columns.length && (
+          <p className="mt-3 text-sm text-[#596779]">
+            No saved extractions yet. Columns
+            appear when the worker saves results.
+          </p>
+        )}
+
+        <div className="mt-4 max-w-full overflow-x-auto rounded-xl border border-[#d5dfe9] bg-white/80">
+          <table className="w-full border-separate border-spacing-0 text-left text-sm">
+            <thead>
+              <tr className="bg-[#e8eef5] text-[#29445f]">
+                <th className="sticky left-0 z-10 min-w-40 border-r border-[#d5dfe9] bg-[#e8eef5] p-3 font-semibold">
+                  Paper
+                </th>
+
+                {columns.map((column) => (
+                  <th
+                    key={column}
+                    className="min-w-48 max-w-80 break-words border-l border-[#d5dfe9] p-3 font-semibold text-[#29445f]"
+                  >
+                    {column}
+                  </th>
+                ))}
+              </tr>
+            </thead>
+
+            <tbody>
+              {paperIds.map((paperId) => {
+                const result = results.find(
+                  (item) =>
+                    item.paper_id === paperId
+                );
+
+                return (
+                  <tr
+                    key={paperId}
+                    className="border-b border-[#d5dfe9] align-top"
+                  >
+                    <th
+                      scope="row"
+                      className="sticky left-0 z-10 min-w-40 max-w-56 break-words border-b border-r border-[#d5dfe9] bg-[#f6f8fa] p-3 font-medium text-[#29445f]"
+                      title={paperId}
+                    >
+                      {displayName(paperId)}
+                    </th>
+
+                    {columns.map((column) => {
+                      const field =
+                        result?.fields.find(
+                          (item) =>
+                            item.field_id ===
+                            column
+                        );
+
+                      return (
+                        <td
+                          key={column}
+                          className="min-w-48 max-w-80 border-b border-l border-[#d5dfe9] p-3"
+                        >
+                          {field && result ? (
+                            <>
+                              <p className="whitespace-pre-wrap break-words">
+                                {field.value ??
+                                  field.reason ??
+                                  '—'}
+                              </p>
+
+                              <p className="mt-1 text-xs text-[#596779]">
+                                {field.status}
+                                {' · '}
+                                {field.review_state}
+                                {' · '}
+                                v{field.version}
+                              </p>
+
+                              <div className="mt-2 flex flex-wrap gap-2">
+                                <button
+                                  className="rounded-md border border-[#cbd8e4] bg-white/80 px-2 py-1 text-xs font-medium text-[#345577] hover:bg-[#e8eef5] disabled:opacity-40"
+                                  disabled={busy}
+                                  onClick={() =>
+                                    setEdit({
+                                      extraction:
+                                        result,
+                                      field,
+                                    })
+                                  }
+                                >
+                                  Review / edit
+                                </button>
+
+                                {field.evidence
+                                  .length > 0 && (
+                                  <button
+                                    className="rounded-md border border-[#cbd8e4] bg-white/80 px-2 py-1 text-xs font-medium text-[#345577] hover:bg-[#e8eef5] disabled:opacity-40"
+                                    onClick={() =>
+                                      setEvidence(
+                                        field.evidence
+                                      )
+                                    }
+                                  >
+                                    Evidence (
+                                    {
+                                      field
+                                        .evidence
+                                        .length
+                                    }
+                                    )
+                                  </button>
+                                )}
+                              </div>
+                            </>
+                          ) : (
+                            <span className="text-[#687789]">
+                              Not extracted
+                            </span>
+                          )}
+                        </td>
+                      );
+                    })}
+                  </tr>
+                );
+              })}
+            </tbody>
+          </table>
+        </div>
+      </section>
 
       {/* Evidence panel */}
       {evidence && (
         <section className={panel}>
           <div className="flex justify-between">
-            <h2 className="font-semibold">
+            <h2 className="fa-heading flex items-center gap-2 text-xl">
+              <Quote size={21} strokeWidth={1.6} aria-hidden="true" />
               Source evidence
             </h2>
 
@@ -1407,22 +1453,22 @@ function CollectionView({ id }: { id: string }) {
           {evidence.map((item, index) => (
             <div
               key={`${item.passage_id}-${index}`}
-              className="mt-3 rounded bg-white/5 p-3"
+              className="mt-3 rounded-xl border border-[#d5dfe9] bg-[#edf1f6]/80 p-4"
             >
               <p className="text-sm">
                 Page {item.page}
               </p>
 
-              <blockquote className="mt-2 whitespace-pre-wrap text-sm">
+              <blockquote className="mt-2 whitespace-pre-wrap text-sm leading-relaxed">
                 {item.quote}
               </blockquote>
 
-              <p className="mt-2 break-all text-xs text-slate-400">
+              <p className="mt-2 break-all text-xs text-[#596779]">
                 Passage ID: {item.passage_id}
               </p>
 
               <a
-                className="text-sm text-violet-300 underline"
+                className="text-sm text-[#345577] underline"
                 href={`/backend/papers/${encodeURIComponent(item.paper_id)}`}
                 target="_blank"
                 rel="noreferrer"
@@ -1557,9 +1603,9 @@ function Correction({
   return (
     <section className={`${panel} space-y-3`}>
       <div className="flex justify-between gap-2">
-        <h2 className="font-semibold">
-          Review {field.field_id} (version{' '}
-          {field.version})
+        <h2 className="fa-heading flex min-w-0 items-center gap-2 break-words text-xl">
+          <PencilLine size={20} className="shrink-0" strokeWidth={1.6} aria-hidden="true" />
+          <span>Review {field.field_id} (version {field.version})</span>
         </h2>
 
         <button
@@ -1578,7 +1624,7 @@ function Correction({
           void save();
         }}
       >
-        <label className="block text-sm">
+        <label className="block text-sm font-medium text-[#29445f]">
           Status
 
           <select
@@ -1607,7 +1653,7 @@ function Correction({
 
         {status === 'reported' ? (
           <>
-            <label className="block text-sm">
+            <label className="block text-sm font-medium text-[#29445f]">
               Reported value
 
               <textarea
@@ -1622,7 +1668,7 @@ function Correction({
               />
             </label>
 
-            <p className="text-sm text-slate-300">
+            <p className="text-sm text-[#596779]">
               Reported values require verified
               supporting evidence. Edit or add a
               real passage reference; the server
@@ -1632,9 +1678,9 @@ function Correction({
             {ev.map((item, index) => (
               <div
                 key={index}
-                className="space-y-2 rounded border border-white/10 p-3"
+                className="space-y-3 rounded-xl border border-[#d5dfe9] bg-white/55 p-4"
               >
-                <label className="block text-xs">
+                <label className="block text-xs font-medium text-[#29445f]">
                   Passage UUID
 
                   <input
@@ -1659,7 +1705,7 @@ function Correction({
                   />
                 </label>
 
-                <label className="block text-xs">
+                <label className="block text-xs font-medium text-[#29445f]">
                   Page
 
                   <input
@@ -1688,7 +1734,7 @@ function Correction({
                   />
                 </label>
 
-                <label className="block text-xs">
+                <label className="block text-xs font-medium text-[#29445f]">
                   Exact source quote
 
                   <textarea
@@ -1767,7 +1813,7 @@ function Correction({
             </label>
           </>
         ) : (
-          <label className="block text-sm">
+          <label className="block text-sm font-medium text-[#29445f]">
             Reason
 
             <textarea
@@ -1782,7 +1828,7 @@ function Correction({
           </label>
         )}
 
-        <label className="block text-sm">
+        <label className="block text-sm font-medium text-[#29445f]">
           Change / review reason
 
           <textarea
@@ -1799,7 +1845,7 @@ function Correction({
         {error && (
           <p
             role="alert"
-            className="whitespace-pre-wrap text-red-300"
+            className="whitespace-pre-wrap rounded-xl border border-[#e9c4c8] bg-[#fdf0f0] p-3 text-sm text-[#943743]"
           >
             {error}
           </p>
@@ -1844,7 +1890,7 @@ function Correction({
       </button>
 
       {history && (
-        <pre className="max-h-64 overflow-auto whitespace-pre-wrap break-all text-xs">
+        <pre className="max-h-64 overflow-auto whitespace-pre-wrap break-all rounded-xl border border-[#d5dfe9] bg-[#edf1f6] p-4 text-xs">
           {JSON.stringify(history, null, 2)}
         </pre>
       )}
