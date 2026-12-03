@@ -41,7 +41,8 @@ interface PDFViewerProps {
   onLoadSuccess: (data: { numPages: number }) => void;
   onLoadError: (error: Error) => void;
 }
-const MAX_PAGE_WIDTH = 700;
+// Wide enough for the page to grow when the side panels are shrunk.
+const MAX_PAGE_WIDTH = 1000;
 
 export default function PDFViewer({ fileUrl, pageNumber, scale, onLoadSuccess, onLoadError }: PDFViewerProps) {
   const containerRef = useRef<HTMLDivElement>(null);
@@ -49,11 +50,22 @@ export default function PDFViewer({ fileUrl, pageNumber, scale, onLoadSuccess, o
   useEffect(() => {
     const container = containerRef.current;
     if (!container) return;
+    let timer: ReturnType<typeof setTimeout> | undefined;
+    let measured = false;
     const observer = new ResizeObserver(([entry]) => {
-      if (entry) setContainerWidth(entry.contentRect.width);
+      if (!entry) return;
+      const { width } = entry.contentRect;
+      clearTimeout(timer);
+      // Redraw once a resize settles; redrawing on every frame flickers.
+      if (measured) timer = setTimeout(() => setContainerWidth(width), 120);
+      else setContainerWidth(width);
+      measured = true;
     });
     observer.observe(container);
-    return () => observer.disconnect();
+    return () => {
+      clearTimeout(timer);
+      observer.disconnect();
+    };
   }, []);
   const pageWidth = Math.max(1, Math.min(MAX_PAGE_WIDTH, Math.floor(containerWidth - 24)));
   return (

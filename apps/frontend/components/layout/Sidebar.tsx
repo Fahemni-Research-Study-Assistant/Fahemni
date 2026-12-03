@@ -3,10 +3,13 @@
 
 import Link from "next/link";
 import Image from "next/image";
+import { useState } from "react";
 import { usePathname } from "next/navigation";
 import {
   House,
   FileText,
+  PanelLeftClose,
+  PanelLeftOpen,
   Table2,
 } from "lucide-react";
 
@@ -30,11 +33,13 @@ const navigation = [
 
 export default function Sidebar() {
   const pathname = usePathname();
+  const [collapsed, setCollapsed] = useState(false);
+  const toggleLabel = collapsed ? "Expand side menu" : "Shrink side menu";
 
   return (
-    <aside className="fa-sidebar">
+    <aside className={`fa-sidebar ${collapsed ? "fa-sidebar-collapsed" : ""}`}>
       {/* Custom Fahemni brand */}
-      <Link href="/" className="fa-brand">
+      <Link href="/" className="fa-brand" aria-label="Fahemni home">
         <div className="fa-brand-icon">
           <Image
             src="/images/fahemni-logo.svg"
@@ -45,7 +50,7 @@ export default function Sidebar() {
           />
         </div>
 
-        <div>
+        <div className="fa-brand-text">
           <span className="fa-brand-name">
             Fahemni
           </span>
@@ -58,8 +63,23 @@ export default function Sidebar() {
 
       <div className="fa-sidebar-divider" />
 
-      <div className="fa-nav-label">
-        Workspace
+      <div className="fa-nav-top">
+        <div className="fa-nav-label">
+          Workspace
+        </div>
+
+        <button
+          type="button"
+          className="fa-collapse-button fa-sidebar-toggle"
+          aria-label={toggleLabel}
+          aria-expanded={!collapsed}
+          title={toggleLabel}
+          onClick={() => setCollapsed(!collapsed)}
+        >
+          {collapsed
+            ? <PanelLeftOpen size={18} strokeWidth={1.7} aria-hidden="true" />
+            : <PanelLeftClose size={18} strokeWidth={1.7} aria-hidden="true" />}
+        </button>
       </div>
 
       <nav
@@ -78,6 +98,7 @@ export default function Sidebar() {
               <Link
                 key={href}
                 href={href}
+                title={collapsed ? label : undefined}
                 aria-current={
                   active ? "page" : undefined
                 }
@@ -90,7 +111,7 @@ export default function Sidebar() {
                   strokeWidth={1.65}
                 />
 
-                <span>{label}</span>
+                <span className="fa-nav-text">{label}</span>
               </Link>
             );
           }
