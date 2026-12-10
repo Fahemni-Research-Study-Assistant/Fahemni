@@ -111,6 +111,12 @@ jobs:
       - name: Run FastAPI tests
         run: python -m pytest tests -v
 
+      - name: Verify Week 4 audio backup and restore
+        run: python -m pytest tests/test_audio_backup.py -v
+        env:
+          WEEK4_POSTGRES_CONTAINER: ${{ job.services.postgres.id }}
+          PYTHONPATH: ../..:.
+
   # ----------------------------------------
   # 3. Docker Compose integration test
   # ----------------------------------------
@@ -206,6 +212,20 @@ jobs:
 
       - name: Run ML lint checks
         run: python -m ruff check ai-models/inference services/api/app/rag tests/unit
+
+      - name: Lint Week 4 audio persistence
+        run: >-
+          python -m ruff check
+          services/api/app/audio_models.py
+          services/api/app/audio_schemas.py
+          services/api/app/routers/audio_records.py
+          services/api/app/services/audio_store.py
+          services/api/migrations/versions/a4190c190004_audio_records_and_sources.py
+          services/api/tests/test_audio_persistence.py
+          services/api/tests/test_audio_backup.py
+          scripts/check_week4_persistence.py
+          scripts/run_week4_tests.py
+          scripts/week4_backup.py
 
       - name: Run unit tests
         run: python -m pytest tests/unit -v
