@@ -56,3 +56,14 @@ GET /jobs/{job_id}
 5. Document every endpoint in FastAPI OpenAPI.
 6. Never assume an endpoint exists until its owner implements it.
 7. Agree on schema changes before merging integration PRs.
+
+## Implemented Week 4 audio storage (Salma, #19)
+
+- POST/GET `/papers/{paper_id}/audio-records`: persist/list audio requests.
+- GET `/audio-records/{audio_id}`: reopen transcript, sources and durable job state.
+- POST `/audio-records/{audio_id}/complete`: multipart audio file + JSON payload.
+- GET `/audio-records/{audio_id}/content`: stored audio bytes and single byte ranges.
+- Reuses `/workflow-jobs/{job_id}` claim/checkpoint/fail/retry interfaces.
+- JSON contracts: `audio-persistence.schema.json`.
+- Handoff, validation, limits and backup commands: `docs/api/week4-audio-persistence.md`.
+- Uses the `{text, sources}` format in Wesal's pending #52 without requiring its merge.
