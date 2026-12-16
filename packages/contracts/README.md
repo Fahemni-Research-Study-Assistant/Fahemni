@@ -67,3 +67,12 @@ GET /jobs/{job_id}
 - JSON contracts: `audio-persistence.schema.json`.
 - Handoff, validation, limits and backup commands: `docs/api/week4-audio-persistence.md`.
 - Uses the `{text, sources}` format in Wesal's pending #52 without requiring its merge.
+
+## Implemented Week 4 audio jobs (Rama, #18)
+
+- POST `/audio-records/{audio_id}/run`: enqueue a waiting audio request on the RQ worker (safe to repeat).
+- POST `/audio-records/{audio_id}/retry`: re-queue a failed request.
+- GET `/audio-records/{audio_id}/progress`: status, stage, done/total, percent, attempts, error.
+- POST `/audio-jobs/recover`: re-queue waiting and abandoned audio jobs after a restart.
+- Speech engine plug-in (`AUDIO_SYNTHESIZER`); a silent fake is used until #20 provides Piper/FFmpeg.
+- Details: `docs/api/audio-jobs.md`.
