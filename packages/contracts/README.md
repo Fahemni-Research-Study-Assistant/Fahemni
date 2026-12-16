@@ -76,3 +76,9 @@ GET /jobs/{job_id}
 - POST `/audio-jobs/recover`: re-queue waiting and abandoned audio jobs after a restart.
 - Speech engine plug-in (`AUDIO_SYNTHESIZER`); a silent fake is used until #20 provides Piper/FFmpeg.
 - Details: `docs/api/audio-jobs.md`.
+
+## Concept-map evaluation (Rama, #18)
+
+- Answer-key format `GoldGraph` (`app/concepts/evaluation.py`) and three keys in `services/api/tests/fixtures/concept_eval/`.
+- `python -m scripts.concept_eval`: scores concept graphs (concepts and prerequisite links). No API endpoint.
+- Details and baseline: `docs/api/concept-map-evaluation.md`.
