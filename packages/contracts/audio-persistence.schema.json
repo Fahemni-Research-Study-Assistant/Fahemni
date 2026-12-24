@@ -1,0 +1,213 @@
+{
+  "$defs": {
+    "AudioComplete": {
+      "additionalProperties": false,
+      "properties": {
+        "owner_token": {
+          "format": "uuid",
+          "title": "Owner Token",
+          "type": "string"
+        },
+        "expected_revision": {
+          "minimum": 0,
+          "title": "Expected Revision",
+          "type": "integer"
+        },
+        "transcript": {
+          "maxLength": 200000,
+          "minLength": 1,
+          "title": "Transcript",
+          "type": "string"
+        },
+        "segments": {
+          "items": {
+            "$ref": "#/$defs/TranscriptSegment"
+          },
+          "maxItems": 1000,
+          "minItems": 1,
+          "title": "Segments",
+          "type": "array"
+        }
+      },
+      "required": [
+        "owner_token",
+        "expected_revision",
+        "transcript",
+        "segments"
+      ],
+      "title": "AudioComplete",
+      "type": "object"
+    },
+    "AudioWrite": {
+      "additionalProperties": false,
+      "properties": {
+        "request_key": {
+          "maxLength": 200,
+          "minLength": 1,
+          "title": "Request Key",
+          "type": "string"
+        },
+        "kind": {
+          "enum": [
+            "read_aloud",
+            "podcast"
+          ],
+          "title": "Kind",
+          "type": "string"
+        },
+        "podcast_mode": {
+          "anyOf": [
+            {
+              "maxLength": 200,
+              "minLength": 1,
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "title": "Podcast Mode"
+        },
+        "source_kind": {
+          "enum": [
+            "selection",
+            "section",
+            "paper"
+          ],
+          "title": "Source Kind",
+          "type": "string"
+        },
+        "text": {
+          "maxLength": 200000,
+          "minLength": 1,
+          "title": "Text",
+          "type": "string"
+        },
+        "sources": {
+          "items": {
+            "$ref": "#/$defs/SourceSlice"
+          },
+          "maxItems": 500,
+          "minItems": 1,
+          "title": "Sources",
+          "type": "array"
+        },
+        "generation": {
+          "additionalProperties": {
+            "$ref": "#/$defs/JsonValue"
+          },
+          "title": "Generation",
+          "type": "object"
+        }
+      },
+      "required": [
+        "request_key",
+        "kind",
+        "source_kind",
+        "text",
+        "sources"
+      ],
+      "title": "AudioWrite",
+      "type": "object"
+    },
+    "JsonValue": {},
+    "SourceSlice": {
+      "additionalProperties": false,
+      "properties": {
+        "page_number": {
+          "minimum": 1,
+          "title": "Page Number",
+          "type": "integer"
+        },
+        "source_id": {
+          "maxLength": 200,
+          "minLength": 1,
+          "title": "Source Id",
+          "type": "string"
+        },
+        "start_offset": {
+          "minimum": 0,
+          "title": "Start Offset",
+          "type": "integer"
+        },
+        "end_offset": {
+          "minimum": 1,
+          "title": "End Offset",
+          "type": "integer"
+        }
+      },
+      "required": [
+        "page_number",
+        "source_id",
+        "start_offset",
+        "end_offset"
+      ],
+      "title": "SourceSlice",
+      "type": "object"
+    },
+    "TranscriptSegment": {
+      "additionalProperties": false,
+      "properties": {
+        "text": {
+          "maxLength": 200000,
+          "minLength": 1,
+          "title": "Text",
+          "type": "string"
+        },
+        "source_positions": {
+          "items": {
+            "minimum": 0,
+            "type": "integer"
+          },
+          "maxItems": 500,
+          "minItems": 1,
+          "title": "Source Positions",
+          "type": "array"
+        },
+        "start_ms": {
+          "anyOf": [
+            {
+              "minimum": 0,
+              "type": "integer"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "title": "Start Ms"
+        },
+        "end_ms": {
+          "anyOf": [
+            {
+              "minimum": 1,
+              "type": "integer"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "title": "End Ms"
+        }
+      },
+      "required": [
+        "text",
+        "source_positions"
+      ],
+      "title": "TranscriptSegment",
+      "type": "object"
+    }
+  },
+  "anyOf": [
+    {
+      "$ref": "#/$defs/AudioWrite"
+    },
+    {
+      "$ref": "#/$defs/AudioComplete"
+    }
+  ],
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "title": "Fahemni Week 4 audio storage requests"
+}

@@ -51,6 +51,7 @@ import {
   comparisonExportRows,
   comparisonTable,
 } from './comparison';
+import EvidenceSource from './EvidenceSource';
 
 const panel =
   'fa-panel min-w-0 !p-5 sm:!p-6';
@@ -1484,14 +1485,10 @@ function CollectionView({ id }: { id: string }) {
                 Passage ID: {item.passage_id}
               </p>
 
-              <a
-                className="text-sm text-[#345577] underline"
-                href={`/backend/papers/${encodeURIComponent(item.paper_id)}`}
-                target="_blank"
-                rel="noreferrer"
-              >
-                Open stored paper record
-              </a>
+              <EvidenceSource
+                key={JSON.stringify([item.paper_id, item.passage_id, item.page, item.quote])}
+                evidence={item}
+              />
             </div>
           ))}
         </section>

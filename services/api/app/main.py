@@ -1,6 +1,7 @@
 ﻿from fastapi import FastAPI
 from fastapi.middleware.cors import CORSMiddleware
 
+from app.routers.audio_records import router as audio_records_router
 from app.routers.concepts import router as concepts_router
 from app.routers.extraction_runs import router as extraction_runs_router
 from app.routers.imports import router as imports_router
@@ -32,6 +33,7 @@ app.include_router(rag_router)
 app.include_router(study_router)
 app.include_router(workflows_router)
 app.include_router(extraction_runs_router)
+app.include_router(audio_records_router)
 
 
 @app.get("/health", tags=["Health"])

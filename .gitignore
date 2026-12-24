@@ -351,3 +351,7 @@ Thumbs.db
 
 
 /ai-models/inference/results/
+
+# Week 5: separate local tool environment and managed backup directories.
+.venv-week5/
+week5-backups/
