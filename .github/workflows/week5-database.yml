@@ -32,7 +32,6 @@ jobs:
           --health-retries 10
     env:
       DATABASE_URL: postgresql+psycopg://fahemni:ci_test_password@127.0.0.1:5432/fahemni_test
-      WEEK5_POSTGRES_CONTAINER: ${{ job.services.postgres.id }}
       WEEK5_REQUIRE_POSTGRES: "1"
       DVC_NO_ANALYTICS: "true"
     steps:
@@ -56,4 +55,6 @@ jobs:
           python -m scripts.week5_dataset verify
           dvc status
       - name: Test recovery on PostgreSQL 17 and retention guards
+        env:
+          WEEK5_POSTGRES_CONTAINER: ${{ job.services.postgres.id }}
         run: python -m pytest tests/week5 -v
