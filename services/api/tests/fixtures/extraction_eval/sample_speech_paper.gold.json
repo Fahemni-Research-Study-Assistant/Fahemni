@@ -1,0 +1,58 @@
+{
+  "schema_version": "1.0",
+  "paper": "sample_speech_paper.pdf",
+  "title": "Recognising Spoken Commands on a Small Device",
+  "labelled_by": "draft, not yet checked by a person",
+  "labelled_on": "2026-12-25",
+  "paper_answers": {
+    "task": {
+      "value": "spoken command recognition",
+      "aliases": [
+        "recognise short spoken commands"
+      ],
+      "match": "contains",
+      "page": 1,
+      "evidence": "We study spoken command recognition"
+    }
+  },
+  "experiments": [
+    {
+      "model": {
+        "value": "EchoLite",
+        "page": 2,
+        "evidence": "EchoLite reaches 93.5% accuracy on QuietRoom."
+      },
+      "dataset": {
+        "value": "QuietRoom",
+        "page": 2,
+        "evidence": "EchoLite reaches 93.5% accuracy on QuietRoom."
+      },
+      "accuracy": {
+        "value": "93.5%",
+        "page": 2,
+        "evidence": "EchoLite reaches 93.5% accuracy on QuietRoom."
+      }
+    },
+    {
+      "model": {
+        "value": "EchoLite",
+        "page": 2,
+        "evidence": "On KitchenNoise, the accuracy of EchoLite falls to 78.2%."
+      },
+      "dataset": {
+        "value": "KitchenNoise",
+        "page": 2,
+        "evidence": "On KitchenNoise, the accuracy of EchoLite falls to 78.2%."
+      },
+      "accuracy": {
+        "value": "78.2%",
+        "page": 2,
+        "evidence": "On KitchenNoise, the accuracy of EchoLite falls to 78.2%."
+      }
+    }
+  ],
+  "absent": {
+    "optimizer": "The paper never names an optimizer."
+  },
+  "ignored": {}
+}
