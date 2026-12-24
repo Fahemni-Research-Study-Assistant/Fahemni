@@ -1,0 +1,8 @@
+# Isolated database/evaluation tooling; no model weights or ML runtime needed.
+dvc==3.67.1
+PyMuPDF==1.28.2
+pytest>=8,<10
+ruff>=0.14,<1
+SQLAlchemy>=2.0,<3
+alembic>=1.13,<2
+psycopg[binary]>=3.2,<4

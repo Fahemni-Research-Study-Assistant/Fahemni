@@ -1,0 +1,5 @@
+outs:
+- md5: 56c5f129b0d7c1e59d75e40dda7251e7
+  size: 3676
+  hash: md5
+  path: v1.json
