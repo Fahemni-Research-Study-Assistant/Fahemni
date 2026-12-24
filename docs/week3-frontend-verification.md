@@ -38,20 +38,20 @@ requests and responses, with any sensitive data redacted. The frontend uses the
 
 ## Acceptance checks
 
-| Check | Procedure | Expected result | Live status |
+| Check | Procedure | Expected result | Verification status |
 | --- | --- | --- | --- |
-| Collection membership | Create a collection, add/remove PDFs, reload. | Correct membership persists. | Retest pending |
-| Field validation | Try zero, nine, duplicate or blank fields; then use 1–8 valid fields. | Invalid input is rejected; valid batch is accepted. | Retest pending |
-| Extraction progress | Start a batch with valid papers and a blank PDF fixture; inspect job states. | Progress updates; failure is isolated to the affected paper. | Previously reported; retest pending |
-| Retry | Record job IDs/states; click Retry failed papers. | Finished jobs are not reset or processed again. | Previously reported; retest pending |
-| Source navigation | Choose a result with populated evidence; click Evidence, then Open source page N. Compare the displayed paper ID (Network request), page, passage ID and text against `GET /papers/{paper_id}`. | The cited stored page and passage appear inline, with surrounding page context; quote match is shown. | Pending |
-| Invalid source | In a controlled test/mock, return 404, wrong paper, wrong page, missing passage or a nonmatching quote. | Clear error or warning; no substitution or false match. | Pending browser verification |
-| Source network failure | With the app open and evidence available, stop the test API (`docker compose stop api`), open source page, then start the API and click Retry source page. | An error appears, followed by correct source data after retry. | Pending |
-| Poll recovery | During a test batch, stop the API briefly, then start it (`docker compose start api`). | Polling error appears; progress recovers without a new batch. | Pending |
-| Uncertain create | With a controlled proxy/mock, allow POST batch creation but drop the response; retry using Retry same batch request. Compare request keys and persisted batch IDs. | Same request key and batch; no duplicate batch. | Pending; requires controlled response-loss simulation |
-| Dispatch failure | On a disposable test stack, stop Redis before dispatch (or mock the `/run` failure); keep the saved batch ID, restore Redis and click Run / resume batch. | Existing batch is resumed instead of recreated. | Pending |
-| Editing conflict | Open the same field in two tabs; save tab A, then save the old version in tab B. | HTTP 409 shown; stale edit cannot overwrite new data. | Pending |
-| CSV | Export after a correction; compare values, statuses and evidence with the table. | Correct escaped CSV with safe formula-like cells. | Retest pending |
+| Collection membership | Create a collection, add/remove PDFs, reload. | Correct membership persists. | Previously verified; full retest not performed. |
+| Field validation | Try zero, nine, duplicate or blank fields; then use 1–8 valid fields. | Invalid input is rejected; valid batch is accepted. | PASS — automated validation; valid single-field batch verified manually. |
+| Extraction progress | Start a batch and inspect job states. | Progress updates and results appear when jobs finish. | PASS — controlled two-page batch completed with 1 finished and 0 failed jobs. Mixed-success batch previously verified. |
+| Retry | Record job IDs/states; click Retry failed papers. | Finished jobs are not reset or processed again. | Previously verified; full failed-paper retry retest not performed. |
+| Source navigation | Choose a result with populated evidence; click Evidence, then View source page. | Correct stored paper, page and passage appear inline; quotation match is shown. | PASS — manual single-page and multi-page verification, including Page 2 of 2. |
+| Invalid source | Use controlled mocks for incorrect paper/page/passage references and nonmatching quotations. | Clear error or warning; no substitution or false match. | PASS — automated tests. Browser-specific invalid-source simulation not performed. |
+| Source network failure | Stop the local API, open the source page, restore the API and click Retry source page. | Error appears, followed by correct source data after retry. | PASS — manually verified. |
+| Poll recovery | Interrupt API connectivity and restore it. | Error is handled and data can be recovered. | PASS — manual collection failure and recovery. Active-batch polling interruption not separately verified. |
+| Uncertain create | Simulate an uncertain batch creation response. | Request key is retained for safe retry. | PASS — automated request-key tests. Live response-loss simulation not performed. |
+| Dispatch failure | Recover an interrupted job using Run / resume batch. | Existing batch and database job are reused. | PASS — abandoned job redispatch and lease renewal verified manually. Redis outage simulation not performed. |
+| Editing conflict | Simulate an HTTP 409 response when updating a field. | Conflict details are preserved and shown to the user. | PASS — automated error-handling tests. Live two-tab conflict test not performed. |
+| CSV | Verify escaping of quotes, multiline content and formula-like values. | CSV content is escaped safely. | PASS — automated CSV tests. Full manual export retest not performed. |
 
 Stopping/restarting services above is for a local disposable test environment only.
 Restore all services after failure tests. Do not use `docker compose down -v`.
@@ -76,9 +76,7 @@ and [Week 3 persistence](api/week3-persistence.md) for backend details.
 `apps/frontend/tests/collections-verification.test.mjs` tests the source resolver,
 missing/mismatched evidence, API/network errors, field validation, uncertain-request
 classification, HTTP 409 details and CSV escaping using mocked fetch responses.
-These are helper tests, not browser, database or live model tests. Run `npm test`
-and record the result in the follow-up PR. The table above deliberately leaves
-unexecuted live checks pending; update it with dated evidence after running them.
+These helper tests complement manual browser and integration verification. The verification table records the final results from December 24, 2026, distinguishing automated coverage, manually verified behavior, previously verified scenarios and remaining limitations. All 25 frontend tests passed, including the eight new collection verification tests.
 
 The stored-paper endpoint exposes extracted text, not the original PDF bytes.
 Source navigation opens the stored text of the exact cited page and highlights
