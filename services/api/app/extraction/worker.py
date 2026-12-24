@@ -42,6 +42,7 @@ from app.workflow_schemas import (
     RetryWrite,
 )
 
+EVIDENCE_CHECKPOINT_VERSION = "week3-evidence-v2"
 CURSOR_LIMIT = 30_000  # bytes; storage allows 32 KiB
 
 
@@ -142,6 +143,7 @@ def _resumable(cursor: dict | None, fields: list[dict], model_name: str) -> dict
         cursor.get("field_ids") == [f["field_id"] for f in fields]
         and cursor.get("model") == model_name
         and cursor.get("prompt_version") == PROMPT_VERSION
+        and cursor.get("evidence_version") == EVIDENCE_CHECKPOINT_VERSION
     )
     return cursor.get("extraction") if same else None
 
@@ -152,6 +154,7 @@ def _cursor(fields: list[dict], model_name: str, extraction: dict, warnings: lis
         "field_ids": [f["field_id"] for f in fields],
         "model": model_name,
         "prompt_version": PROMPT_VERSION,
+        "evidence_version": EVIDENCE_CHECKPOINT_VERSION,
         "extraction": extraction,
         "warnings": warnings[-30:],
     }
