@@ -1,0 +1,36 @@
+{
+  "schema_version": 1,
+  "dataset_version": "v1",
+  "purpose": "Synthetic development baseline; not held-out research evaluation",
+  "planned_final": {"development_papers": 10, "held_out_papers": 10, "questions": 60},
+  "papers": [
+    {
+      "id": "synthetic-gradient-descent",
+      "path": "services/api/tests/fixtures/sample_concept_paper.pdf",
+      "sha256": "20bdf653c08a908947202707570ccc32c29592cbc89870897717615428f910d1",
+      "permission": "project-original",
+      "permission_evidence": "services/api/tests/fixtures/make_sample_concept_paper.py",
+      "access": "local-full-text",
+      "split": "development",
+      "questions": [
+        {"id": "gd-01", "question": "What loss is given as a common regression loss?", "answer": "Mean squared error", "page": 1, "quote": "mean squared error"},
+        {"id": "gd-02", "question": "What number scales the gradient update?", "answer": "The learning rate", "page": 2, "quote": "learning rate."},
+        {"id": "gd-03", "question": "Which algorithm computes the gradient efficiently?", "answer": "Backpropagation", "page": 3, "quote": "Backpropagation is the algorithm that computes the gradient efficiently."}
+      ]
+    },
+    {
+      "id": "synthetic-text-classification",
+      "path": "services/api/tests/fixtures/sample_experiment_paper.pdf",
+      "sha256": "8a66b54e09866129678c08f3cc9068d5967a02ede9a66782e2931ffd05bdac3f",
+      "permission": "project-original",
+      "permission_evidence": "services/api/tests/fixtures/make_sample_experiment_paper.py",
+      "access": "local-full-text",
+      "split": "development",
+      "questions": [
+        {"id": "tc-01", "question": "How many classes are in the news topic classification task?", "answer": "Four", "page": 1, "quote": "four classes."},
+        {"id": "tc-02", "question": "What batch size was used?", "answer": "32", "page": 2, "quote": "batch size of 32."},
+        {"id": "tc-03", "question": "What accuracy did TinyBERT reach on News Topics?", "answer": "88.7%", "page": 2, "quote": "TinyBERT reaches 88.7% accuracy."}
+      ]
+    }
+  ]
+}
