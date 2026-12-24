@@ -11,8 +11,9 @@ Follows Salma's durable job protocol (app/services/workflow_store.py):
   consistent (see builder.MAX_FIELDS).
 - The model call runs outside database transactions; its result is saved in the
   checkpoint cursor, so a crash before completion does not repeat the call.
-- Ollama being down or replying badly is retried automatically (MAX_ATTEMPTS);
-  problems retrying cannot fix fail at once and can be retried by the user.
+- Ollama being down or replying badly, or a short database outage, is retried
+  automatically (MAX_ATTEMPTS); any other problem fails the paper at once, so it
+  never looks busy when nobody is working on it. The user can retry it.
 - One paper failing never touches the other papers' jobs.
 """
 
@@ -25,6 +26,7 @@ from uuid import UUID
 
 from fastapi import HTTPException
 from pydantic import ValidationError
+from sqlalchemy.exc import SQLAlchemyError
 
 from app.concepts.prompt import PromptBudgetError
 from app.extraction.builder import (
@@ -129,6 +131,8 @@ def _current_rq_id() -> str | None:
 
 
 def _sanitize(exc: Exception) -> str:
+    if isinstance(exc, SQLAlchemyError):  # its text holds SQL and paper content
+        return f"{type(exc).__name__}: The database was unavailable or rejected the write."
     detail = exc.detail if isinstance(exc, HTTPException) else str(exc)
     text = f"{type(exc).__name__}: {detail}".replace("\n", " ")
     return text[:500]
@@ -242,11 +246,18 @@ def run_once(job_id: str, model, session_factory, allow_retry: bool = False) -> 
         return {"status": "finished", "extraction_id": wf.result["extraction_id"],
                 "warnings": warnings, "attempts": wf.attempts}
     except _Lost as lost:
-        return {"status": "lost", "reason": str(lost)}
+        # A 409 can also refuse the result itself (the paper already has a different
+        # saved extraction). Then the job is still ours and must end as failed, not
+        # stay "started" forever. If it really is lost, fail() changes nothing.
+        return fail(ExtractionError(str(lost)), transient=False)
     except LLMError as exc:  # Ollama down, model missing, bad JSON: may pass next time
         return fail(exc, transient=True)
     except (ExtractionError, PromptBudgetError, LLMConfigError, ValidationError,
             HTTPException) as exc:  # retrying the same input would not help
+        return fail(exc, transient=False)
+    except SQLAlchemyError as exc:  # still down: fail() raises too, and the lease expires
+        return fail(exc, transient=True)
+    except Exception as exc:  # noqa: BLE001 - a bug or RQ timeout must not look like progress
         return fail(exc, transient=False)
 
 
