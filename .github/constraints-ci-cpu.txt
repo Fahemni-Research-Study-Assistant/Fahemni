@@ -1,0 +1,2 @@
+# CI runners are CPU-only. Keep pip from replacing the CPU wheel with CUDA.
+torch==2.16.0+cpu
