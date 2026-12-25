@@ -1,0 +1,5 @@
+# Reuse the isolated Week 5 tools; test only persistence routers, not inference.
+-r requirements-week5.txt
+fastapi>=0.115,<1
+httpx>=0.27,<1
+python-multipart>=0.0.20,<1

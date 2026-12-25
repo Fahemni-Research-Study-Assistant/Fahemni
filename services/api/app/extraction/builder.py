@@ -18,6 +18,7 @@ from typing import Protocol
 
 from app.concepts.grounding import locate_quote, normalize
 from app.concepts.prompt import build_user_prompt, prompt_char_budget
+from app.extraction.evidence import NUMERIC_VALUE, select_evidence
 from app.extraction.prompt import (
     PROMPT_VERSION,
     SYSTEM_PROMPT,
@@ -73,6 +74,15 @@ def _tokens(text: str) -> list[str]:
 
 def value_in_quotes(value: str, quotes: list[str]) -> bool:
     """True if the value (or nearly all its words/numbers) appears in the quotes."""
+    # Numeric claims must match complete values, not suffixes or fuzzy tokens.
+    def numeric_values(text: str) -> set[str]:
+        return {re.sub(r"\s+(?=[%‰]$)", "", n) for n in NUMERIC_VALUE.findall(text)}
+
+    numbers = numeric_values(value)
+    if numbers:
+        available = {n for quote in quotes for n in numeric_values(quote)}
+        if any(n not in available for n in numbers):
+            return False
     flat_value = normalize(value)[0]
     flat_quotes = " ".join(normalize(q)[0] for q in quotes)
     if flat_value and flat_value in flat_quotes:
@@ -93,6 +103,15 @@ def _ground_evidence(draft: DraftField, by_label: dict, searchable: list, paper_
             missing += 1
             continue
         passage, quote = found
+        # Grounding may match a substring inside a decimal. Reject such excerpts.
+        source = re.sub(r"\s+", " ", passage["text"]).strip()
+        spans = [m.span() for m in NUMERIC_VALUE.finditer(source)]
+        if not any(
+            not any(a < edge < b for a, b in spans for edge in (m.start(), m.end()))
+            for m in re.finditer(re.escape(quote), source)
+        ):
+            missing += 1
+            continue
         entry = {"paper_id": paper_id, "passage_id": str(passage["passage_id"]),
                  "page": passage["page_number"], "quote": quote}
         if entry not in evidence:
@@ -133,7 +152,9 @@ def _finalize(draft: DraftField, output_id: str, evidence: list, missing: int,
 
 
 def build_extraction(paper: dict, requested: list[dict],
-                     model: JSONModel) -> tuple[dict, list[str]]:
+                     model: JSONModel, *, evidence_mode: str = "retrieval",
+                     prompt_variant: str = "grounded", retriever_factory=None
+                     ) -> tuple[dict, list[str]]:
     """Extract all `requested` fields from `paper` with one model call.
 
     Returns (extraction, warnings). More than MAX_FIELDS fields are rejected
@@ -149,14 +170,41 @@ def build_extraction(paper: dict, requested: list[dict],
         raise ExtractionError(problem)
 
     budget = prompt_char_budget(getattr(model, "num_ctx", None))
+    if evidence_mode not in {"baseline", "retrieval"}:
+        raise ExtractionError("Unknown evidence mode.")
+    if prompt_variant not in {"baseline", "grounded"}:
+        raise ExtractionError("Unknown prompt variant.")
+    if any(str(p.get("paper_id", paper_id)) != paper_id for p in passages):
+        raise ExtractionError("Foreign paper passage in extraction input.")
+    partial = False
+    if evidence_mode == "retrieval":
+        try:
+            selection = select_evidence(
+                paper, requested, budget, retriever_factory=retriever_factory
+            )
+        except (ValueError, RuntimeError, OSError, ImportError) as exc:
+            raise ExtractionError("Evidence retrieval failed.") from exc
+        passages, partial = selection.passages, selection.partial
     sent = build_user_prompt(passages, limit=budget)
+    partial = partial or bool(sent.skipped or sent.truncated)
+    system = SYSTEM_PROMPT
+    version = PROMPT_VERSION
+    if partial and prompt_variant == "grounded":
+        system += (
+            "\nOnly selected excerpts are available. Absence from excerpts does not prove "
+            "absence from the paper. Use needs_review when evidence is missing. "
+            "Keep model, dataset and result linked only when the excerpts support that link."
+        )
+        version = "extraction-v4-evidence"
     user = build_field_list(requested) + "\n\n" + sent.prompt
     try:
         schema = reply_schema([item["field_id"] for item in requested])
-        drafts, warnings = parse_reply(model.chat_json(SYSTEM_PROMPT, user, schema))
+        drafts, warnings = parse_reply(model.chat_json(system, user, schema))
     except ReplyFormatError as exc:
         raise ExtractionError(str(exc)) from exc
 
+    if partial:
+        warnings.append("Only selected paper excerpts were available; absence is not established.")
     for page, kept, total in sent.truncated:
         warnings.append(f"Page {page} was cut to {kept} of {total} characters.")
     if sent.skipped:
@@ -184,6 +232,9 @@ def build_extraction(paper: dict, requested: list[dict],
             warnings.append(f"Dropped duplicate answer for '{output_id}'.")
             continue
         evidence, missing = _ground_evidence(draft, by_label, searchable, paper_id)
+        if partial and draft.status in {"not_reported", "not_applicable"}:
+            draft = draft.model_copy(update={"status": "needs_review", "reason":
+                "Selected excerpts do not establish absence from the full paper."})
         fields[output_id] = _finalize(draft, output_id, evidence, missing, warnings)
 
     # A field answered per experiment must not also have a paper-level answer
@@ -205,7 +256,7 @@ def build_extraction(paper: dict, requested: list[dict],
         "schema_version": "1.0",
         "paper_id": paper_id,
         "model": model.model_name,
-        "prompt_version": PROMPT_VERSION,
+        "prompt_version": version,
         "fields": list(fields.values()),
     }
     return extraction, list(dict.fromkeys(warnings))

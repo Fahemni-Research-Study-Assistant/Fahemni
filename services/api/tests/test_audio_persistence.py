@@ -5,7 +5,7 @@ import json
 import wave
 from concurrent.futures import ThreadPoolExecutor
 from datetime import UTC, datetime, timedelta
-from uuid import uuid4
+from uuid import UUID, uuid4
 
 import pytest
 from app.audio_models import AudioRecord, AudioSource
@@ -126,20 +126,58 @@ def test_round_trip_audio_transcript_sources_and_range(audio_case):
     assert client.get(result["content_url"], headers={"Range": "bytes=999999-"}).status_code == 416
 
 
-def test_request_replay_and_changed_payload_conflict(audio_case):
-    client, db, _, payload = audio_case
-    first = create(audio_case)
-    assert create(audio_case)["audio_id"] == first["audio_id"]
-    assert db.scalar(select(func.count()).select_from(AudioRecord)) == 1
+def persisted_ids(db):
+    """Detect new or missing records without assuming the entire test DB is empty."""
+    return (
+        set(db.scalars(select(AudioRecord.audio_id))),
+        set(db.scalars(select(Job.job_id))),
+        set(db.scalars(select(WorkflowJob.job_id))),
+    )
+
+
+@pytest.fixture(params=[False, True], ids=["baseline", "existing-records"])
+def audio_case_with_background(audio_case, request):
+    client, db, pages, payload = audio_case
+    if request.param:
+        # Simulate existing work on another paper, including extraction jobs and
+        # an audio request. All of these rows belong to the rollback fixture.
+        other = pages[1]
+        db.add_all(Job(paper_id=other.paper_id, job_type="extraction") for _ in range(11))
+        db.flush()
+        unrelated = {
+            **payload,
+            "request_key": uuid4().hex,
+            "sources": [{**payload["sources"][0], "source_id": other.source_id}],
+        }
+        response = client.post(f"/papers/{other.paper_id}/audio-records", json=unrelated)
+        assert response.status_code == 201, response.text
+    return audio_case
+
+
+def test_request_replay_and_changed_payload_conflict(audio_case_with_background):
+    case = audio_case_with_background
+    client, db, _, payload = case
+    audio_ids, job_ids, workflow_ids = persisted_ids(db)
+    first = create(case)
+    expected = (
+        audio_ids | {UUID(first["audio_id"])},
+        job_ids | {UUID(first["job_id"])},
+        workflow_ids | {UUID(first["job_id"])},
+    )
+    assert persisted_ids(db) == expected
+    assert create(case)["audio_id"] == first["audio_id"]
+    assert persisted_ids(db) == expected
     payload["generation"] = {"voice": "another"}
     assert (
         client.post(f"/papers/{first['paper_id']}/audio-records", json=payload).status_code == 409
     )
+    assert persisted_ids(db) == expected
 
 
 @pytest.mark.parametrize("change", ["foreign_source", "offset", "text", "reverse", "extra"])
-def test_invalid_sources_or_contract_do_not_create_jobs(audio_case, change):
-    client, db, pages, payload = audio_case
+def test_invalid_sources_or_contract_do_not_create_jobs(audio_case_with_background, change):
+    client, db, pages, payload = audio_case_with_background
+    before = persisted_ids(db)
     if change == "foreign_source":
         payload["sources"][0]["source_id"] = pages[1].source_id
     elif change == "offset":
@@ -152,8 +190,7 @@ def test_invalid_sources_or_contract_do_not_create_jobs(audio_case, change):
         payload["unrecognized"] = True
     result = client.post(f"/papers/{pages[0].paper_id}/audio-records", json=payload)
     assert result.status_code == 422, result.text
-    assert db.scalar(select(func.count()).select_from(AudioRecord)) == 0
-    assert db.scalar(select(func.count()).select_from(Job)) == 0
+    assert persisted_ids(db) == before
 
 
 def test_completion_is_idempotent_and_immutable(audio_case):
