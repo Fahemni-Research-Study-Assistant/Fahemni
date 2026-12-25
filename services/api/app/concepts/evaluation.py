@@ -17,9 +17,11 @@ Scoring:
                 (A -> B -> C makes A -> C acceptable)
     reversed    the opposite direction of a correct or acceptable link
     wrong       anything else
-  A link with an unmatched end cannot be scored and is counted separately.
+    unscorable  one end matches no gold concept
 - Precision counts correct and acceptable as right; recall counts required items
-  only. `reachable_recall` only counts required links whose two concepts were
+  only. Link `precision` leaves unscorable links out: how good are the links between
+  known concepts? `overall_precision` counts them as not right, so links to unknown
+  concepts cannot hide: how many of all predicted links are right? `reachable_recall` only counts required links whose two concepts were
   found, which separates "missed the concept" from "missed the link".
 - An order violation is a required link whose dependent comes before its
   prerequisite in the predicted learning order.
@@ -171,7 +173,9 @@ def evaluate(predicted: dict, gold: GoldGraph) -> dict:
     for edge in predicted.get("edges", []):
         pair = (to_gold.get(edge["prerequisite_id"]), to_gold.get(edge["dependent_id"]))
         if None in pair:
-            found["unscorable"].append((edge["prerequisite_id"], edge["dependent_id"]))
+            ends = (edge["prerequisite_id"], edge["dependent_id"])
+            if ends not in found["unscorable"]:  # repeats count once, as for other links
+                found["unscorable"].append(ends)
             continue
         if pair in seen_pairs:
             continue
@@ -186,6 +190,8 @@ def evaluate(predicted: dict, gold: GoldGraph) -> dict:
             found["wrong"].append(pair)
     scored = sum(len(found[k]) for k in ("correct", "acceptable", "reversed", "wrong"))
     link_precision = _ratio(len(found["correct"]) + len(found["acceptable"]), scored)
+    link_overall = _ratio(len(found["correct"]) + len(found["acceptable"]),
+                          scored + len(found["unscorable"]))
     link_recall = _ratio(len(found["correct"]), len(required))
     reachable = {pair for pair in required if set(pair) <= matched}
     missed = sorted(required - set(found["correct"]))
@@ -215,13 +221,16 @@ def evaluate(predicted: dict, gold: GoldGraph) -> dict:
             "required": len(required),
             **{key: len(value) for key, value in found.items()},
             "precision": link_precision,
+            "overall_precision": link_overall,
             "recall": link_recall,
             "f1": _f1(link_precision, link_recall),
+            "overall_f1": _f1(link_overall, link_recall),
             "reachable_required": len(reachable),
             "reachable_recall": _ratio(len(reachable & set(found["correct"])), len(reachable)),
             "missed": [list(pair) for pair in missed],
             "reversed_links": [list(pair) for pair in found["reversed"]],
             "wrong_links": [list(pair) for pair in found["wrong"]],
+            "unscorable_links": [list(pair) for pair in found["unscorable"]],
         },
         "order_violations": [list(pair) for pair in violations],
     }
@@ -236,7 +245,9 @@ def summarize(reports: list[dict]) -> dict:
                        total("concepts", "predicted"))
     concept_r = _ratio(total("concepts", "matched_required"), total("concepts", "required"))
     scored = sum(total("links", k) for k in ("correct", "acceptable", "reversed", "wrong"))
-    link_p = _ratio(total("links", "correct") + total("links", "acceptable"), scored)
+    right = total("links", "correct") + total("links", "acceptable")
+    link_p = _ratio(right, scored)
+    link_overall = _ratio(right, scored + total("links", "unscorable"))
     link_r = _ratio(total("links", "correct"), total("links", "required"))
     return {
         "papers": len(reports),
@@ -244,7 +255,9 @@ def summarize(reports: list[dict]) -> dict:
         "concept_recall": concept_r,
         "concept_f1": _f1(concept_p, concept_r),
         "link_precision": link_p,
+        "link_overall_precision": link_overall,
         "link_recall": link_r,
         "link_f1": _f1(link_p, link_r),
+        "link_overall_f1": _f1(link_overall, link_r),
         "order_violations": sum(len(r["order_violations"]) for r in reports),
     }

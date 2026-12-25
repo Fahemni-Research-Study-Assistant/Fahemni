@@ -26,6 +26,7 @@ def show(report: dict) -> None:
     print(f"  concepts  P {c['precision']}  R {c['recall']}  F1 {c['f1']}  "
           f"({c['matched_required']}/{c['required']} required found, {c['predicted']} predicted)")
     print(f"  links     P {links['precision']}  R {links['recall']}  F1 {links['f1']}  "
+          f"overall P {links['overall_precision']}  overall F1 {links['overall_f1']}  "
           f"({links['correct']}/{links['required']} required found, {links['predicted']} predicted; "
           f"acceptable {links['acceptable']}, reversed {links['reversed']}, wrong {links['wrong']}, "
           f"unscorable {links['unscorable']})")
@@ -35,7 +36,7 @@ def show(report: dict) -> None:
         print(f"  missed concepts: {', '.join(c['missed'])}")
     if c["unmatched_predictions"]:
         print(f"  not in the answer key: {', '.join(c['unmatched_predictions'])}")
-    for name in ("reversed_links", "wrong_links"):
+    for name in ("reversed_links", "wrong_links", "unscorable_links"):
         for a, b in links[name]:
             print(f"  {name.split('_')[0]} link: {a} -> {b}")
     for a, b in report["order_violations"]:
@@ -100,7 +101,8 @@ def main():
     total = summarize(reports)
     print(f"\nTotal over {total['papers']} paper(s): concept P {total['concept_precision']} "
           f"R {total['concept_recall']} F1 {total['concept_f1']} | link P "
-          f"{total['link_precision']} R {total['link_recall']} F1 {total['link_f1']} | "
+          f"{total['link_precision']} R {total['link_recall']} F1 {total['link_f1']} "
+          f"(overall P {total['link_overall_precision']} F1 {total['link_overall_f1']}) | "
           f"order violations {total['order_violations']}")
     if args.out:
         args.out.write_text(json.dumps({**extra, "summary": total, "papers": reports}, indent=2),

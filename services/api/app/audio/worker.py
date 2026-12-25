@@ -6,7 +6,7 @@ protocol as the Week 3 extraction worker (app/services/workflow_store.py):
 
     claim -> checkpoint "synthesizing" (+ progress) -> synthesize
           -> checkpoint "synthesized" -> complete (audio file + transcript)
-                    \\-> fail -> (temporary error) retry -> claim again
+                    \\-> fail (+ retry at once if temporary) -> wait -> claim again
 
 - The input is read from the saved record, so a restarted worker needs nothing
   from memory.
@@ -126,7 +126,6 @@ def run_once(job_id: str, synthesizer, session_factory, allow_retry: bool = Fals
             with _transaction(session_factory) as db:
                 _, wf = getattr(store, action)(db, job_uuid, payload)
                 revision = wf.revision
-                return wf
         except HTTPException as exc:
             if exc.status_code == 409:
                 raise _Lost(str(exc.detail)) from exc
@@ -137,13 +136,25 @@ def run_once(job_id: str, synthesizer, session_factory, allow_retry: bool = Fals
                                             cursor=dict(cursor), lease_seconds=lease))
 
     def fail(exc: Exception, transient: bool) -> dict:
+        """Mark the job failed, or put it straight back in the queue for a retry.
+
+        Both steps share one transaction: a job that only waits for its retry never looks
+        failed, and if this worker dies during the wait, recovery still finds the job.
+        """
+        again = transient and allow_retry
         try:
-            wf = write("fail", FailWrite(owner_token=token, expected_revision=revision,
-                                         error_message=_sanitize(exc)))
-        except _Lost as lost:
-            return {"status": "lost", "reason": str(lost)}
-        return {"status": "retry" if transient and allow_retry else "failed",
-                "error": _sanitize(exc), "attempts": wf.attempts, "revision": wf.revision}
+            with _transaction(session_factory) as db:
+                _, wf = store.fail(db, job_uuid, FailWrite(
+                    owner_token=token, expected_revision=revision, error_message=_sanitize(exc)))
+                if again:
+                    _, wf = store.retry(db, job_uuid, RetryWrite(expected_revision=wf.revision))
+                attempts = wf.attempts
+        except HTTPException as lost:
+            if lost.status_code != 409:
+                raise
+            return {"status": "lost", "reason": str(lost.detail)}
+        return {"status": "retry" if again else "failed", "error": _sanitize(exc),
+                "attempts": attempts}
 
     def report(done: int, total: int):  # called by the synthesizer; saved by the heartbeat
         cursor["done"], cursor["total"] = done, total
@@ -198,12 +209,5 @@ def run_audio_job(job_id: str, synthesizer=None, session_factory=None, sleep=tim
                            allow_retry=attempt < attempts - 1)
         if outcome["status"] != "retry":
             return outcome
-        sleep(delays[min(attempt, len(delays) - 1)])
-        try:
-            with _transaction(session_factory) as db:
-                from app.services import workflow_store as store
-
-                store.retry(db, UUID(str(job_id)), RetryWrite(expected_revision=outcome["revision"]))
-        except HTTPException as exc:  # someone else retried or claimed it meanwhile
-            return {"status": "skipped", "reason": str(exc.detail)}
+        sleep(delays[min(attempt, len(delays) - 1)])  # the job is queued meanwhile
     return outcome

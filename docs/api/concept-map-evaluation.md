@@ -68,17 +68,21 @@ quote really is in the PDF, on the stated page for concepts.
 
 ## Scoring
 
-| Predicted link between two matched concepts | Counted as |
+| Predicted link | Counted as |
 |---|---|
 | A required link | **correct** |
 | An acceptable link, or implied by required links (A → B → C makes A → C acceptable) | **acceptable** |
 | The opposite direction of a correct or acceptable link | **reversed** |
 | Anything else | **wrong** |
-| One end not in the answer key | **unscorable** (reported, not scored) |
+| One end not matched to the answer key | **unscorable** (listed, and counted in overall precision) |
 
 - **Concept precision** = matched concepts (required or optional) / predicted concepts.
 - **Concept recall** = required concepts found / required concepts.
-- **Link precision** = (correct + acceptable) / scored links.
+- **Link precision** = (correct + acceptable) / links between two matched concepts.
+- **Overall link precision** = (correct + acceptable) / all different predicted links. Links
+  to unknown concepts count as not right, so they cannot make the result look better than
+  it is. It is the stricter number: a link to a sensible concept that is missing from the
+  key also counts against it. Report it together with link precision.
 - **Link recall** = correct / required links.
 - **Reachable link recall** only counts required links whose two concepts were both
   found. Low recall with high reachable recall means the model is missing *concepts*;
@@ -106,21 +110,23 @@ python -m pytest tests/test_concept_evaluation.py -v
 One live run, 16 December 2026: `qwen2.5:3b` through Ollama 0.40.22, prompt
 `concepts-v3`, temperature 0, `num_ctx` 16384, on the same laptop as Week 2.
 
-| Paper | Time | Concept P | Concept R | Link P | Link R | Reachable link R |
-|---|---|---|---|---|---|---|
-| Machine learning | 13.5 s | 1.00 | 0.50 (5/10) | 0.50 | 0.17 (1/6) | 0.50 |
-| Statistics | 16.2 s | 0.86 | 0.75 (6/8) | 1.00 | 0.00 (0/9) | 0.00 |
-| Biology | 21.3 s | 1.00 | 0.55 (6/11) | 0.75 | 0.20 (2/10) | 0.67 |
-| **Total (micro)** | | **0.94** | **0.59** | **0.80** | **0.12** | |
+| Paper | Time | Concept P | Concept R | Link P | Overall link P | Link R | Reachable link R |
+|---|---|---|---|---|---|---|---|
+| Machine learning | 13.5 s | 1.00 | 0.50 (5/10) | 0.50 | 0.50 (1/2) | 0.17 (1/6) | 0.50 |
+| Statistics | 16.2 s | 0.86 | 0.75 (6/8) | 1.00 | 0.80 (4/5) | 0.00 (0/9) | 0.00 |
+| Biology | 21.3 s | 1.00 | 0.55 (6/11) | 0.75 | 0.75 (3/4) | 0.20 (2/10) | 0.67 |
+| **Total (micro)** | | **0.94** | **0.59** | **0.80** | **0.73** (8/11) | **0.12** | |
 
-Concept F1 0.72, link F1 0.21, no order violations.
+Concept F1 0.72, link F1 0.21 (also 0.21 with overall precision), no order violations.
+Overall link precision was added on 25 December 2026 from a repeated run that gave the
+same scores. The one unscorable link was mean → sample mean.
 
 What it shows:
 - **Concepts are precise but incomplete.** Almost everything Qwen names is right,
   but about 4 in 10 required concepts are missing. Many are the paper's central
   ideas, for example gradient descent, codon and variance.
 - **Links are the weak point.** Qwen finds 3 of 25 required links. Its links are
-  rarely wrong (precision 0.80), but they are mostly "hub" links from one concept,
+  usually defensible (precision 0.80, overall 0.73), but they are mostly "hub" links from one concept,
   such as five links all starting from *mean* in statistics. Some of those count as
   acceptable only because they skip a step (mean → standard deviation, skipping
   variance).

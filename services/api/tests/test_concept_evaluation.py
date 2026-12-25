@@ -119,8 +119,27 @@ def test_link_kinds():
     assert (links["correct"], links["acceptable"], links["reversed"], links["wrong"],
             links["unscorable"]) == (1, 2, 1, 1, 1)
     assert links["precision"] == 0.6  # (1 correct + 2 acceptable) / 5 scored
+    assert links["overall_precision"] == 0.5  # the same 3 / all 6 predicted
+    assert links["unscorable_links"] == [["a", "zzz"]]
     assert links["recall"] == 0.5 and links["missed"] == [["b", "c"]]
     assert links["reversed_links"] == [["c", "b"]] and links["wrong_links"] == [["d", "a"]]
+
+
+def test_links_to_unknown_concepts_lower_overall_precision():
+    """One right link and three invented ones: precision alone would say 1.0."""
+    predicted = graph(["a", "b", "x", "y"],
+                      [("a", "b"), ("a", "x"), ("x", "y"), ("y", "b"), ("a", "x")])
+    links = evaluate(predicted, tiny_gold())["links"]
+    assert links["precision"] == 1.0
+    assert links["unscorable"] == 3  # the repeated link counts once
+    assert links["overall_precision"] == 0.25
+    assert links["recall"] == 0.5
+    assert (links["f1"], links["overall_f1"]) == (0.667, 0.333)
+
+
+def test_only_unknown_links_score_zero_overall():
+    links = evaluate(graph(["a", "x"], [("a", "x")]), tiny_gold())["links"]
+    assert links["precision"] is None and links["overall_precision"] == 0.0
 
 
 def test_optional_concepts_are_right_but_not_required():
@@ -160,6 +179,16 @@ def test_summary_is_micro_averaged():
                        evaluate(graph(["a", "b", "c", "d"], [("a", "b"), ("b", "c")]), gold)])
     assert total["concept_recall"] == 0.75  # 6 of 8 required
     assert total["link_recall"] == 0.75  # 3 of 4 required
+    assert total["link_overall_precision"] == total["link_precision"] == 1.0
+
+
+def test_summary_overall_precision_counts_every_predicted_link():
+    gold = tiny_gold()
+    total = summarize([evaluate(graph(["a", "b"], [("a", "b")]), gold),
+                       evaluate(graph(["a", "x", "y"], [("a", "x"), ("x", "y")]), gold)])
+    assert total["link_precision"] == 1.0
+    assert total["link_overall_precision"] == 0.333  # 1 of 3, not the average of 1.0 and 0.0
+    assert total["link_overall_f1"] == 0.286
 
 
 def test_week2_recorded_graph_baseline():

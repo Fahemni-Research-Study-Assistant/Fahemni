@@ -24,7 +24,7 @@ RQ worker:
   synthesize; a heartbeat renews the lease and saves progress meanwhile
   checkpoint "synthesized" (size, format, segments)
   complete: audio file + transcript + finished status in one transaction (Salma)
-  on error: fail -> automatic retry with backoff if the engine was unavailable
+  on error: fail; if the engine was unavailable, straight back to queued, then retry after a wait
 GET  /audio-records/{aid}/progress (Rama)   status, stage, done/total, %, attempts, error
 POST /audio-records/{aid}/retry    (Rama)   re-queue a failed request
 POST /audio-jobs/recover           (Rama)   re-queue waiting and abandoned jobs after a restart
@@ -92,6 +92,11 @@ Call it after the API or worker restarts, or on a schedule. Safe to repeat. Jobs
 already waiting in RQ are not queued twice, and the database lease lets only
 one worker run a job.
 
+The database decides whether a job was abandoned, not RQ, which can keep calling a job
+"started" long after its worker died. If the RQ job for the current revision is no
+longer in the queue, recovery queues a second copy (`…-r<revision>-2`). If the first
+worker is alive after all, one of the two is rejected by the lease and exits as "skipped".
+
 ## Plugging in the real speech engine
 
 The worker only depends on this shape (`app/audio/synth.py`):
@@ -136,11 +141,13 @@ fake: 300 s).
 
 | Situation | Behaviour |
 |---|---|
-| Engine unavailable (`SynthesisUnavailableError`) | Automatic retry with a growing wait, up to `AUDIO_MAX_ATTEMPTS`; then `failed` |
+| Engine unavailable (`SynthesisUnavailableError`) | Automatic retry with a growing wait, up to `AUDIO_MAX_ATTEMPTS`; then `failed`. While it waits, the job is `queued`, so recovery finds it if the worker dies |
 | Input the engine cannot handle, or the engine crashes | `failed` at once with the reason; the user can `/retry` |
 | Transcript or audio rejected by storage (422), source changed (409) | `failed` at once; nothing is saved |
 | Slow speech generation | The heartbeat renews the lease, so the job is not handed to another worker |
 | Worker crashes | The lease expires; `/run` or `/audio-jobs/recover` queues it again and a new worker claims it |
+| Worker dies after taking a job from Redis, before claiming it | `/run` or `/audio-jobs/recover` queues it again, even while RQ says "started" |
+| Slow worker wakes after another one took over | Its writes are rejected ("lost"); the saved audio is not replaced |
 | The same job queued twice | Not queued again while waiting in RQ; a duplicate that runs is rejected by the lease ("skipped") |
 | Redis down | 503 from the endpoints; the job stays queued in PostgreSQL |
 
@@ -152,6 +159,22 @@ engine):
 ```powershell
 python -m pytest tests/test_audio_synth.py tests/test_audio_jobs.py -v
 ```
+
+Recovery through real Redis and RQ. These tests kill real worker processes and delete
+their own records. PostgreSQL (`DATABASE_URL`) and Redis (`REDIS_URL`) must be running:
+
+```powershell
+python -m pytest tests/recovery/test_audio_recovery.py -v
+```
+
+| Interruption | Checked result |
+|---|---|
+| Worker killed during speech, RQ still says "started" | Protected until the lease expires, then recovered and finished on attempt 2 |
+| Next worker killed before claiming the recovered job | Queued again and finished |
+| Worker killed while taking the job from Redis | Queued again and finished |
+| Recovery called repeatedly | One queued copy, one speech call |
+| Four workers on the same abandoned job | 1 finishes, 3 are skipped |
+| Frozen worker wakes after another one finished | It cannot replace the result |
 
 Demo through real Redis and an RQ worker (PostgreSQL with migrations, Redis running).
 It saves real records in `DATABASE_URL`, so do not point it at the database the tests

@@ -1,12 +1,14 @@
 """Put audio jobs on the RQ queue, and find waiting ones after a restart.
 
-Dispatching is always safe to repeat. A job already waiting or running in RQ is
-not queued again; if a duplicate still reaches a worker, the database lease
-rejects its claim and it exits as "skipped".
+Dispatching is always safe to repeat. A job already waiting in RQ is not queued
+again; if a duplicate still reaches a worker, the database lease rejects its claim
+and it exits as "skipped". The database decides whether a job was abandoned: RQ can
+keep calling a job "started" long after its worker died.
 """
 
 import os
 from datetime import datetime
+from itertools import count
 from uuid import UUID
 
 from redis import Redis
@@ -20,7 +22,8 @@ from app.audio.worker import run_audio_job
 from app.models import Job
 from app.workflow_models import WorkflowJob
 
-ACTIVE = {JobStatus.QUEUED, JobStatus.STARTED, JobStatus.DEFERRED, JobStatus.SCHEDULED}
+WAITING = {JobStatus.DEFERRED, JobStatus.SCHEDULED}
+TAKEN = {JobStatus.QUEUED, JobStatus.STARTED}  # by a worker, if no longer in the queue
 
 
 def audio_queue() -> Queue:
@@ -32,14 +35,24 @@ def audio_queue() -> Queue:
 
 
 def enqueue_audio(job_id: UUID, revision: int) -> str:
-    """Enqueue one audio job unless it is already waiting; returns the RQ job ID."""
+    """Enqueue one audio job unless it is already waiting; returns the RQ job ID.
+
+    A claim raises the revision. So if the RQ job for the current revision has left the
+    queue, a worker took it but has not claimed it: it is about to, or it died first.
+    A second copy is queued in case it died.
+    """
     queue = audio_queue()
-    rq_id = f"audio-{job_id}-r{revision}"
-    try:
-        if RQJob.fetch(rq_id, connection=queue.connection).get_status() in ACTIVE:
+    base = rq_id = f"audio-{job_id}-r{revision}"
+    for copy in count(2):
+        try:
+            status = RQJob.fetch(rq_id, connection=queue.connection).get_status()
+        except NoSuchJobError:
+            break
+        if status in WAITING or queue.get_job_position(rq_id) is not None:
             return rq_id
-    except NoSuchJobError:
-        pass
+        if status not in TAKEN:
+            break
+        rq_id = f"{base}-{copy}"
     queue.enqueue(
         run_audio_job,
         str(job_id),
