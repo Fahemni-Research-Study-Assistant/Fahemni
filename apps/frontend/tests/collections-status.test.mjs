@@ -9,18 +9,64 @@ const context = { exports: {}, Error, TypeError };
 vm.runInNewContext(ts.transpileModule(source, {
   compilerOptions: { module: ts.ModuleKind.CommonJS, target: ts.ScriptTarget.ES2022 },
 }).outputText, context);
-const { ApiError, batchSummary, dispatchError, extractionHint } = context.exports;
+const {
+  api, ApiError, batchSummary, dispatchError, extractionHint, NetworkError, retainBatchRequest,
+} = context.exports;
 const counts = (queued, started, finished, failed) => ({ queued, started, finished, failed });
 
-test('an offline queue or API is explained without technical words', () => {
-  for (const error of [new ApiError(503, 'The job queue is unavailable.'), new TypeError('Failed to fetch')]) {
-    assert.match(dispatchError(error), /offline.*saved.*Resume extraction/);
-    assert.doesNotMatch(dispatchError(error), /queue|dispatch|Failed to fetch/);
+const queueDown = new ApiError(503, 'The job queue is unavailable; nothing was lost, run again.');
+const databaseDown = new ApiError(503, 'Study records could not be read or saved.');
+const unreachable = new NetworkError('Failed to fetch');
+const bug = new TypeError("Cannot read properties of undefined (reading 'length')");
+
+test('only a queue outage is called an offline service', () => {
+  assert.match(dispatchError(queueDown, 'start', true), /offline.*batch is saved.*Resume extraction/);
+  assert.match(dispatchError(queueDown, 'retry', true), /offline.*saved as waiting.*Resume extraction/);
+  for (const action of ['start', 'retry']) {
+    assert.doesNotMatch(dispatchError(queueDown, action, true), /job queue/);
+    for (const error of [databaseDown, new ApiError(500, 'Request failed (HTTP 500).'), unreachable, bug, 'text']) {
+      assert.doesNotMatch(dispatchError(error, action, true), /offline/);
+    }
   }
 });
 
-test('other start errors keep the reason from the API', () => {
-  assert.match(dispatchError(new ApiError(422, 'Too many fields.')), /saved.*Too many fields\./);
+test('the API still sends the message that marks a queue outage', () => {
+  const route = fs.readFileSync(
+    new URL('../../../services/api/app/routers/extraction_runs.py', import.meta.url), 'utf8');
+  assert.match(route, /HTTPException\(503, "The job queue is unavailable/);
+});
+
+test('unexpected errors keep their own reason', () => {
+  assert.match(dispatchError(databaseDown, 'start', true), /server had a problem: Study records/);
+  assert.match(dispatchError(unreachable, 'start', true), /did not answer/);
+  assert.match(dispatchError(bug, 'start', true), /unexpected went wrong: Cannot read/);
+});
+
+test('saving is only confirmed when the server has confirmed it', () => {
+  for (const error of [databaseDown, unreachable, bug]) {
+    assert.match(dispatchError(error, 'start', true), /batch is saved, but we could not confirm/);
+    assert.doesNotMatch(dispatchError(error, 'start', false), /saved,|is saved/);
+  }
+  assert.match(dispatchError(new ApiError(422, 'Too many fields.'), 'start', true), /is saved, but.*Too many fields\./);
+  assert.doesNotMatch(dispatchError(new ApiError(404, 'Record not found.'), 'start', true), /saved/);
+});
+
+test('an uncertain retry never claims that the papers were saved or lost', () => {
+  for (const error of [databaseDown, unreachable, bug]) {
+    const text = dispatchError(error, 'retry', true);
+    assert.match(text, /could not confirm whether.*Resume extraction.*Retry failed papers/);
+    assert.doesNotMatch(text, /is saved|are saved|nothing was lost/);
+  }
+  assert.match(dispatchError(new ApiError(409, 'No fields.'), 'retry', true), /were not retried: No fields\./);
+});
+
+test('requests without an answer are network errors, cancelled ones are not', async () => {
+  context.fetch = async () => { throw new TypeError('Failed to fetch'); };
+  await assert.rejects(api('/x'), error => error instanceof NetworkError && error instanceof TypeError);
+  assert.equal(retainBatchRequest(unreachable), true);
+  const cancelled = new Error('cancelled');
+  context.fetch = async () => { throw cancelled; };
+  await assert.rejects(api('/x'), error => error === cancelled);
 });
 
 test('the batch summary describes waiting, running, done and failed', () => {

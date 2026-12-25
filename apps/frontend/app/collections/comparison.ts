@@ -118,15 +118,18 @@ export function comparisonExportRows(
   return [
     [
       'Paper',
+      'Paper ID',
       'Experiment',
       ...columns.flatMap((column) => [
         column,
         `${column} status`,
         `${column} evidence`,
+        `${column} passage ID`,
       ]),
     ],
     ...rows.map((row) => [
       paperName(row.paperId),
+      row.paperId,
       row.experiment === null ? '' : String(row.experiment),
       ...columns.flatMap((column) => {
         const cell = row.cells[column];
@@ -135,6 +138,7 @@ export function comparisonExportRows(
           return [
             '',
             row.extraction ? '' : 'No results yet',
+            '',
             '',
           ];
         }
@@ -147,6 +151,10 @@ export function comparisonExportRows(
             .map((item) => `Page ${item.page}: ${item.quote}`)
             .join('\n') ||
             (cell.field.reason ?? ''),
+          // One per quote, in the same order.
+          cell.field.evidence
+            .map((item) => item.passage_id)
+            .join('\n'),
         ];
       }),
     ]),

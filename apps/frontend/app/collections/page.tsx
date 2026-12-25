@@ -617,7 +617,11 @@ function CollectionView({ id }: { id: string }) {
   );
 
   // Dispatch an existing durable batch using the worker endpoint.
-  async function runBatch(batchId: string) {
+  // batchSaved: the server has confirmed that the batch exists.
+  async function runBatch(
+    batchId: string,
+    batchSaved: boolean
+  ) {
     try {
       const result = await api<DispatchResult>(
         batchPath(id, batchId) + '/run',
@@ -632,7 +636,9 @@ function CollectionView({ id }: { id: string }) {
           : 'No papers are waiting in this batch.'
       );
     } catch (e) {
-      throw new Error(dispatchError(e));
+      throw new Error(
+        dispatchError(e, 'start', batchSaved)
+      );
     }
   }
 
@@ -694,7 +700,7 @@ function CollectionView({ id }: { id: string }) {
       rememberBatch(id, createdBatch.batch_id);
       setPendingRequest(null);
 
-      await runBatch(createdBatch.batch_id);
+      await runBatch(createdBatch.batch_id, true);
     });
   }
 
@@ -716,7 +722,7 @@ function CollectionView({ id }: { id: string }) {
         );
       } catch (e) {
         throw new Error(
-          dispatchError(e)
+          dispatchError(e, 'retry', true)
         );
       }
     });
@@ -1094,7 +1100,13 @@ function CollectionView({ id }: { id: string }) {
                   className={secondary}
                   disabled={busy}
                   onClick={() =>
-                    void action(() => runBatch(attached))
+                    void action(() =>
+                      // An ID typed by hand may not exist.
+                      runBatch(
+                        attached,
+                        batch?.batch_id === attached
+                      )
+                    )
                   }
                 >
                   Resume extraction

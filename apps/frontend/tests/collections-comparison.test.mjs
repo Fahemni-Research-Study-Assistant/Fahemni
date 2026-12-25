@@ -14,7 +14,7 @@ const plain = value => JSON.parse(JSON.stringify(value));
 
 const found = (field_id, value, quote) => ({
   field_id, value, status: 'reported', reason: null, review_state: 'unreviewed',
-  evidence: [{ paper_id: 'p', passage_id: 'uuid', page: 2, quote }],
+  evidence: [{ paper_id: 'p', passage_id: `passage-${quote}`, page: 2, quote }],
 });
 const missing = (field_id, status, reason) => ({
   field_id, value: null, status, reason, review_state: 'unreviewed', evidence: [],
@@ -30,18 +30,20 @@ test('each experiment is one row with its own values', () => {
     found('exp1.model', 'A', 'qA'), found('exp1.accuracy', '90%', 'q90'),
   ];
   assert.deepEqual(exported(['one'], [{ paper_id: 'one', fields }]), [
-    ['Paper', 'Experiment', 'accuracy', 'accuracy status', 'accuracy evidence',
-      'model', 'model status', 'model evidence'],
-    ['one.pdf', '1', '90%', 'Found, not checked', 'Page 2: q90', 'A', 'Found, not checked', 'Page 2: qA'],
-    ['one.pdf', '2', '', '', '', 'B', 'Found, not checked', 'Page 2: qB'],
-    ['one.pdf', '10', '', '', '', 'Ten', 'Found, not checked', 'Page 2: q10'],
+    ['Paper', 'Paper ID', 'Experiment',
+      'accuracy', 'accuracy status', 'accuracy evidence', 'accuracy passage ID',
+      'model', 'model status', 'model evidence', 'model passage ID'],
+    ['one.pdf', 'one', '1', '90%', 'Found, not checked', 'Page 2: q90', 'passage-q90',
+      'A', 'Found, not checked', 'Page 2: qA', 'passage-qA'],
+    ['one.pdf', 'one', '2', '', '', '', '', 'B', 'Found, not checked', 'Page 2: qB', 'passage-qB'],
+    ['one.pdf', 'one', '10', '', '', '', '', 'Ten', 'Found, not checked', 'Page 2: q10', 'passage-q10'],
   ]);
 });
 
 test('an answer for the whole paper is repeated and labelled', () => {
   const fields = [found('optimizer', 'AdamW', 'q'), found('exp1.model', 'A', 'a'), found('exp2.model', 'B', 'b')];
   const rows = exported(['one'], [{ paper_id: 'one', fields }]).slice(1);
-  assert.deepEqual(rows.map(row => row.slice(5, 7)), [
+  assert.deepEqual(rows.map(row => row.slice(7, 9)), [
     ['AdamW', 'Found, not checked, whole paper'], ['AdamW', 'Found, not checked, whole paper'],
   ]);
 });
@@ -49,7 +51,22 @@ test('an answer for the whole paper is repeated and labelled', () => {
 test('papers without experiments or without results keep one row', () => {
   const fields = [missing('dataset', 'not_applicable', 'No dataset.')];
   assert.deepEqual(exported(['survey', 'new'], [{ paper_id: 'survey', fields }]).slice(1), [
-    ['survey.pdf', '', 'Not applicable', 'Not applicable, not checked', 'No dataset.'],
-    ['new.pdf', '', '', 'No results yet', ''],
+    ['survey.pdf', 'survey', '', 'Not applicable', 'Not applicable, not checked', 'No dataset.', ''],
+    ['new.pdf', 'new', '', '', 'No results yet', '', ''],
   ]);
+});
+
+test('every exported value can be traced to its paper and passages', () => {
+  const field = {
+    ...found('model', 'A', 'first'),
+    evidence: [
+      { paper_id: 'one', passage_id: 'passage-1', page: 1, quote: 'first' },
+      { paper_id: 'one', passage_id: 'passage-2', page: 4, quote: 'second' },
+    ],
+  };
+  const [header, row] = exported(['one'], [{ paper_id: 'one', fields: [field] }]);
+  const cell = name => row[header.indexOf(name)];
+  assert.equal(cell('Paper ID'), 'one');
+  assert.equal(cell('model evidence'), 'Page 1: first\nPage 4: second');
+  assert.equal(cell('model passage ID'), 'passage-1\npassage-2');
 });

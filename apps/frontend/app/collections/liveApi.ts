@@ -79,6 +79,10 @@ export class ApiError extends Error {
   }
 }
 
+// No HTTP answer at all. Still a TypeError, as thrown by fetch, but no longer
+// confused with a programming error.
+export class NetworkError extends TypeError {}
+
 // Support both standard FastAPI errors and validation error lists.
 export function errorDetail(
   detail: unknown,
@@ -129,17 +133,66 @@ export function retainBatchRequest(error: unknown): boolean {
     : error instanceof TypeError;
 }
 
-// Shown when a saved batch could not be sent to the extraction queue.
-export function dispatchError(error: unknown): string {
-  // 503: the queue is down. No HTTP answer: the API itself is unreachable.
-  if (
-    !(error instanceof ApiError) ||
-    error.status === 503
-  ) {
-    return 'The extraction service is offline right now. Your request is saved and nothing was lost. When the service is back, click "Resume extraction".';
+// The API answers 503 both when the job queue is down and when the database is.
+// Only the first one means that the papers are safely stored and waiting.
+function isQueueDown(error: unknown): boolean {
+  return (
+    error instanceof ApiError &&
+    error.status === 503 &&
+    /job queue is unavailable/i.test(error.message)
+  );
+}
+
+// Explains a failed "start" (also "resume") or "retry" without guessing.
+// batchSaved: the server has confirmed that this batch exists.
+export function dispatchError(
+  error: unknown,
+  action: 'start' | 'retry',
+  batchSaved: boolean
+): string {
+  if (isQueueDown(error)) {
+    // The API reaches the queue only after its database changes are committed.
+    const saved =
+      action === 'start'
+        ? 'Your batch is saved.'
+        : 'The failed papers are saved as waiting.';
+
+    return `The extraction service is offline right now. ${saved} When the service is back, click "Resume extraction".`;
   }
 
-  return `Your request is saved, but the extraction could not start: ${error.message}`;
+  const reason =
+    error instanceof Error ? error.message : String(error);
+
+  // The API refused the request, so nothing was changed.
+  if (
+    error instanceof ApiError &&
+    error.status >= 400 &&
+    error.status < 500
+  ) {
+    if (action === 'retry') {
+      return `The failed papers were not retried: ${reason}`;
+    }
+
+    return batchSaved && error.status !== 404
+      ? `Your batch is saved, but the extraction could not start: ${reason}`
+      : `The extraction could not start: ${reason}`;
+  }
+
+  // Anything else may have happened before or after the change was made.
+  const cause =
+    error instanceof NetworkError
+      ? 'Fahemni did not answer. Check your connection and that the app is running.'
+      : error instanceof ApiError
+        ? `The server had a problem: ${reason}`
+        : `Something unexpected went wrong: ${reason}`;
+
+  if (action === 'retry') {
+    return `${cause} We could not confirm whether the failed papers were put back in the queue. Check the progress below: click "Resume extraction" if they are waiting, or "Retry failed papers" if they still show as failed.`;
+  }
+
+  return `${cause} ${
+    batchSaved ? 'Your batch is saved, but we' : 'We'
+  } could not confirm whether the extraction started. Check the progress below and click "Resume extraction" if papers are still waiting. Finished papers are not repeated.`;
 }
 
 // One plain sentence describing where a batch is.
@@ -221,6 +274,11 @@ export async function api<T>(
   const response = await fetch('/backend' + path, {
     cache: 'no-store',
     ...init,
+  }).catch((error: unknown) => {
+    // A cancelled request is not a network failure.
+    throw error instanceof TypeError
+      ? new NetworkError(error.message)
+      : error;
   });
 
   if (!response.ok) {
