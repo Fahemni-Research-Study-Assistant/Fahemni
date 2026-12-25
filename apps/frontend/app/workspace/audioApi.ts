@@ -380,9 +380,6 @@ export async function getAudioRecord(
     "Loading audio recording"
   );
 }
-
-  
-
 /** List saved recordings belonging to one paper. */
 export async function listAudioRecords(
   paperId: string,
