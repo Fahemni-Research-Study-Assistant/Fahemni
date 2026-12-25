@@ -87,8 +87,8 @@ Saved through Salma's `complete-extraction` (ExtractionWrite 1.0 + `model`, `pro
                "quote": "TinyBERT reaches 90.3% accuracy on the Review Sentiment dataset."}]}
 ```
 
-- **Experiments.** The model answers like a table: `paper` (one value for the whole
-  paper) and `experiments` (one row per reported result). Row N becomes
+- **Experiments.** The model answers like a table: `experiments` (one row per reported
+  result) and then `paper` (one value for the whole paper). Row N becomes
   `exp<N>.<field>`, so `exp2.model`, `exp2.dataset` and `exp2.accuracy` belong
   together. A field answered per experiment has its paper-level duplicate dropped.
 - **Every requested field is answered** (storage requires it): if the model skips a
@@ -96,6 +96,9 @@ Saved through Salma's `complete-extraction` (ExtractionWrite 1.0 + `model`, `pro
 - **Provenance:** every result records `model` and `prompt_version`.
 
 ### Safety rules (builder)
+
+Week 6 added quote repair, a check for mixed-up rows and a warning for left-out results:
+`week6-extraction-concept-fixes.md`.
 
 | Model output | Saved as |
 |---|---|

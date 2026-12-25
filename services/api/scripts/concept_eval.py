@@ -66,6 +66,8 @@ def main():
     score.add_argument("graph", type=Path)
     run = commands.add_parser("run", help="build and score every evaluation paper")
     run.add_argument("--model", help="Ollama model (default: OLLAMA_MODEL or qwen2.5:3b)")
+    run.add_argument("--set", choices=["dev", "check"], default="dev",
+                     help="dev: papers used for tuning; check: papers kept apart (#28)")
     run.add_argument("--save-graphs", type=Path, help="folder for the generated graphs")
     for sub in (score, run):
         sub.add_argument("--out", type=Path, help="save the report as JSON")
@@ -79,8 +81,9 @@ def main():
         from app.llm.ollama import LLMError, OllamaClient
 
         model = OllamaClient(model=args.model)
-        extra = {"model": model.model_name, "seconds": {}}
-        for gold_path in sorted(GOLD_DIR.glob("*.gold.json")):
+        extra = {"model": model.model_name, "set": args.set, "seconds": {}}
+        folder = GOLD_DIR / "check" if args.set == "check" else GOLD_DIR
+        for gold_path in sorted(folder.glob("*.gold.json")):
             gold = load_gold(gold_path)
             print(f"Building the graph for {gold.paper} with {model.model_name}...",
                   file=sys.stderr)

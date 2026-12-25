@@ -7,7 +7,9 @@ be traced back to the paper is discarded and reported in `warnings`:
 - concepts with an empty explanation or relevance, or otherwise invalid
 - concepts left with no evidence
 - prerequisite links to unknown concepts, and self-links
+- links between concepts that no sentence names together (see links.py)
 - links dropped to break cycles
+Links that contradict the paper's own explanation are turned around.
 """
 
 import re
@@ -17,16 +19,22 @@ from pydantic import ValidationError
 
 from app.concepts.contract import Concept, ConceptGraph
 from app.concepts.grounding import locate_quote
+from app.concepts.links import LinkChecker
 from app.concepts.ordering import learning_order, relevance_scores
 from app.concepts.prompt import (
+    LINKS_SYSTEM_PROMPT,
     REPLY_SCHEMA,
     SYSTEM_PROMPT,
+    DraftPrerequisite,
     ReplyFormatError,
+    build_links_prompt,
     build_user_prompt,
+    links_schema,
+    parse_links,
     parse_reply,
     prompt_char_budget,
 )
-
+from app.llm.ollama import LLMError
 
 # Field names and instruction words small models sometimes return as "concepts".
 INSTRUCTION_WORDS = {
@@ -71,6 +79,30 @@ def _text_problem(text: str, name: str) -> str | None:
 
 def _slug(name: str) -> str:
     return re.sub(r"[^a-z0-9]+", "-", name.casefold()).strip("-") or "concept"
+
+
+def _ask_links(names: list[str], paper_text: str, model: JSONModel,
+               first: list[DraftPrerequisite], warnings: list[str]) -> list[DraftPrerequisite]:
+    """Ask separately what each kept concept needs; add the links of the first reply.
+
+    A failure here never costs the graph: the first reply's links are used alone.
+    """
+    if len(names) < 2:
+        return first
+    try:
+        links = parse_links(model.chat_json(
+            LINKS_SYSTEM_PROMPT, build_links_prompt(names, paper_text), links_schema(names)
+        ), names)
+    except (LLMError, ReplyFormatError):
+        warnings.append("The question about links between concepts failed; "
+                        "some links may be missing.")
+        return first
+    # The focused answer wins when the first reply says the opposite.
+    said = {(x.prerequisite.casefold(), x.dependent.casefold()) for x in links}
+    return links + [
+        x for x in first
+        if (x.dependent.strip().casefold(), x.prerequisite.strip().casefold()) not in said
+    ]
 
 
 def build_concept_graph(paper: dict, model: JSONModel) -> dict:
@@ -170,6 +202,10 @@ def build_concept_graph(paper: dict, model: JSONModel) -> dict:
     if not concepts:
         raise ExtractionError("The model returned no concepts that are grounded in the paper.")
 
+    draft_links = _ask_links([c["label"] for c in concepts], sent.prompt, model,
+                             draft_links, warnings)
+    checker = LinkChecker({c["concept_id"]: c["label"] for c in concepts},
+                          [p["text"] for p in searchable])
     edges: list[tuple[str, str]] = []
     for link in draft_links:
         pair = (
@@ -180,8 +216,15 @@ def build_concept_graph(paper: dict, model: JSONModel) -> dict:
             warnings.append(f"Dropped link '{link.prerequisite}' -> '{link.dependent}': unknown concept.")
         elif pair[0] == pair[1]:
             warnings.append(f"Dropped self-link on '{link.dependent}'.")
-        elif pair not in edges:
-            edges.append(pair)
+        elif (checked := checker.check(pair)) is None:
+            warnings.append(f"Dropped link '{link.prerequisite}' -> '{link.dependent}': "
+                            "no sentence names both concepts.")
+        else:
+            if checked != pair:
+                warnings.append(f"Turned around link '{link.prerequisite}' -> "
+                                f"'{link.dependent}': the paper explains it the other way.")
+            if checked not in edges:
+                edges.append(checked)
 
     evidence_counts = {c["concept_id"]: len(c["evidence"]) for c in concepts}
     scores = relevance_scores(importance, evidence_counts, edges)
