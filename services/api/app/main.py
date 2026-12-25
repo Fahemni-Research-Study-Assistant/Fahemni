@@ -1,4 +1,4 @@
-﻿from fastapi import FastAPI
+from fastapi import FastAPI
 from fastapi.middleware.cors import CORSMiddleware
 
 from app.routers.audio_jobs import router as audio_jobs_router
@@ -9,6 +9,7 @@ from app.routers.imports import router as imports_router
 from app.routers.general_study import router as general_study_router
 from app.routers.paper_lookup import router as lookup_router
 from app.routers.papers import router as papers_router
+from app.routers.podcast import router as podcast_router
 from app.routers.rag import router as rag_router
 from app.routers.study import router as study_router
 from app.routers.workflows import router as workflows_router
@@ -37,6 +38,7 @@ app.include_router(general_study_router)
 app.include_router(workflows_router)
 app.include_router(extraction_runs_router)
 app.include_router(audio_records_router)
+app.include_router(podcast_router)
 app.include_router(audio_jobs_router)
 
 
