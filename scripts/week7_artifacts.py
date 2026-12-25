@@ -8,7 +8,7 @@ import zipfile
 from pathlib import Path
 
 from scripts import week5_dataset as dataset
-from scripts.week6_retention import private_destination, safe_directory
+from scripts.week6_retention import is_junction, private_destination, safe_directory
 
 ROOT = dataset.ROOT
 VERSION = "v1"
@@ -28,7 +28,7 @@ def json_bytes(value):
 def reviewed_file(root, name, *, normalize=False):
     path = root / name
     safe_directory(path.parent)
-    if path.is_symlink() or path.is_junction() or not path.is_file():
+    if path.is_symlink() or is_junction(path) or not path.is_file():
         raise ValueError("Approved artifact must be a regular file.")
     content = dataset.read_approved(root, name)
     return content.replace(b"\r\n", b"\n") if normalize else content
@@ -104,7 +104,7 @@ def build(output, root=ROOT):
 def verify(path, root=ROOT):
     path = Path(path)
     safe_directory(path.absolute().parent)
-    if path.is_symlink() or path.is_junction() or not path.is_file():
+    if path.is_symlink() or is_junction(path) or not path.is_file():
         raise ValueError("Expected a regular bundle file.")
     expected = approved_payload(root)
     # Exact set, no duplicate entries, directories, unknown paths or extraction.

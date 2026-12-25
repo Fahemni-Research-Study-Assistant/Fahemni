@@ -2,9 +2,11 @@ import json
 import shutil
 import zipfile
 from pathlib import Path
+from types import SimpleNamespace
 
 import pytest
 
+from scripts import week6_retention as retention
 from scripts import week7_artifacts as artifacts
 
 ROOT = Path(__file__).resolve().parents[2]
@@ -97,3 +99,31 @@ def test_crlf_text_normalizes_and_untracked_private_files_never_packaged(input_c
 def test_packaging_cannot_write_tracked_repo_source():
     with pytest.raises(ValueError, match="outside"):
         artifacts.build(ROOT / "evaluation/should-not-exist.zip")
+
+def test_bundle_build_verify_without_path_is_junction(tmp_path, monkeypatch):
+    # Emulate the missing pathlib method on Python 3.11, including on 3.12 CI.
+    monkeypatch.delattr(Path, "is_junction", raising=False)
+    bundle = tmp_path / "compatible.zip"
+    assert artifacts.build(bundle) == artifacts.verify(bundle)
+    assert not retention.is_junction(bundle)
+    assert not retention.is_junction(tmp_path / "missing")
+
+
+@pytest.mark.parametrize("tag,expected", [(0xA0000003, True), (0xA000000C, False), (0, False)])
+def test_junction_fallback_uses_windows_reparse_tag(tmp_path, monkeypatch, tag, expected):
+    monkeypatch.delattr(Path, "is_junction", raising=False)
+    monkeypatch.setattr(Path, "lstat", lambda self: SimpleNamespace(st_reparse_tag=tag))
+    assert retention.is_junction(tmp_path) is expected
+
+
+def test_junction_fallback_refuses_linked_directory(tmp_path, monkeypatch):
+    monkeypatch.delattr(Path, "is_junction", raising=False)
+    target = tmp_path / "real"
+    target.mkdir()
+    link = tmp_path / "link"
+    try:
+        link.symlink_to(target, target_is_directory=True)
+    except OSError:
+        pytest.skip("Symlink creation unavailable.")
+    with pytest.raises(ValueError, match="without links or junctions"):
+        retention.safe_directory(link)

@@ -4,6 +4,7 @@ import hashlib
 import hmac
 import json
 import shutil
+import stat
 from datetime import UTC, datetime, timedelta
 from pathlib import Path
 
@@ -14,11 +15,28 @@ PLAN_LIFETIME = timedelta(hours=24)
 REPO_ROOT = Path(__file__).resolve().parents[1]
 
 
+def is_junction(path):
+    """Detect Windows junctions on Python 3.11 as well as 3.12+."""
+    path = Path(path)
+    native = getattr(path, "is_junction", None)
+    if native is not None:
+        return native()
+    # Python 3.11 exposes Windows junction metadata through lstat().
+    # The Windows mount-point reparse tag is not exported by stat on all OSes.
+    try:
+        info = path.lstat()
+    except (FileNotFoundError, NotADirectoryError):
+        return False
+    return getattr(info, "st_reparse_tag", 0) == getattr(
+        stat, "IO_REPARSE_TAG_MOUNT_POINT", 0xA0000003
+    )
+
+
 def safe_directory(path):
     """Refuse symlinks/junctions in the directory or any ancestor."""
     path = Path(path).absolute()
     if path != path.resolve() or any(
-        p.is_symlink() or p.is_junction() for p in (path, *path.parents)
+        p.is_symlink() or is_junction(p) for p in (path, *path.parents)
     ) or not path.is_dir():
         raise ValueError("Expected a real directory without links or junctions.")
     return path
@@ -42,7 +60,7 @@ def inspect_backup(path, as_of):
             return entry
         digests = {}
         for file in sorted(path.iterdir()):
-            if file.is_symlink() or file.is_junction() or not file.is_file():
+            if file.is_symlink() or is_junction(file) or not file.is_file():
                 return entry
             if file.name.endswith(".json"):
                 data = w5.read_json(file)
@@ -133,7 +151,7 @@ def apply_plan(root, plan_path, *, confirm_sha256, now=None):
     root = safe_directory(root)
     plan_path = Path(plan_path).absolute()
     parent = safe_directory(plan_path.parent)
-    if parent.is_relative_to(root) or plan_path.is_symlink() or plan_path.is_junction():
+    if parent.is_relative_to(root) or plan_path.is_symlink() or is_junction(plan_path):
         raise ValueError("Review plan must be a regular file outside the backup root.")
     raw = plan_path.read_bytes()
     digest = hashlib.sha256(raw).hexdigest()
