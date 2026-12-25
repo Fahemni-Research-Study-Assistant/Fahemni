@@ -23,7 +23,7 @@ from app.llm.ollama import LLMError, OllamaClient
 
 logger = logging.getLogger(__name__)
 
-PODCAST_PROMPT_VERSION = "podcast-script-v5"
+PODCAST_PROMPT_VERSION = "podcast-script-v6"
 
 PodcastMode = Literal["two_host", "interview", "lecture"]
 
@@ -100,14 +100,14 @@ class PodcastGeneration(PodcastContract):
     input_sha256: str = Field(min_length=64, max_length=64)
     duration_minutes_requested: int = Field(ge=3, le=15)
     passages_available: int = Field(ge=1)
-    passages_sent: int = Field(ge=1)
+    passages_sent: int = Field(ge=0)
     passages_skipped: int = Field(ge=0)
     passages_truncated: int = Field(ge=0)
     prompt_characters: int = Field(ge=1)
     generation_seconds: float = Field(ge=0)
     word_count: int = Field(ge=1)
     estimated_duration_minutes: float = Field(gt=0)
-    generation_attempts: int = Field(ge=1, le=2)
+    generation_attempts: int = Field(ge=0, le=2)
     generation_strategy: Literal["llm", "extractive_fallback"] = "llm"
 
 
@@ -342,6 +342,38 @@ def _fallback(mode, facts, target):
     return segments
 
 
+# Conservative polarity checks for common research-result predicates. Match
+# within a sentence, not across unrelated evidence sentences.
+_DIRECTION = re.compile(
+    r"\b(?:(?P<neg>not|never|failed to|fails to|did not|does not|no)\s+)?"
+    r"(?P<verb>improv\w*|increas\w*|rais\w*|boost\w*|reduc\w*|decreas\w*|"
+    r"lower\w*|declin\w*|worsen\w*|deteriorat\w*)\b", re.IGNORECASE
+)
+
+
+def _polarity_claims(sentence):
+    for match in _DIRECTION.finditer(sentence):
+        verb = match['verb'].lower()
+        direction = 1 if verb.startswith(('improv', 'increas', 'rais', 'boost')) else -1
+        # Negating an improvement is not equivalent to a decrease.
+        polarity = (direction, bool(match['neg']))
+        terms = set(re.findall(r"[a-z]{4,}", sentence.lower()))
+        terms -= set(re.findall(r"[a-z]{4,}", match.group().lower()))
+        terms -= {'that', 'with', 'from', 'were', 'have', 'compared', 'against'}
+        yield polarity, terms
+
+
+def _check_polarity(sentence, items):
+    if sentence.endswith('?') or any(sentence == item.quote for item in items):
+        return
+    for polarity, terms in _polarity_claims(sentence):
+        matches = [other for item in items for source in _sentences(item.quote)
+                   for other, source_terms in _polarity_claims(source)
+                   if terms & source_terms]
+        if matches and polarity not in matches:
+            raise PodcastGenerationError("Potential contradictory result polarity.")
+
+
 def _check_section(mode, section, items):
     if (
         (mode == "interview") != section.opening.endswith("?")
@@ -389,6 +421,7 @@ def _check_section(mode, section, items):
                     f"Unsupported comparison or claim ({term}). Use only the wording in the evidence."
                 )
         for sentence in _sentences(part):
+            _check_polarity(sentence, items)
             if NUMBER.search(sentence) and sentence not in [x.quote for x in items]:
                 raise PodcastGenerationError(
                     "Unsupported numerical wording. Omit numbers or copy the exact sentence."
@@ -436,7 +469,7 @@ def _preview(mode, evidence, focus, retry):
     )
 
 
-def _write(model, request, facts, target, lower, upper):
+def _write(model, request, facts, target, lower, upper, char_budget):
     mode = request.mode
     count = min(
         15, request.duration_minutes * (3 if mode == "two_host" else 2), max(2, len(facts) // 2)
@@ -450,12 +483,11 @@ def _write(model, request, facts, target, lower, upper):
     warnings = []
     sent = set()
     segments = []
-    attempts = 1
+    attempts = 0
     for i, items in enumerate(blocks, 1):
         used = sum(len(x.text.split()) for x in segments)
         remaining = len(blocks) - i + 1
         budget = max(25, min(2 * goal // len(blocks), round((goal - used) / remaining)))
-        sent.update(x.passage_id for x in items)
         locked = [x.quote for x in items if NUMBER.search(x.quote)]
         evidence = "\n".join(_qualitative(x.quote) for x in items)
 
@@ -467,11 +499,18 @@ def _write(model, request, facts, target, lower, upper):
         prompt = base
         reason = ""
         for attempt in (1, 2):
-            attempts = max(attempts, attempt)
             if locked:
                 prompt = _preview(mode, evidence, request.focus, attempt > 1)
                 if reason:
                     prompt = f"Previous problem: {reason}\n{prompt}"
+            # Never cut a source sentence or silently validate against unseen evidence.
+            # If the complete section cannot fit, use the grounded extractive path.
+            if len(SYSTEM_PROMPT) + len(prompt) > char_budget:
+                warnings.append(f"Section {i}: prompt character budget exceeded; using extractive fallback.")
+                return (_fallback(mode, facts, target), "extractive_fallback",
+                        warnings, prompts, sent, attempts)
+            attempts = max(attempts, attempt)
+            sent.update(x.passage_id for x in items)
             prompts.append(prompt)
             try:
                 options = (
@@ -558,7 +597,7 @@ def build_podcast_script(
     """Generate spoken sections and resolve their server-selected evidence to paper text."""
     paper_id = str(paper["paper_id"])
     passages = _paper_passages(paper)
-    prompt_char_budget(model.num_ctx)
+    char_budget = prompt_char_budget(model.num_ctx)
     started = time.perf_counter()
     ordered = sorted(passages, key=lambda p: (p["page_number"], p.get("passage_number", 0)))
     evidence_passages = {f"P{i}": p for i, p in enumerate(ordered, 1)}
@@ -570,7 +609,7 @@ def build_podcast_script(
     target = request.duration_minutes * 150
     lower, upper = int(target * 0.75), int(target * 1.25)
     segments, strategy, diagnostics, prompts, sent, attempt = _write(
-        model, request, facts, target, lower, upper
+        model, request, facts, target, lower, upper, char_budget
     )
     _validate_speakers(request.mode, segments)
     title = str(paper.get("title") or "").strip()[:180]
@@ -700,7 +739,7 @@ def build_podcast_script(
         "warnings": [
             *(
                 [
-                    "LLM output could not be accepted after two attempts; returned an extractive source overview, not an LLM-written script."
+                    "LLM output was not accepted or the prompt exceeded its budget; returned an extractive source overview, not an LLM-written script."
                 ]
                 if strategy == "extractive_fallback"
                 else []

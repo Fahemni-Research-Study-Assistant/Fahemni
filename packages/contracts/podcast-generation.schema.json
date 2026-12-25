@@ -215,7 +215,7 @@
           "type": "integer"
         },
         "passages_sent": {
-          "minimum": 1,
+          "minimum": 0,
           "title": "Passages Sent",
           "type": "integer"
         },
@@ -252,7 +252,7 @@
         "generation_attempts": {
           "title": "Generation Attempts",
           "type": "integer",
-          "minimum": 1,
+          "minimum": 0,
           "maximum": 2
         },
         "generation_strategy": {

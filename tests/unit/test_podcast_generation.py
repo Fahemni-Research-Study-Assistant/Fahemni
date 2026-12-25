@@ -103,7 +103,7 @@ def test_three_podcast_modes_return_grounded_segments_and_model_metadata(mode):
     assert result["generation"]["model"] == "qwen2.5:3b"
     assert result["generation"]["temperature"] == 0.2
     assert result["generation"]["num_ctx"] == 4096
-    assert result["generation"]["prompt_version"] == "podcast-script-v5"
+    assert result["generation"]["prompt_version"] == "podcast-script-v6"
     assert len(result["generation"]["prompt_sha256"]) == 64
     assert len(result["generation"]["input_sha256"]) == 64
     assert "semantically entailed" in result["warnings"][-1]
@@ -480,3 +480,52 @@ def test_generated_sections_meet_duration_on_wrapped_research_prose():
     assert result["generation"]["generation_strategy"] == "llm"
     assert len(model.calls) == 6
     assert 337 <= result["generation"]["word_count"] <= 562
+
+
+@pytest.mark.parametrize('source,claim', [
+    ('The retrieval system improved recall.', 'The retrieval system failed to improve recall.'),
+    ('The retrieval system improved recall.', 'The retrieval system reduced recall.'),
+    ('The retrieval system did not improve recall.', 'The retrieval system improved recall.'),
+])
+def test_contradictory_result_polarity(source, claim):
+    from app.audio_podcast import DraftEvidence, _check_polarity
+
+    with pytest.raises(PodcastGenerationError, match='contradictory'):
+        _check_polarity(claim, [DraftEvidence(passage_id='P1', quote=source)])
+
+
+def test_consistent_result_polarity():
+    from app.audio_podcast import DraftEvidence, _check_polarity
+
+    _check_polarity('Recall increased for the retrieval system.', [
+        DraftEvidence(passage_id='P1', quote='The retrieval system improved recall.')])
+
+
+def test_contradiction_triggers_fallback():
+    paper = dict(PAPER, passages=[dict(PAPER['passages'][0], text='The retrieval system improved recall. The retrieval system was evaluated.')])
+    result = build_podcast_script(paper, PodcastScriptRequest(mode='lecture'), FakeModel({
+        'opening': 'The retrieval system failed to improve recall.',
+        'explanation': 'The retrieval system was evaluated.'}))
+    assert result['generation']['generation_strategy'] == 'extractive_fallback'
+    assert any('contradictory' in warning for warning in result['warnings'])
+
+
+@pytest.mark.parametrize('mode', ['lecture', 'interview', 'two_host'])
+def test_small_context_bounds_every_call(mode):
+    from app.concepts.prompt import prompt_char_budget
+
+    model = FakeModel({})
+    model.num_ctx = 3500
+    build_podcast_script(PAPER, PodcastScriptRequest(mode=mode), model)
+    assert model.calls
+    assert all(len(system) + len(user) <= prompt_char_budget(model.num_ctx)
+               for system, user, _ in model.calls)
+
+
+def test_oversized_prompt_uses_fallback_without_call(monkeypatch):
+    monkeypatch.setattr('app.audio_podcast.prompt_char_budget', lambda _: 100)
+    model = FakeModel({})
+    result = build_podcast_script(PAPER, PodcastScriptRequest(mode='lecture'), model)
+    assert not model.calls
+    assert result['generation']['generation_strategy'] == 'extractive_fallback'
+    assert any('budget exceeded' in warning for warning in result['warnings'])

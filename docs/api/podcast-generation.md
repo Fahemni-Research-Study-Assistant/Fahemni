@@ -60,3 +60,13 @@ The budget uses 150 spoken words per minute and adjusts for earlier turns. A thr
 Warnings include section, attempt and reason. A failed section gets one corrective prompt. If both attempts fail, the complete draft is discarded and generation_strategy is extractive_fallback. This uses ordered source prose with mode-specific framing and may miss the duration target. A response with HTTP 200 can therefore still fail generation acceptance. Review the strategy, warnings, transcript, word count and evidence together.
 
 For audio completion, project each segment to text, source_positions and evidence. Each evidence item in the completion payload contains only source_position and quote. Keep the script's source ordering intact.
+
+### V6 review corrections
+
+Each system-plus-user prompt, including retries, is checked against the calculated character budget before dispatch. Oversized sections use extractive fallback without truncating evidence. Zero dispatched calls are represented by zero passages sent and zero generation attempts. This is a conservative character estimate, not exact tokenizer accounting. The polarity guard rejects common opposing result directions and explicit negation when matching source terminology; it is not a general entailment model.
+
+Run `python ai-models/inference/evaluate_week4_podcast.py` against a running Ollama instance. The JSON report retains full transcripts, evidence counts, estimated duration, strategy, warnings and model metadata. Review each transcript against the PDF for factual accuracy, coherence and mode suitability before recording human quality judgments.
+
+### Observed V6 live evaluation
+
+The three-minute evaluation on `sample_concept_paper.pdf` using `qwen2.5:3b` (4096 context, temperature 0.2) returned all three modes with 78/78 valid evidence occurrences and all three estimated durations within tolerance. All three returned `extractive_fallback`; no complete LLM-written script was accepted. A successful response or evaluator exit code does not imply LLM acceptance. See the [Week 4 review report](../weekly-reports/week-04-rana.md#pr-81-review-follow-up-v6) for per-mode metrics, rejection reasons and quality limitations.
