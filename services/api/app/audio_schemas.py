@@ -49,9 +49,15 @@ class AudioWrite(Contract):
         return self
 
 
+class TranscriptEvidence(Contract):
+    source_position: Natural
+    quote: Annotated[str, StringConstraints(strip_whitespace=True, min_length=8, max_length=500)]
+
+
 class TranscriptSegment(Contract):
     text: LongText
     source_positions: list[Natural] = Field(min_length=1, max_length=500)
+    evidence: list[TranscriptEvidence] = Field(default_factory=list, max_length=4)
     start_ms: Natural | None = None
     end_ms: Positive | None = None
 

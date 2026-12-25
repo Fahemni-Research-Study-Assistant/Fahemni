@@ -190,6 +190,15 @@
           ],
           "default": null,
           "title": "End Ms"
+        },
+        "evidence": {
+          "items": {
+            "$ref": "#/$defs/TranscriptEvidence"
+          },
+          "maxItems": 4,
+          "title": "Evidence",
+          "type": "array",
+          "default": []
         }
       },
       "required": [
@@ -197,6 +206,28 @@
         "source_positions"
       ],
       "title": "TranscriptSegment",
+      "type": "object"
+    },
+    "TranscriptEvidence": {
+      "additionalProperties": false,
+      "properties": {
+        "source_position": {
+          "minimum": 0,
+          "title": "Source Position",
+          "type": "integer"
+        },
+        "quote": {
+          "maxLength": 500,
+          "minLength": 8,
+          "title": "Quote",
+          "type": "string"
+        }
+      },
+      "required": [
+        "source_position",
+        "quote"
+      ],
+      "title": "TranscriptEvidence",
       "type": "object"
     }
   },

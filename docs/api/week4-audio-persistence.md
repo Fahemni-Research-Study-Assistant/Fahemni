@@ -53,11 +53,10 @@ not section-heading detection or whether a request covers the whole paper.
 Wesal's pending #52 response `{text, sources}` can be passed directly as these
 two fields. This API does not call or require `/audio-source` to be merged.
 
-For podcasts set `kind=podcast` and provide a nonempty `podcast_mode` label from
-the script generator. There are no mode names agreed in the supplied code/plan;
-storage preserves the generator's labels, including all three future modes,
-without inventing names. `read_aloud` forbids `podcast_mode`.
-
+For podcasts set `kind=podcast` and use one of the script modes returned by
+`POST /papers/{paper_id}/podcast-script`: `two_host`, `interview`, or `lecture`.
+`read_aloud` forbids `podcast_mode`. See `docs/api/podcast-generation.md` for the
+request/response contract, evidence mapping, model metadata and mode definitions.
 `generation` holds caller-supplied model, prompt version/hash, voice and settings
 as needed (maximum 16 KiB). It is stored configuration, not independently verified
 MLflow evidence. Input text and transcripts each have a 200,000 character limit.
@@ -112,8 +111,11 @@ Timings are caller-provided; this service does not align speech or validate timi
 against decoded audio duration. Segments cannot exceed 1,000 per completion.
 
 Read-aloud transcripts must match the stored input exactly. Podcast transcripts
-may paraphrase it. Source positions prove input lineage; they do not prove every
-generated claim is supported. Rana's transcript evidence checking remains #17.
+may paraphrase it, but each podcast transcript segment must include one or more
+`evidence` items (`source_position`, `quote`). The server checks each quote against
+the immutable source snapshot at that position. A missing, unrelated or unsupported
+quote rejects completion with 422. This proves quote/source integrity, not full
+semantic entailment; see `docs/api/podcast-generation.md`.
 Source text/identity changes after creation cause completion to return 409.
 
 Accepted MIME values: `audio/wav` (PCM WAV integrity checked), `audio/mpeg`, and

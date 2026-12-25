@@ -5,6 +5,7 @@ ai-models/inference/benchmark_result.md. Override with OLLAMA_MODEL.
 """
 
 import json
+import math
 import os
 
 import httpx
@@ -32,6 +33,16 @@ def _positive_number(name: str, value, kind):
     return number
 
 
+def _temperature(value) -> float:
+    try:
+        number = float(value)
+    except (TypeError, ValueError):
+        raise LLMConfigError(f"OLLAMA_TEMPERATURE={value!r} is not a valid number.") from None
+    if not math.isfinite(number) or not 0 <= number <= 2:
+        raise LLMConfigError("OLLAMA_TEMPERATURE must be between 0 and 2.")
+    return number
+
+
 class OllamaClient:
     def __init__(
         self,
@@ -39,6 +50,7 @@ class OllamaClient:
         model: str | None = None,
         timeout: float | None = None,
         num_ctx: int | None = None,
+        temperature: float | None = None,
         client: httpx.Client | None = None,
     ):
         self.base_url = (base_url or os.getenv("OLLAMA_URL", "http://127.0.0.1:11434")).rstrip("/")
@@ -53,9 +65,12 @@ class OllamaClient:
         self.num_ctx = _positive_number(
             "OLLAMA_NUM_CTX", num_ctx or os.getenv("OLLAMA_NUM_CTX", "16384"), int
         )
+        self.temperature = _temperature(
+            os.getenv("OLLAMA_TEMPERATURE", "0") if temperature is None else temperature
+        )
         self.client = client or httpx.Client(timeout=self.timeout)
 
-    def chat_json(self, system: str, user: str, schema: dict) -> dict:
+    def chat_json(self, system: str, user: str, schema: dict, *, num_predict: int | None = None) -> dict:
         """Send one system + user message; return the parsed JSON reply."""
         payload = {
             "model": self.model_name,
@@ -65,8 +80,10 @@ class OllamaClient:
             ],
             "stream": False,
             "format": schema,
-            "options": {"temperature": 0, "num_ctx": self.num_ctx},
+            "options": {"temperature": self.temperature, "num_ctx": self.num_ctx},
         }
+        if num_predict is not None:
+            payload["options"]["num_predict"] = num_predict
         try:
             response = self.client.post(f"{self.base_url}/api/chat", json=payload)
         except httpx.HTTPError as exc:

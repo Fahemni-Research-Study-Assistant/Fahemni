@@ -1,0 +1,382 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "title": "Fahemni Week 4 podcast generation contracts",
+  "oneOf": [
+    {
+      "$ref": "#/$defs/PodcastScriptRequest"
+    },
+    {
+      "$ref": "#/$defs/PodcastScriptResponse"
+    }
+  ],
+  "$defs": {
+    "PodcastScriptRequest": {
+      "additionalProperties": false,
+      "properties": {
+        "mode": {
+          "enum": [
+            "two_host",
+            "interview",
+            "lecture"
+          ],
+          "title": "Mode",
+          "type": "string"
+        },
+        "focus": {
+          "anyOf": [
+            {
+              "maxLength": 500,
+              "minLength": 1,
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "title": "Focus"
+        },
+        "duration_minutes": {
+          "default": 5,
+          "maximum": 15,
+          "minimum": 3,
+          "title": "Duration Minutes",
+          "type": "integer"
+        }
+      },
+      "required": [
+        "mode"
+      ],
+      "title": "PodcastScriptRequest",
+      "type": "object"
+    },
+    "PodcastScriptResponse": {
+      "additionalProperties": false,
+      "properties": {
+        "schema_version": {
+          "const": "1.0",
+          "default": "1.0",
+          "title": "Schema Version",
+          "type": "string"
+        },
+        "paper_id": {
+          "title": "Paper Id",
+          "type": "string"
+        },
+        "mode": {
+          "enum": [
+            "two_host",
+            "interview",
+            "lecture"
+          ],
+          "title": "Mode",
+          "type": "string"
+        },
+        "title": {
+          "title": "Title",
+          "type": "string"
+        },
+        "segments": {
+          "items": {
+            "$ref": "#/$defs/PodcastSegment"
+          },
+          "maxItems": 30,
+          "minItems": 4,
+          "title": "Segments",
+          "type": "array"
+        },
+        "transcript": {
+          "title": "Transcript",
+          "type": "string"
+        },
+        "sources": {
+          "items": {
+            "$ref": "#/$defs/PodcastSource"
+          },
+          "maxItems": 500,
+          "minItems": 1,
+          "title": "Sources",
+          "type": "array"
+        },
+        "warnings": {
+          "items": {
+            "type": "string"
+          },
+          "title": "Warnings",
+          "type": "array"
+        },
+        "generation": {
+          "$ref": "#/$defs/PodcastGeneration"
+        }
+      },
+      "required": [
+        "paper_id",
+        "mode",
+        "title",
+        "segments",
+        "transcript",
+        "sources",
+        "generation"
+      ],
+      "title": "PodcastScriptResponse",
+      "type": "object"
+    },
+    "PodcastEvidence": {
+      "additionalProperties": false,
+      "properties": {
+        "paper_id": {
+          "title": "Paper Id",
+          "type": "string"
+        },
+        "passage_id": {
+          "title": "Passage Id",
+          "type": "string"
+        },
+        "page_number": {
+          "minimum": 1,
+          "title": "Page Number",
+          "type": "integer"
+        },
+        "source_id": {
+          "title": "Source Id",
+          "type": "string"
+        },
+        "quote": {
+          "maxLength": 500,
+          "minLength": 8,
+          "title": "Quote",
+          "type": "string"
+        },
+        "source_position": {
+          "minimum": 0,
+          "title": "Source Position",
+          "type": "integer"
+        }
+      },
+      "required": [
+        "paper_id",
+        "passage_id",
+        "page_number",
+        "source_id",
+        "quote",
+        "source_position"
+      ],
+      "title": "PodcastEvidence",
+      "type": "object"
+    },
+    "PodcastGeneration": {
+      "additionalProperties": false,
+      "properties": {
+        "provider": {
+          "const": "ollama",
+          "title": "Provider",
+          "type": "string"
+        },
+        "model": {
+          "title": "Model",
+          "type": "string"
+        },
+        "temperature": {
+          "maximum": 2,
+          "minimum": 0,
+          "title": "Temperature",
+          "type": "number"
+        },
+        "num_ctx": {
+          "minimum": 1,
+          "title": "Num Ctx",
+          "type": "integer"
+        },
+        "prompt_version": {
+          "title": "Prompt Version",
+          "type": "string"
+        },
+        "prompt_sha256": {
+          "maxLength": 64,
+          "minLength": 64,
+          "title": "Prompt Sha256",
+          "type": "string"
+        },
+        "input_sha256": {
+          "maxLength": 64,
+          "minLength": 64,
+          "title": "Input Sha256",
+          "type": "string"
+        },
+        "duration_minutes_requested": {
+          "maximum": 15,
+          "minimum": 3,
+          "title": "Duration Minutes Requested",
+          "type": "integer"
+        },
+        "passages_available": {
+          "minimum": 1,
+          "title": "Passages Available",
+          "type": "integer"
+        },
+        "passages_sent": {
+          "minimum": 1,
+          "title": "Passages Sent",
+          "type": "integer"
+        },
+        "passages_skipped": {
+          "minimum": 0,
+          "title": "Passages Skipped",
+          "type": "integer"
+        },
+        "passages_truncated": {
+          "minimum": 0,
+          "title": "Passages Truncated",
+          "type": "integer"
+        },
+        "prompt_characters": {
+          "minimum": 1,
+          "title": "Prompt Characters",
+          "type": "integer"
+        },
+        "generation_seconds": {
+          "minimum": 0,
+          "title": "Generation Seconds",
+          "type": "number"
+        },
+        "word_count": {
+          "title": "Word Count",
+          "type": "integer",
+          "minimum": 1
+        },
+        "estimated_duration_minutes": {
+          "title": "Estimated Duration Minutes",
+          "type": "number",
+          "exclusiveMinimum": 0
+        },
+        "generation_attempts": {
+          "title": "Generation Attempts",
+          "type": "integer",
+          "minimum": 1,
+          "maximum": 2
+        },
+        "generation_strategy": {
+          "type": "string",
+          "enum": [
+            "llm",
+            "extractive_fallback"
+          ],
+          "default": "llm",
+          "title": "Generation Strategy"
+        }
+      },
+      "required": [
+        "provider",
+        "model",
+        "temperature",
+        "num_ctx",
+        "prompt_version",
+        "prompt_sha256",
+        "input_sha256",
+        "duration_minutes_requested",
+        "passages_available",
+        "passages_sent",
+        "passages_skipped",
+        "passages_truncated",
+        "prompt_characters",
+        "generation_seconds",
+        "word_count",
+        "estimated_duration_minutes",
+        "generation_attempts"
+      ],
+      "title": "PodcastGeneration",
+      "type": "object"
+    },
+    "PodcastSegment": {
+      "additionalProperties": false,
+      "properties": {
+        "speaker_role": {
+          "enum": [
+            "host_a",
+            "host_b",
+            "host",
+            "guest",
+            "narrator"
+          ],
+          "title": "Speaker Role",
+          "type": "string"
+        },
+        "text": {
+          "maxLength": 2000,
+          "minLength": 8,
+          "title": "Text",
+          "type": "string"
+        },
+        "source_positions": {
+          "items": {
+            "type": "integer"
+          },
+          "maxItems": 500,
+          "minItems": 1,
+          "title": "Source Positions",
+          "type": "array"
+        },
+        "evidence": {
+          "items": {
+            "$ref": "#/$defs/PodcastEvidence"
+          },
+          "maxItems": 4,
+          "minItems": 1,
+          "title": "Evidence",
+          "type": "array"
+        }
+      },
+      "required": [
+        "speaker_role",
+        "text",
+        "source_positions",
+        "evidence"
+      ],
+      "title": "PodcastSegment",
+      "type": "object"
+    },
+    "PodcastSource": {
+      "additionalProperties": false,
+      "properties": {
+        "position": {
+          "minimum": 0,
+          "title": "Position",
+          "type": "integer"
+        },
+        "passage_id": {
+          "title": "Passage Id",
+          "type": "string"
+        },
+        "page_number": {
+          "minimum": 1,
+          "title": "Page Number",
+          "type": "integer"
+        },
+        "source_id": {
+          "title": "Source Id",
+          "type": "string"
+        },
+        "start_offset": {
+          "minimum": 0,
+          "title": "Start Offset",
+          "type": "integer"
+        },
+        "end_offset": {
+          "minimum": 1,
+          "title": "End Offset",
+          "type": "integer"
+        }
+      },
+      "required": [
+        "position",
+        "passage_id",
+        "page_number",
+        "source_id",
+        "start_offset",
+        "end_offset"
+      ],
+      "title": "PodcastSource",
+      "type": "object"
+    }
+  }
+}
