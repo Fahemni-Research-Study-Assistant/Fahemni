@@ -131,7 +131,7 @@ def test_same_words_different_order_retained():
     assert any('Alpha beats Beta' in x['text'] for x in result.passages)
 
 
-@pytest.mark.parametrize('value', ['91.2%', '-91.2%', '1,234.56', '1.2e-5', '91.2 %'])
+@pytest.mark.parametrize('value', ['91.2%', '-91.2%', '1,234.56', '1.2e-5', '91.2 %', '91.2\n%', '91.2\r\n%'])
 @pytest.mark.parametrize('boundary', [850, 1000])
 def test_numeric_chunk_boundaries(value, boundary):
     from app.extraction.evidence import _windows
@@ -180,3 +180,42 @@ def test_retrieval_budget_fallback_preserves_numeric_value(monkeypatch):
 
     result = select_evidence(p, FIELDS, 300, retriever_factory=First)
     assert result.passages[0]['text'].strip() == 'Accuracy'
+
+
+@pytest.mark.parametrize('separator', [' ', '\n', '\r\n', '\t', '\u00a0'])
+def test_percentage_spacing_equivalence(separator):
+    from app.extraction.builder import value_in_quotes
+
+    spaced = f'91.2{separator}%'
+    assert value_in_quotes('91.2%', [f'Accuracy was {spaced}.'])
+    assert value_in_quotes(spaced, ['Accuracy was 91.2%.'])
+    assert not value_in_quotes('1.2%', [f'Accuracy was {spaced}.'])
+    assert not value_in_quotes('91.2%', ['Accuracy was 91.2.'])
+    assert not value_in_quotes('91.2', [f'Accuracy was {spaced}.'])
+
+
+@pytest.mark.parametrize('separator', [' ', '\n', '\r\n'])
+def test_percentage_budget_cut_preserves_unit(separator):
+    from app.concepts.prompt import build_user_prompt
+
+    class First(Retriever):
+        def search(self, query, top_k, paper_id):
+            return [{'paper_id': paper_id, 'passage_id': self.passages[0].passage_id}]
+
+    prefix = 'word ' * 50 + 'Accuracy '
+    value = f'91.2{separator}%'
+    p = paper()
+    p['passages'] = [{'passage_id': 'a-result', 'page_number': 2,
+                      'text': prefix + value + ' text' * 500}]
+    header = len('[passage_id=P1 page=2]\n')
+    for offset in range(1, len(value)):
+        budget = header + len(prefix) + offset
+        result = select_evidence(p, FIELDS, budget, retriever_factory=First)
+        assert result.partial
+        assert result.passages[0]['text'].strip() == prefix.strip()
+        packed = build_user_prompt(result.passages, limit=budget)
+        assert not packed.truncated and not packed.skipped
+        assert len(packed.prompt.removeprefix("Passages:\n\n")) <= budget
+    result = select_evidence(p, FIELDS, header + len(prefix + value) + 6,
+                             retriever_factory=First)
+    assert value in result.passages[0]['text']

@@ -75,9 +75,12 @@ def _tokens(text: str) -> list[str]:
 def value_in_quotes(value: str, quotes: list[str]) -> bool:
     """True if the value (or nearly all its words/numbers) appears in the quotes."""
     # Numeric claims must match complete values, not suffixes or fuzzy tokens.
-    numbers = NUMERIC_VALUE.findall(value)
+    def numeric_values(text: str) -> set[str]:
+        return {re.sub(r"\s+(?=[%‰]$)", "", n) for n in NUMERIC_VALUE.findall(text)}
+
+    numbers = numeric_values(value)
     if numbers:
-        available = {n for quote in quotes for n in NUMERIC_VALUE.findall(quote)}
+        available = {n for quote in quotes for n in numeric_values(quote)}
         if any(n not in available for n in numbers):
             return False
     flat_value = normalize(value)[0]

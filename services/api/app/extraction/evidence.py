@@ -41,7 +41,7 @@ class Selection:
 # Keep decimals, grouped digits, signed values, exponents and percent suffixes intact.
 NUMERIC_VALUE = re.compile(
     r"[+−-]?(?:\d+(?:[, .]\d{3})+|\d+)(?:[.,]\d+)?"
-    r"(?:[eE][+−-]?\d+)?(?:[^\S\n]*[%‰])?|[+−-]?[.,]\d+(?:[^\S\n]*[%‰])?"
+    r"(?:[eE][+−-]?\d+)?(?:\s*[%‰])?|[+−-]?[.,]\d+(?:\s*[%‰])?"
 )
 
 
