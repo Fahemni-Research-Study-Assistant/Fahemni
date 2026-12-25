@@ -1,10 +1,13 @@
+from typing import Annotated, Literal
 from uuid import UUID
 
 from fastapi import APIRouter, Depends, File, HTTPException, UploadFile
+from pydantic import BaseModel, Field
 from sqlalchemy.exc import SQLAlchemyError
 from sqlalchemy.orm import Session
 
 from app.database import get_db
+from app.services.audio_source import map_audio_section, map_audio_selection
 from app.services.paper_store import get_stored_paper, save_extracted_paper
 from app.services.pdf_extractor import extract_pdf
 from app.services.pdf_validator import MAX_FILE_SIZE, PDFValidationError
@@ -83,3 +86,35 @@ def read_paper(paper_id: UUID, db: Session = Depends(get_db)):
         )
 
     return result
+
+
+class SelectionAudioSource(BaseModel):
+    kind: Literal["selection"]
+    page_number: int = Field(strict=True, ge=1)
+    start_offset: int = Field(strict=True, ge=0)
+    end_offset: int = Field(strict=True, gt=0)
+
+
+class SectionAudioSource(BaseModel):
+    kind: Literal["section"]
+    page_number: int = Field(strict=True, ge=1)
+    heading_offset: int = Field(strict=True, ge=0)
+
+
+@router.post("/{paper_id}/audio-source")
+def resolve_audio_source(
+    paper_id: UUID,
+    request: Annotated[
+        SelectionAudioSource | SectionAudioSource, Field(discriminator="kind")
+    ],
+    db: Session = Depends(get_db),
+):
+    pages = read_paper(paper_id, db)["passages"]
+    try:
+        if isinstance(request, SelectionAudioSource):
+            return map_audio_selection(
+                pages, request.page_number, request.start_offset, request.end_offset
+            )
+        return map_audio_section(pages, request.page_number, request.heading_offset)
+    except ValueError as exc:
+        raise HTTPException(status_code=422, detail=str(exc)) from exc
