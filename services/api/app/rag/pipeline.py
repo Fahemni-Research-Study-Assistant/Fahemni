@@ -1,5 +1,6 @@
 """Unified single-paper RAG pipeline for Fahemni."""
 
+import re
 from collections.abc import Callable
 from dataclasses import asdict
 
@@ -185,7 +186,26 @@ class RAGPipeline:
         )
 
         if not references:
-            return insufficient_response()
+            # Recover only a complete, verbatim sentence from the supplied context.
+            # Never infer a citation from retrieval rank or a partial text match.
+            matches = [
+                passage for passage in passages
+                if answer in re.split(r"(?<=[.!?])\s+|\n+", passage.text.strip())
+            ]
+            if len(matches) == 1 and answer.endswith((".", "!", "?")):
+                source = matches[0]
+                answer += f" [{source.paper_id}:{source.passage_id}]"
+                references = [(source.paper_id, source.passage_id)]
+            else:
+                answer = self.generate(
+                    prompt + "\nReturn a direct answer with exact allowed citations. "
+                    "If unsupported, return the insufficient evidence response."
+                ).strip()
+                if not answer or answer == INSUFFICIENT_EVIDENCE:
+                    return insufficient_response()
+                references = list(dict.fromkeys(CITATION_PATTERN.findall(answer)))
+                if not references:
+                    return insufficient_response()
 
         citations = [
             Citation(

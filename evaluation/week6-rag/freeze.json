@@ -1,0 +1,34 @@
+{
+  "version": 1,
+  "environment": {
+    "OLLAMA_MODEL": "qwen2.5:3b",
+    "OLLAMA_NUM_CTX": "16384",
+    "OLLAMA_TEMPERATURE": "0",
+    "OLLAMA_TIMEOUT": "600",
+    "PODCAST_TEMPERATURE": "0.2"
+  },
+  "retrieval": {
+    "model": "BAAI/bge-small-en-v1.5",
+    "backend": "FAISS IndexFlatIP",
+    "normalize_embeddings": true,
+    "default_top_k": 3,
+    "max_context_chars": 6000,
+    "chunk_size": 1000,
+    "overlap": 150
+  },
+  "source_sha256": {
+    "services/api/app/llm/ollama.py": "a261ef4b293180d1ea9cf4415222399c3d6d6f132a5bb1e5dde6276ff4b033dd",
+    "services/api/app/rag/api_schemas.py": "dade96362e651d0138cb42f3aa3b3ba5b03d18e958fe81accf12f360f997c2d0",
+    "services/api/app/rag/rag_schemas.py": "3d603462591418eb538a1c834ec6eee706c7ecaa3957173a70db089419eea5ef",
+    "services/api/app/rag/generation.py": "d19aba83e5a3ad0461ef487c71451b32900e876b0010920819931e6fd490fc5a",
+    "services/api/app/rag/pipeline.py": "7809b5389b70be7ab584a567fda91dd4a426aebf22246f59a7b15328e5314d3c",
+    "services/api/app/rag/study_features.py": "a026ae15ca6a292a4c445dd7cf8314c347962051a0979f2e284ad6f7149243ee",
+    "services/api/app/rag/retrieval_prototype.py": "7965f1156bd4a7535b5785fd0450633cb764942930282d1bd10a2378dd11973c",
+    "services/api/app/rag/passage_preparation.py": "78a2988da6980b472e78a32e135786398f114fa9f3f2e437cff5a046f673479c",
+    "services/api/app/rag/citation_validator.py": "d97ef6f2b5a63bc107166d12526a45d8625d42f7dbceccd67e92258b872fc273",
+    "services/api/app/routers/rag.py": "82856a05067634c03839d3f17d32dedd283b77c24974f5275ac989b3f44769fc",
+    "services/api/app/routers/podcast.py": "835f77646130f63d260d3ba35778bfec954582ded73ba3ed3d6566ae985be833",
+    "services/api/app/audio_podcast.py": "83970323a2997bb6d071fec46167f2a2b76d11f2acee56e9eb1129de7765d21e",
+    "services/api/app/concepts/prompt.py": "d4eb03db493703a6ae9a54587cc3beae8f80145c3da705549008da40963607aa"
+  }
+}
