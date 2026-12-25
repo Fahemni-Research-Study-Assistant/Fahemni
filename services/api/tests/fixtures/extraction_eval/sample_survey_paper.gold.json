@@ -1,0 +1,18 @@
+{
+  "schema_version": "1.0",
+  "paper": "sample_survey_paper.pdf",
+  "title": "How Recommender Systems Choose What You See: A Survey",
+  "labelled_by": "draft, not yet checked by a person",
+  "labelled_on": "2026-12-25",
+  "paper_answers": {},
+  "experiments": [],
+  "absent": {
+    "model": "The survey trains and evaluates nothing itself.",
+    "dataset": "The survey trains and evaluates nothing itself.",
+    "accuracy": "The survey trains and evaluates nothing itself.",
+    "optimizer": "The survey trains and evaluates nothing itself."
+  },
+  "ignored": {
+    "task": "A survey has a scope rather than a task; readers would answer differently."
+  }
+}
