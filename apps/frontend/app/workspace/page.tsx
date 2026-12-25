@@ -7,6 +7,8 @@ import PDFReader, {
   type StudyNote,
 } from "./components/PDFReader";
 import ConceptsPanel from "./components/ConceptsPanel";
+import AudioPanel from "./components/AudioPanel";
+import type { AudioSelection } from "./audioSelection";
 
 import { createNote, listNotes, type NoteDraft } from "./notesApi";
 
@@ -28,6 +30,8 @@ export default function WorkspacePage() {
   const loadController = useRef<AbortController | null>(null);
   const [loadingNotes, setLoadingNotes] = useState(false);
   const [notesError, setNotesError] = useState("");
+  const [audioSelection, setAudioSelection] =
+  useState<AudioSelection | null>(null);
 
   useEffect(() => () => loadController.current?.abort(), []);
 
@@ -58,11 +62,12 @@ export default function WorkspacePage() {
     }
   }
 
-  function handlePaperChange(id: string) {
-    activePaper.current = id;
-    setPaperId(id);
-    void loadSavedNotes(id);
-  }
+function handlePaperChange(id: string) {
+  activePaper.current = id;
+  setAudioSelection(null);
+  setPaperId(id);
+  void loadSavedNotes(id);
+}
 
   async function handleSaveNote(draft: NoteDraft) {
     const saved = await createNote(draft);
@@ -154,12 +159,13 @@ export default function WorkspacePage() {
         className={`fa-study-grid ${isDragging ? "select-none" : ""}`}
       >
         <div className="fa-study-reader">
-          <PDFReader
-            onSaveNote={handleSaveNote}
-            onClearNotes={handleClearNotes}
-            paperId={paperId}
-            onPaperChange={handlePaperChange}
-          />
+<PDFReader
+  onSaveNote={handleSaveNote}
+  onClearNotes={handleClearNotes}
+  paperId={paperId}
+  onPaperChange={handlePaperChange}
+  onAudioSelection={setAudioSelection}
+/>
         </div>
 
         <div
@@ -271,7 +277,19 @@ export default function WorkspacePage() {
             </section>
 
             {paperId ? (
-              <ConceptsPanel key={paperId} paperId={paperId} />
+              <>
+  <ConceptsPanel key={paperId} paperId={paperId} />
+<AudioPanel
+  key={`audio-${paperId}`}
+  paperId={paperId}
+  selection={
+    audioSelection?.paperId === paperId
+      ? audioSelection
+      : null
+  }
+  onClearSelection={() => setAudioSelection(null)}
+/>
+</>
             ) : (
               <section className="fa-study-card">
                 <div className="flex items-center gap-2">

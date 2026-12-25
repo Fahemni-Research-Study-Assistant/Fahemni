@@ -4,6 +4,7 @@ import { useEffect, useRef, useState } from "react";
 import dynamic from "next/dynamic";
 import type { NoteDraft } from "../notesApi";
 import { FileText, BookOpen, Upload } from "lucide-react";
+import type { AudioSelection } from "../audioSelection";
 
 const PDFViewer = dynamic(
   () => import("./PDFViewer"),
@@ -32,6 +33,7 @@ interface PDFReaderProps {
   onClearNotes: () => void;
   paperId: string | null;
   onPaperChange: (id: string) => void;
+  onAudioSelection: (selection: AudioSelection) => void;
 }
 
 export default function PDFReader({
@@ -39,6 +41,7 @@ export default function PDFReader({
   onClearNotes,
   paperId,
   onPaperChange,
+  onAudioSelection,
 }: PDFReaderProps) {
   const [file, setFile] = useState<File | null>(null);
   const [fileUrl, setFileUrl] = useState<string | null>(null);
@@ -272,6 +275,31 @@ export default function PDFReader({
     });
   }
 
+  function handleAudioSelection(
+  kind: "selection" | "section"
+) {
+  if (
+    !paperId ||
+    !selectedText.trim() ||
+    pendingRef.current ||
+    savingRef.current
+  ) {
+    return;
+  }
+
+  onAudioSelection({
+    paperId,
+    pageNumber,
+    text: selectedText,
+    kind,
+  });
+
+  window.getSelection()?.removeAllRanges();
+  setSelectedText("");
+  setToolbarPosition(null);
+}
+
+
   // Copy selected text
   async function handleCopy() {
     try {
@@ -466,36 +494,57 @@ export default function PDFReader({
         className="relative min-h-0 min-w-0 flex-1 overflow-auto bg-[#e1e7ee] p-4 md:p-6"
       >
         {/* Selection Toolbar */}
-        {selectedText && toolbarPosition && (
-          <div
-            className="absolute z-50 flex items-center gap-1.5 rounded-xl border border-[#d8cde8] bg-[#fffcf9] p-1.5 shadow-xl shadow-[#172b43]/20"
-            style={{
-              top: toolbarPosition.top,
-              left: toolbarPosition.left,
-            }}
-          >
-            <button
-              type="button"
-              onMouseDown={(event) => event.preventDefault()}
-              onClick={handleCopy}
-              className="rounded-lg px-3 py-2 text-xs font-medium text-[#29445f] transition hover:bg-[#e2eaf3] hover:text-[#172b43] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#8e80ad]"
-            >
-              Copy
-            </button>
 
-            <div className="h-5 w-px bg-[#d5dce5]" />
+{selectedText && toolbarPosition && (
+  <div
+    className="absolute z-50 grid grid-cols-2 gap-1.5 rounded-xl border border-[#d8cde8] bg-[#fffcf9] p-1.5 shadow-xl shadow-[#172b43]/20"
+    style={{
+      top: toolbarPosition.top,
+      left: toolbarPosition.left,
+    }}
+    onMouseUp={(event) => event.stopPropagation()}
+    onTouchEnd={(event) => event.stopPropagation()}
+  >
+    <button
+      type="button"
+      onMouseDown={(event) => event.preventDefault()}
+      onClick={handleCopy}
+      className="rounded-lg px-3 py-2 text-xs font-medium text-[#29445f] hover:bg-[#e2eaf3] focus-visible:ring-2 focus-visible:ring-[#8e80ad]"
+    >
+      Copy
+    </button>
 
-            <button
-              type="button"
-              onMouseDown={(event) => event.preventDefault()}
-              onClick={handleSaveNote}
-              disabled={savingNote || pending !== null}
-              className="rounded-lg bg-[#29445f] px-3 py-2 text-xs font-semibold text-white transition hover:bg-[#172b43] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#8e80ad]"
-            >
-              {savingNote ? "Saving..." : "Save Note"}
-            </button>
-          </div>
-        )}
+    <button
+      type="button"
+      onMouseDown={(event) => event.preventDefault()}
+      onClick={handleSaveNote}
+      disabled={savingNote || pending !== null}
+      className="rounded-lg bg-[#29445f] px-3 py-2 text-xs font-semibold text-white disabled:opacity-50"
+    >
+      {savingNote ? "Saving..." : "Save Note"}
+    </button>
+
+    <button
+      type="button"
+      onMouseDown={(event) => event.preventDefault()}
+      onClick={() => handleAudioSelection("selection")}
+      disabled={!paperId || savingNote || pending !== null}
+      className="rounded-lg bg-[#665185] px-3 py-2 text-xs font-medium text-white disabled:opacity-50"
+    >
+      Read selection
+    </button>
+
+    <button
+      type="button"
+      onMouseDown={(event) => event.preventDefault()}
+      onClick={() => handleAudioSelection("section")}
+      disabled={!paperId || savingNote || pending !== null}
+      className="rounded-lg border border-[#665185] px-3 py-2 text-xs font-medium text-[#665185] disabled:opacity-50"
+    >
+      Read section
+    </button>
+  </div>
+)}
 
         {/* Empty State */}
         {!fileUrl && (

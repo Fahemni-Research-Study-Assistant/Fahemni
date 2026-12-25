@@ -1,0 +1,19 @@
+
+# Optional real speech synthesis configuration.
+# Use together with compose.yaml.
+# The default deployment remains unchanged.
+
+services:
+  worker:
+    build:
+      target: audio-worker
+
+    environment:
+      AUDIO_SYNTHESIZER: "app.audio.piper_synth:create_synthesizer"
+      PIPER_MODEL_PATH: "/audio/voices/en_US-lessac-medium.onnx"
+
+    volumes:
+      - type: bind
+        source: "${PIPER_VOICES_DIR:?Set PIPER_VOICES_DIR}"
+        target: /audio/voices
+        read_only: true

@@ -14,6 +14,7 @@ services:
     restart: unless-stopped
 
   api:
+    init: true
     build:
       context: ./services/api
       dockerfile: Dockerfile
@@ -46,6 +47,7 @@ services:
     restart: unless-stopped
 
   worker:
+    init: true
     build:
       context: ./services/api
       dockerfile: Dockerfile
