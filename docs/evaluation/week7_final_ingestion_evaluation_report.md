@@ -94,3 +94,26 @@ External network calls are mocked to make tests deterministic; local PostgreSQL 
 ## 8. Release note and submission
 
 Adds deterministic, repeatable final ingestion/access checks and documents expected API responses and limitations. Submit the test file and report through a PR referencing `Closes #31` **only when** all acceptance criteria are met, including passing CI and review. No `.env`, credentials, private PDFs, downloaded model weights, `.bak` files, or cached `.pyc` files are included.
+
+
+## Pull Request and CI Verification
+
+- Pull request: https://github.com/Fahemni-Research-Study-Assistant/Fahemni/pull/79
+- Reviewer: Salma-Mohamedd
+- Review decision: Approved
+- GitHub Actions: 14 checks passed, 0 failed, 0 pending
+- Targeted evaluation: 15 tests passed
+- Full backend baseline: 464 passed, 2 skipped, 0 failed
+
+### Final Integration Verification
+
+The full backend test results above represent the Week 7 branch
+before integration of the separate Week 5 and Week 6 changes.
+
+After those pull requests are merged into main, rerun:
+
+    python -m pytest tests/ -q --tb=short
+
+Record the final results here after the combined integration run.
+Do not treat the branch-specific baseline as a completed
+post-integration test.
