@@ -195,7 +195,16 @@ def test_invalid_transcript_is_rejected_by_storage(client, paper, session):
 
 def test_podcast_records_run_through_the_same_pipeline(client, paper, session):
     record = create(client, paper, kind="podcast")
-    assert run(record, session)["status"] == "finished"
+    outcome = run(record, session)
+    assert outcome["status"] == "finished", outcome
+
+    saved = client.get(f"/audio-records/{record['audio_id']}")
+    assert saved.status_code == 200
+    payload = saved.json()
+    assert payload["transcript"] == PAGES[0]
+    assert payload["segments"][0]["evidence"] == [
+        {"source_position": 0, "quote": PAGES[0]}
+    ]
 
 
 def test_second_worker_on_the_same_job_is_skipped(client, paper, session, db):

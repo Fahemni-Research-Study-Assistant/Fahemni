@@ -111,12 +111,22 @@ class FakeSynthesizer:
         segments, clock = [], 0
         for position, text in enumerate(request.sources):
             duration = _MS_PER_WORD * max(1, len(text.split()))
-            segments.append({
+            segment = {
                 "text": text,
                 "source_positions": [position],
                 "start_ms": clock,
                 "end_ms": clock + duration,
-            })
+            }
+            if request.kind == "podcast":
+                quote = text.strip()[:500].rstrip()
+                if len(quote) < 8:
+                    raise SynthesisError(
+                        "Podcast source is too short for valid evidence."
+                    )
+                segment["evidence"] = [
+                    {"source_position": position, "quote": quote}
+                ]
+            segments.append(segment)
             clock += duration
             progress(position + 1, len(request.sources))
         return SpeechResult(audio=silent_wav(clock), media_type="audio/wav", segments=segments)

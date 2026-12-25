@@ -1,5 +1,6 @@
 """Week 4 podcast modes, source grounding, and model-settings regression tests."""
 
+import os
 from uuid import uuid4
 
 import pytest
@@ -8,6 +9,9 @@ from app.audio_podcast import (
     PodcastScriptRequest,
     build_podcast_script,
 )
+
+os.environ.setdefault("DATABASE_URL", "sqlite:///:memory:")
+
 from app.routers import podcast as podcast_router
 
 PAPER_ID = str(uuid4())
