@@ -1,0 +1,18 @@
+{
+  "schema_version": "1.0",
+  "paper": "sample_concept_paper.pdf",
+  "title": "Training Neural Networks with Gradient Descent: A Short Primer",
+  "labelled_by": "draft, not yet checked by a person",
+  "labelled_on": "2026-12-25",
+  "paper_answers": {},
+  "experiments": [],
+  "absent": {
+    "model": "The primer reports no experiment.",
+    "dataset": "The primer reports no experiment.",
+    "accuracy": "The primer reports no experiment."
+  },
+  "ignored": {
+    "task": "A primer has a topic rather than a task; readers would answer differently.",
+    "optimizer": "Gradient descent is explained, but nothing is trained with it."
+  }
+}
