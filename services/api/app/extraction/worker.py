@@ -3,7 +3,7 @@
 Follows Salma's durable job protocol (app/services/workflow_store.py):
 
     claim -> one model call -> checkpoint -> complete-extraction
-                    \\-> fail -> (transient error) retry -> claim again
+                    \\-> fail (+ retry at once if transient) -> wait -> claim again
 
 - The requested fields are read from the claimed job, so a restarted worker
   rebuilds its instructions from the database, not from memory.
@@ -212,14 +212,28 @@ def run_once(job_id: str, model, session_factory, allow_retry: bool = False) -> 
             raise
 
     def fail(exc: Exception, transient: bool) -> dict:
+        """Mark the job failed, or put it straight back in the queue for a retry.
+
+        Both steps share one transaction: a paper that only waits for its retry never
+        looks failed, so the batch is not reported complete, and if this worker dies
+        during the wait, the job is still queued for another one.
+        """
+        again = transient and allow_retry
         try:
-            wf = write("fail", FailWrite(owner_token=token, expected_revision=revision,
-                                         error_message=_sanitize(exc)))
-        except _Lost as lost:
-            return {"status": "lost", "reason": str(lost)}
-        return {"status": "retry" if transient and allow_retry else "failed",
-                "error": _sanitize(exc),
-                "attempts": wf.attempts, "revision": wf.revision}
+            with _transaction(session_factory) as db:
+                from app.services import workflow_store as store
+
+                _, wf = store.fail(db, job_uuid, FailWrite(
+                    owner_token=token, expected_revision=revision, error_message=_sanitize(exc)))
+                if again:
+                    _, wf = store.retry(db, job_uuid, RetryWrite(expected_revision=wf.revision))
+                attempts = wf.attempts
+        except HTTPException as lost:
+            if lost.status_code != 409:
+                raise
+            return {"status": "lost", "reason": str(lost.detail)}
+        return {"status": "retry" if again else "failed", "error": _sanitize(exc),
+                "attempts": attempts}
 
     try:
         if paper is None:
@@ -272,13 +286,5 @@ def run_extraction_job(job_id: str, model=None, session_factory=None, sleep=time
         outcome = run_once(job_id, model, session_factory, allow_retry=attempt < attempts - 1)
         if outcome["status"] != "retry":
             return outcome
-        sleep(delays[min(attempt, len(delays) - 1)])
-        try:
-            with _transaction(session_factory) as db:
-                from app.services import workflow_store as store
-
-                store.retry(db, UUID(str(job_id)),
-                            RetryWrite(expected_revision=outcome["revision"]))
-        except HTTPException as exc:  # someone else retried or claimed it meanwhile
-            return {"status": "skipped", "reason": str(exc.detail)}
+        sleep(delays[min(attempt, len(delays) - 1)])  # the job is queued meanwhile
     return outcome

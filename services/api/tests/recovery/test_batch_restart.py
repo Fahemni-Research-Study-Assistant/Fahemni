@@ -16,6 +16,7 @@ from uuid import UUID, uuid4
 import pytest
 from app.database import SessionLocal
 from app.extraction import dispatch, worker
+from app.llm.ollama import LLMUnavailableError
 from app.main import app
 from app.models import Job, Paper, Passage
 from app.services import workflow_store as store
@@ -34,6 +35,7 @@ from fastapi.testclient import TestClient
 from rq import SimpleWorker
 from rq.exceptions import NoSuchJobError
 from rq.job import Job as RQJob
+from rq.job import JobStatus
 from sqlalchemy import delete, func, select
 from sqlalchemy.exc import OperationalError
 
@@ -235,6 +237,26 @@ def test_batch_survives_losing_the_redis_queue(make_batch, rq_queue):
     batch.assert_saved_once()
 
 
+@pytest.mark.parametrize("rq_status", [JobStatus.QUEUED, JobStatus.STARTED])
+def test_worker_killed_just_before_it_claims_the_paper(make_batch, rq_queue, rq_status):
+    """The job has left the RQ queue but the database never saw a claim: queue it again.
+
+    RQ still calls it "queued" for a moment after a worker took it, then "started".
+    """
+    batch = make_batch(1)
+    rq_id = batch.post("run")["rq_job_ids"][0]
+    rq_queue.remove(rq_id)
+    RQJob.fetch(rq_id, connection=rq_queue.connection).set_status(rq_status)
+
+    again = batch.post("run")["rq_job_ids"]
+    assert again != [rq_id]
+    assert batch.post("run")["rq_job_ids"] == again  # still only one waiting copy
+    assert rq_queue.count == 1
+    rq_queue.work()
+    assert batch.progress()["complete"] is True
+    batch.assert_saved_once()
+
+
 def test_pressing_run_many_times_does_the_work_once(make_batch, rq_queue):
     batch = make_batch(3)
     replies = [batch.post("run") for _ in range(4)]
@@ -313,7 +335,31 @@ def test_unexpected_error_fails_the_paper_at_once(make_batch):
     assert batch.work("Model N1")["status"] == "skipped"  # waits for an explicit retry
 
 
-def test_short_database_outage_is_retried_without_leaking_sql(make_batch, monkeypatch):
+def test_batch_is_not_complete_while_a_retry_is_waiting(make_batch, rq_queue):
+    """The waiting paper is queued, not failed: progress stays open, and another
+    worker can take over if this one dies during the wait."""
+    batch = make_batch(1)
+    errors, seen = [LLMUnavailableError("Ollama is not running")], []
+
+    def fail_once(name):
+        if errors:
+            raise errors.pop()
+
+    def wait(seconds):
+        seen.append(batch.progress())
+        assert batch.post("run")["enqueued"] == [batch.jobs["Model N1"]]
+        rq_queue.work()
+
+    outcome = worker.run_extraction_job(
+        batch.jobs["Model N1"], LoggedModel(batch.log, before_reply=fail_once), sleep=wait)
+    assert seen[0]["complete"] is False
+    assert seen[0]["counts"] == {"queued": 1, "started": 0, "finished": 0, "failed": 0}
+    assert outcome["status"] == "skipped"  # the other worker finished it during the wait
+    assert batch.progress()["complete"] is True
+    batch.assert_saved_once()
+
+
+def test_short_database_outage_is_retried(make_batch, monkeypatch):
     batch = make_batch(1)
     real, down = store.complete_extraction, [True]
 
@@ -323,12 +369,19 @@ def test_short_database_outage_is_retried_without_leaking_sql(make_batch, monkey
         return real(*args)
 
     monkeypatch.setattr(store, "complete_extraction", flaky)
-    errors = []
-    outcome = worker.run_extraction_job(
-        batch.jobs["Model N1"], LoggedModel(batch.log),
-        sleep=lambda seconds: errors.append(batch.paper("Model N1")["error"]))
+    outcome = batch.work("Model N1")
     assert outcome["status"] == "finished" and outcome["attempts"] == 2
-    assert "database" in errors[0].lower()
-    assert "secret" not in errors[0] and "private" not in errors[0]
     assert batch.calls() == ["Model N1"]  # the answer came from the checkpoint
     batch.assert_saved_once()
+
+
+def test_lasting_database_error_never_shows_sql_or_paper_text(make_batch, monkeypatch):
+    batch = make_batch(1)
+
+    def down(*args):
+        raise OperationalError("SELECT secret", {"p": "private text"}, Exception("closed"))
+
+    monkeypatch.setattr(store, "complete_extraction", down)
+    assert batch.work("Model N1")["status"] == "failed"
+    error = batch.paper("Model N1")["error"]
+    assert "database" in error and "secret" not in error and "private" not in error

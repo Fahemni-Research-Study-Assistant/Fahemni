@@ -20,7 +20,7 @@ RQ worker, per paper:
       prompt Qwen -> parse each answer -> ground quotes -> check values
   checkpoint (result saved in the cursor; lease renewed)
   complete-extraction (result + finished status in one transaction)
-  on error: fail -> automatic retry for transient errors (Ollama down, bad JSON)
+  on error: fail; transient errors (Ollama down, bad JSON) go straight back to queued
 GET  /collections/{cid}/batches/{bid}/progress (Rama)  counts, % done, per-paper state
 POST /collections/{cid}/batches/{bid}/retry-failed     re-queue failed papers only
 GET  /collections/{cid}/extractions          (Salma)  results for the comparison table
@@ -113,11 +113,12 @@ The stored quote is always the paper's own words, so Salma's source check accept
 | Situation | Behaviour |
 |---|---|
 | One paper fails | Only that job is `failed`; the others continue |
-| Ollama down, model missing, invalid JSON | Retried automatically: up to `EXTRACTION_MAX_ATTEMPTS` (3) with backoff 10 s, 30 s |
+| Ollama down, model missing, invalid JSON | Retried automatically: up to `EXTRACTION_MAX_ATTEMPTS` (3) with backoff 10 s, 30 s. While it waits, the paper is `queued`, not `failed`, so the batch is not reported complete too early |
 | No text in the PDF, unusable reply, bad settings | Failed at once (retrying would not help); retry by hand after fixing |
 | Short database outage | Retried automatically like Ollama; an answer already in the checkpoint is reused. The saved error never contains SQL or paper text |
 | Unexpected error (a bug, RQ time limit) | Failed at once with the reason, so the paper does not look busy until its lease ends |
 | Worker crashes mid-paper | Lease expires; `run` re-enqueues it; if the model had already answered, that result is reused from the checkpoint |
+| Worker dies after taking a job from Redis, before claiming it | `run` queues a second copy at once, without waiting for a lease |
 | Redis loses its queue | Jobs are still `queued` in PostgreSQL; `run` enqueues them again |
 | Paper already has a different saved result in this collection | Failed with "An extraction already exists"; the saved result is not changed |
 | Model call slower than the lease | A heartbeat thread renews the lease every third of it |
@@ -138,12 +139,16 @@ the lease is expired by hand instead of waiting:
 |---|---|
 | Worker killed during the model call, 5-paper batch | All 5 finish; only the interrupted paper is read twice |
 | Worker killed after the answer, before saving | Finishes without a second model call |
+| Worker killed between taking a job and claiming it | `run` queues it again and the batch finishes |
+| Batch checked while a paper waits for its automatic retry | Paper is `queued`; the batch is not complete |
 | Redis queue lost | `run` restores it and the batch finishes |
 | `run` pressed 4 times; same batch created twice | One job and one model call per paper |
 | 4 workers on the same paper | 1 finishes, 3 are skipped |
 | Frozen worker wakes after another finished the paper | It cannot overwrite the result |
 
 In the tests that save results, each paper ends with exactly one saved extraction.
+
+Batches of 20 to 60 papers, with a fake model and with Qwen: `batch-load-test.md`.
 
 ## Configuration
 
@@ -173,11 +178,11 @@ then `POST …/run`; the Compose `worker` service processes the queue.
 
 ```powershell
 python -m pytest tests/test_extraction_builder.py tests/test_extraction_worker.py tests/test_extraction_runs_api.py -v
-python -m pytest tests/recovery/test_batch_restart.py -v
+python -m pytest tests/recovery/test_batch_restart.py tests/recovery/test_batch_load.py -v
 ```
 
 The model is faked; PostgreSQL is needed for the worker/API tests, Redis is not
-(the queue is faked). The restart tests also need Redis (`REDIS_URL`).
+(the queue is faked). The restart and load tests also need Redis (`REDIS_URL`).
 
 ## Recorded real-model run
 
