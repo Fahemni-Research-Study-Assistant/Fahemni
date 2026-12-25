@@ -2,6 +2,7 @@
 
 import { useEffect, useRef, useState } from "react";
 import { Network } from "lucide-react";
+import ConceptFlow from "./ConceptFlow";
 import {
   buildGraph,
   inLearningOrder,
@@ -11,45 +12,6 @@ import {
 } from "../conceptsApi";
 
 const ROW = 44;
-const GUTTER = 56;
-
-/** Arcs from each prerequisite down to the concept that needs it. */
-function LinkArcs({ graph }: { graph: ConceptGraph }) {
-  const row = new Map(graph.learning_order.map((id, index) => [id, index]));
-  const height = graph.learning_order.length * ROW;
-  const y = (id: string) => (row.get(id) ?? 0) * ROW + ROW / 2;
-
-  return (
-    <svg
-      width={GUTTER}
-      height={height}
-      className="absolute left-0 top-0"
-      aria-hidden="true"
-    >
-      <defs>
-        <marker id="concept-arrow" viewBox="0 0 8 8" refX="7" refY="4"
-          markerWidth="6" markerHeight="6" orient="auto">
-          <path d="M0 0 L8 4 L0 8 z" fill="#8a73ad" />
-        </marker>
-      </defs>
-      {graph.edges.map((edge) => {
-        const from = y(edge.prerequisite_id);
-        const to = y(edge.dependent_id);
-        const bend = Math.max(4, GUTTER - 14 - ((to - from) / ROW) * 9);
-        return (
-          <path
-            key={`${edge.prerequisite_id}>${edge.dependent_id}`}
-            d={`M${GUTTER - 4} ${from} C${bend} ${from}, ${bend} ${to}, ${GUTTER - 4} ${to}`}
-            fill="none"
-            stroke="#8a73ad"
-            strokeWidth="1.6"
-            markerEnd="url(#concept-arrow)"
-          />
-        );
-      })}
-    </svg>
-  );
-}
 
 /** Mount with key={paperId}, so a new paper never shows the previous paper's map. */
 export default function ConceptsPanel({ paperId }: { paperId: string }) {
@@ -132,7 +94,7 @@ export default function ConceptsPanel({ paperId }: { paperId: string }) {
 
       <p className="fa-muted mt-2 text-xs leading-5">
         {graph
-          ? "Learn from top to bottom. Each arrow goes from a concept to learn first to a concept that builds on it. Select a concept for details."
+          ? "Learn from top to bottom. Each arrow goes from a concept to learn first to a concept that builds on it. Zoom or pan to explore the map, and select a concept for details."
           : "Find the key concepts in this paper and what to learn first."}
       </p>
 
@@ -141,9 +103,17 @@ export default function ConceptsPanel({ paperId }: { paperId: string }) {
       )}
       {error && <p role="alert" className="mt-2 text-sm text-red-800">{error}</p>}
 
-      {graph && (
-        <div className="relative mt-3" style={{ paddingLeft: graph.edges.length ? GUTTER : 0 }}>
-          {graph.edges.length > 0 && <LinkArcs graph={graph} />}
+{graph && (
+  <div className="mt-3">
+    <ConceptFlow
+      graph={graph}
+      selected={selected}
+      onSelect={setSelected}
+    />
+
+    <p className="fa-muted mb-2 mt-3 text-xs font-semibold">
+      Recommended learning order
+    </p>
           <ol aria-label="Concepts in learning order">
             {concepts.map((concept, index) => (
               <li key={concept.concept_id} className="flex items-center" style={{ height: ROW }}>
