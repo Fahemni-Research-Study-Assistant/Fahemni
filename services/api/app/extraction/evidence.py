@@ -38,6 +38,35 @@ class Selection:
     partial: bool
 
 
+# Keep decimals, grouped digits, signed values, exponents and percent suffixes intact.
+NUMERIC_VALUE = re.compile(
+    r"[+−-]?(?:\d+(?:[, .]\d{3})+|\d+)(?:[.,]\d+)?"
+    r"(?:[eE][+−-]?\d+)?(?:[^\S\n]*[%‰])?|[+−-]?[.,]\d+(?:[^\S\n]*[%‰])?"
+)
+
+
+def _safe_boundary(text: str, position: int, *, right: bool) -> int:
+    """Move a cut out of a numeric value and its surrounding non-space token."""
+    for match in NUMERIC_VALUE.finditer(text):
+        if match.start() < position < match.end():
+            position = match.end() if right else match.start()
+            break
+    while 0 < position < len(text) and not (
+        text[position - 1].isspace() or text[position].isspace()
+    ):
+        position += 1 if right else -1
+    return position
+
+
+def _windows(text: str):
+    for nominal in range(0, len(text), CHUNK_SIZE - OVERLAP):
+        start = _safe_boundary(text, nominal, right=False)
+        end = _safe_boundary(text, min(nominal + CHUNK_SIZE, len(text)), right=True)
+        yield text[start:end]
+        if end == len(text):
+            break
+
+
 def select_evidence(paper: dict, fields: list[dict], budget: int, *,
                     retriever_factory=None, top_k: int = TOP_K) -> Selection:
     """Index once per paper, rank per field, interleave ranks for fair coverage.
@@ -63,9 +92,7 @@ def select_evidence(paper: dict, fields: list[dict], budget: int, *,
     for source in sources:
         fingerprints = set()
         text = source['text']
-        for start in range(0, len(text), CHUNK_SIZE - OVERLAP):
-            end = min(start + CHUNK_SIZE, len(text))
-            chunk = text[start:end]
+        for chunk in _windows(text):
             fingerprint = chunk.strip()
             if chunk.strip() and fingerprint not in fingerprints:
                 fingerprints.add(fingerprint)
@@ -76,8 +103,6 @@ def select_evidence(paper: dict, fields: list[dict], budget: int, *,
                     page_number=source['page_number'], source_id=source.get('source_id'),
                     section_title=source.get('section_title'), start_offset=None, end_offset=None,
                 ))
-            if end == len(text):
-                break
     retriever = retriever_factory()
     retriever.build_index(vectors)
     queues = []
@@ -134,7 +159,12 @@ def select_evidence(paper: dict, fields: list[dict], budget: int, *,
 
             if trial.skipped or trial.truncated:
                 if fallback is None and not selected and trial.passages:
-                    fallback = list(trial.passages.values())
+                    fallback = []
+                    for passage in trial.passages.values():
+                        original = candidate['text'].strip()
+                        end = _safe_boundary(original, len(passage['text']), right=False)
+                        if end:
+                            fallback.append({**passage, 'text': original[:end]})
                 continue
 
             selected.append(candidate)

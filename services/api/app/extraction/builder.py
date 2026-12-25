@@ -18,7 +18,7 @@ from typing import Protocol
 
 from app.concepts.grounding import locate_quote, normalize
 from app.concepts.prompt import build_user_prompt, prompt_char_budget
-from app.extraction.evidence import select_evidence
+from app.extraction.evidence import NUMERIC_VALUE, select_evidence
 from app.extraction.prompt import (
     PROMPT_VERSION,
     SYSTEM_PROMPT,
@@ -74,6 +74,12 @@ def _tokens(text: str) -> list[str]:
 
 def value_in_quotes(value: str, quotes: list[str]) -> bool:
     """True if the value (or nearly all its words/numbers) appears in the quotes."""
+    # Numeric claims must match complete values, not suffixes or fuzzy tokens.
+    numbers = NUMERIC_VALUE.findall(value)
+    if numbers:
+        available = {n for quote in quotes for n in NUMERIC_VALUE.findall(quote)}
+        if any(n not in available for n in numbers):
+            return False
     flat_value = normalize(value)[0]
     flat_quotes = " ".join(normalize(q)[0] for q in quotes)
     if flat_value and flat_value in flat_quotes:
@@ -94,6 +100,15 @@ def _ground_evidence(draft: DraftField, by_label: dict, searchable: list, paper_
             missing += 1
             continue
         passage, quote = found
+        # Grounding may match a substring inside a decimal. Reject such excerpts.
+        source = re.sub(r"\s+", " ", passage["text"]).strip()
+        spans = [m.span() for m in NUMERIC_VALUE.finditer(source)]
+        if not any(
+            not any(a < edge < b for a, b in spans for edge in (m.start(), m.end()))
+            for m in re.finditer(re.escape(quote), source)
+        ):
+            missing += 1
+            continue
         entry = {"paper_id": paper_id, "passage_id": str(passage["passage_id"]),
                  "page": passage["page_number"], "quote": quote}
         if entry not in evidence:

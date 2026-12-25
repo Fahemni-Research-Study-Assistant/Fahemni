@@ -129,3 +129,54 @@ def test_same_words_different_order_retained():
     result = select_evidence(p, FIELDS, 1800, retriever_factory=All, top_k=10)
     assert result.passages
     assert any('Alpha beats Beta' in x['text'] for x in result.passages)
+
+
+@pytest.mark.parametrize('value', ['91.2%', '-91.2%', '1,234.56', '1.2e-5', '91.2 %'])
+@pytest.mark.parametrize('boundary', [850, 1000])
+def test_numeric_chunk_boundaries(value, boundary):
+    from app.extraction.evidence import _windows
+
+    for offset in range(1, len(value)):
+        prefix = 'x ' * 600
+        prefix = prefix[:boundary - offset - 1] + ' '
+        text = prefix + value + ' accuracy ' + 'x ' * 1000
+        chunks = list(_windows(text))
+        for chunk in chunks:
+            # Every window intersecting the value must contain it in full.
+            assert not chunk.startswith(value[offset:] + ' accuracy')
+            assert not chunk.endswith(' ' + value[:offset])
+        assert any(value in chunk for chunk in chunks)
+
+
+def test_numeric_suffix_is_not_reported():
+    class Wrong(Model):
+        def chat_json(self, system, user, schema):
+            return {'paper': {'accuracy': {'status': 'reported', 'value': '1.2%',
+                    'evidence': [{'passage_id': 'P1', 'quote': '1.2% accuracy on Dataset X.'}]}},
+                    'experiments': []}
+
+    result, _ = build_extraction(paper(), FIELDS, Wrong(), retriever_factory=Retriever)
+    assert result['fields'][0]['status'] == 'needs_review'
+
+
+def test_full_quote_cannot_support_numeric_suffix():
+    from app.extraction.builder import value_in_quotes
+
+    assert not value_in_quotes('1.2%', ['Model achieved 91.2% accuracy.'])
+    assert value_in_quotes('91.2%', ['Model achieved 91.2% accuracy.'])
+
+
+def test_retrieval_budget_fallback_preserves_numeric_value(monkeypatch):
+    from app.extraction import evidence
+
+    # Force a budget cut inside a long numeric token, even without a nearby space.
+    monkeypatch.setattr(evidence, 'CHUNK_SIZE', 1000)
+    p = paper()
+    p['passages'] = [{'passage_id': 'a-result', 'page_number': 2,
+                      'text': 'Accuracy ' + '9' * 400 + '.2% ' + 'text ' * 500}]
+    class First(Retriever):
+        def search(self, query, top_k, paper_id):
+            return [{'paper_id': paper_id, 'passage_id': self.passages[0].passage_id}]
+
+    result = select_evidence(p, FIELDS, 300, retriever_factory=First)
+    assert result.passages[0]['text'].strip() == 'Accuracy'
