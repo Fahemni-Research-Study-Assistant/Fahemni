@@ -1,0 +1,636 @@
+{
+  "dataset": "synthetic-v1",
+  "sha256": "828d5ee06b1c3b46b997c7f41701682af659230e2f48908b80c62717863dac63",
+  "platform": "Windows-11-10.0.26300-SP0",
+  "python": "3.12.13",
+  "top_k": 5,
+  "repeats": 3,
+  "runs": {
+    "bm25": {
+      "metrics": {
+        "cpu_ms": 0.0,
+        "hit_at_5": 0.9375,
+        "latency_ms": 0.06506666088373297,
+        "recall_at_5": 0.9375
+      },
+      "cases": [
+        {
+          "id": "retrieval-1",
+          "ranked": [
+            "p1-c1",
+            "p2-c1",
+            "p3-c1",
+            "p4-c1",
+            "p5-c1"
+          ],
+          "metrics": {
+            "hit_at_5": 1.0,
+            "recall_at_5": 1.0,
+            "latency_ms": 0.07250002818182111,
+            "cpu_ms": 0.0
+          },
+          "index_seconds": 1.400010660290718e-06
+        },
+        {
+          "id": "retrieval-2",
+          "ranked": [
+            "p2-c1",
+            "p1-c1",
+            "p3-c1",
+            "p4-c1",
+            "p5-c1"
+          ],
+          "metrics": {
+            "hit_at_5": 1.0,
+            "recall_at_5": 1.0,
+            "latency_ms": 0.06539997411891818,
+            "cpu_ms": 0.0
+          },
+          "index_seconds": 1.400010660290718e-06
+        },
+        {
+          "id": "retrieval-3",
+          "ranked": [
+            "p3-c1",
+            "p1-c1",
+            "p2-c1",
+            "p4-c1",
+            "p5-c1"
+          ],
+          "metrics": {
+            "hit_at_5": 1.0,
+            "recall_at_5": 1.0,
+            "latency_ms": 0.06659998325631022,
+            "cpu_ms": 0.0
+          },
+          "index_seconds": 1.400010660290718e-06
+        },
+        {
+          "id": "retrieval-4",
+          "ranked": [
+            "p4-c1",
+            "p1-c1",
+            "p2-c1",
+            "p3-c1",
+            "p5-c1"
+          ],
+          "metrics": {
+            "hit_at_5": 1.0,
+            "recall_at_5": 1.0,
+            "latency_ms": 0.0659999786876142,
+            "cpu_ms": 0.0
+          },
+          "index_seconds": 1.400010660290718e-06
+        },
+        {
+          "id": "retrieval-5",
+          "ranked": [
+            "p5-c1",
+            "p6-c1",
+            "p8-c1",
+            "p1-c1",
+            "p2-c1"
+          ],
+          "metrics": {
+            "hit_at_5": 1.0,
+            "recall_at_5": 1.0,
+            "latency_ms": 0.06739998934790492,
+            "cpu_ms": 0.0
+          },
+          "index_seconds": 1.400010660290718e-06
+        },
+        {
+          "id": "retrieval-6",
+          "ranked": [
+            "p5-c1",
+            "p6-c1",
+            "p8-c1",
+            "p1-c1",
+            "p2-c1"
+          ],
+          "metrics": {
+            "hit_at_5": 1.0,
+            "recall_at_5": 1.0,
+            "latency_ms": 0.06500002928078175,
+            "cpu_ms": 0.0
+          },
+          "index_seconds": 1.400010660290718e-06
+        },
+        {
+          "id": "retrieval-7",
+          "ranked": [
+            "p7-c1",
+            "p5-c1",
+            "p6-c1",
+            "p8-c1",
+            "p4-c1"
+          ],
+          "metrics": {
+            "hit_at_5": 1.0,
+            "recall_at_5": 1.0,
+            "latency_ms": 0.06920000305399299,
+            "cpu_ms": 0.0
+          },
+          "index_seconds": 1.400010660290718e-06
+        },
+        {
+          "id": "retrieval-8",
+          "ranked": [
+            "p1-c1",
+            "p2-c1",
+            "p3-c1",
+            "p4-c1",
+            "p5-c1"
+          ],
+          "metrics": {
+            "hit_at_5": 0.0,
+            "recall_at_5": 0.0,
+            "latency_ms": 0.06280001252889633,
+            "cpu_ms": 0.0
+          },
+          "index_seconds": 1.400010660290718e-06
+        },
+        {
+          "id": "retrieval-unknown",
+          "ranked": [
+            "p5-c1",
+            "p7-c1",
+            "p6-c1",
+            "p8-c1",
+            "p4-c1"
+          ],
+          "metrics": {
+            "latency_ms": 0.06589997792616487,
+            "cpu_ms": 0.0
+          },
+          "index_seconds": 1.400010660290718e-06
+        },
+        {
+          "id": "biology-1",
+          "ranked": [
+            "p1-c1",
+            "p2-c1",
+            "p3-c1",
+            "p4-c1",
+            "p5-c1"
+          ],
+          "metrics": {
+            "hit_at_5": 1.0,
+            "recall_at_5": 1.0,
+            "latency_ms": 0.06669998401775956,
+            "cpu_ms": 0.0
+          },
+          "index_seconds": 9.00006853044033e-07
+        },
+        {
+          "id": "biology-2",
+          "ranked": [
+            "p2-c1",
+            "p1-c1",
+            "p3-c1",
+            "p4-c1",
+            "p5-c1"
+          ],
+          "metrics": {
+            "hit_at_5": 1.0,
+            "recall_at_5": 1.0,
+            "latency_ms": 0.062000006437301636,
+            "cpu_ms": 0.0
+          },
+          "index_seconds": 9.00006853044033e-07
+        },
+        {
+          "id": "biology-3",
+          "ranked": [
+            "p3-c1",
+            "p1-c1",
+            "p2-c1",
+            "p4-c1",
+            "p5-c1"
+          ],
+          "metrics": {
+            "hit_at_5": 1.0,
+            "recall_at_5": 1.0,
+            "latency_ms": 0.05979998968541622,
+            "cpu_ms": 0.0
+          },
+          "index_seconds": 9.00006853044033e-07
+        },
+        {
+          "id": "biology-4",
+          "ranked": [
+            "p4-c1",
+            "p7-c1",
+            "p5-c1",
+            "p1-c1",
+            "p2-c1"
+          ],
+          "metrics": {
+            "hit_at_5": 1.0,
+            "recall_at_5": 1.0,
+            "latency_ms": 0.06439996650442481,
+            "cpu_ms": 0.0
+          },
+          "index_seconds": 9.00006853044033e-07
+        },
+        {
+          "id": "biology-5",
+          "ranked": [
+            "p5-c1",
+            "p7-c1",
+            "p1-c1",
+            "p2-c1",
+            "p3-c1"
+          ],
+          "metrics": {
+            "hit_at_5": 1.0,
+            "recall_at_5": 1.0,
+            "latency_ms": 0.06539997411891818,
+            "cpu_ms": 0.0
+          },
+          "index_seconds": 9.00006853044033e-07
+        },
+        {
+          "id": "biology-6",
+          "ranked": [
+            "p6-c1",
+            "p8-c1",
+            "p4-c1",
+            "p1-c1",
+            "p2-c1"
+          ],
+          "metrics": {
+            "hit_at_5": 1.0,
+            "recall_at_5": 1.0,
+            "latency_ms": 0.06400002166628838,
+            "cpu_ms": 0.0
+          },
+          "index_seconds": 9.00006853044033e-07
+        },
+        {
+          "id": "biology-7",
+          "ranked": [
+            "p7-c1",
+            "p5-c1",
+            "p1-c1",
+            "p2-c1",
+            "p3-c1"
+          ],
+          "metrics": {
+            "hit_at_5": 1.0,
+            "recall_at_5": 1.0,
+            "latency_ms": 0.06290001329034567,
+            "cpu_ms": 0.0
+          },
+          "index_seconds": 9.00006853044033e-07
+        },
+        {
+          "id": "biology-8",
+          "ranked": [
+            "p8-c1",
+            "p7-c1",
+            "p5-c1",
+            "p1-c1",
+            "p2-c1"
+          ],
+          "metrics": {
+            "hit_at_5": 1.0,
+            "recall_at_5": 1.0,
+            "latency_ms": 0.06250001024454832,
+            "cpu_ms": 0.0
+          },
+          "index_seconds": 9.00006853044033e-07
+        },
+        {
+          "id": "biology-unknown",
+          "ranked": [
+            "p6-c1",
+            "p4-c1",
+            "p8-c1",
+            "p1-c1",
+            "p2-c1"
+          ],
+          "metrics": {
+            "latency_ms": 0.06269995355978608,
+            "cpu_ms": 0.0
+          },
+          "index_seconds": 9.00006853044033e-07
+        }
+      ]
+    },
+    "bge": {
+      "metrics": {
+        "cpu_ms": 120.65972222222223,
+        "hit_at_5": 1.0,
+        "latency_ms": 15.365705553752681,
+        "recall_at_5": 1.0
+      },
+      "cases": [
+        {
+          "id": "retrieval-1",
+          "ranked": [
+            "p1-c1",
+            "p2-c1",
+            "p4-c1",
+            "p6-c1",
+            "p5-c1"
+          ],
+          "metrics": {
+            "hit_at_5": 1.0,
+            "recall_at_5": 1.0,
+            "latency_ms": 15.191900019999593,
+            "cpu_ms": 125.0
+          },
+          "index_seconds": 0.03735159995267168
+        },
+        {
+          "id": "retrieval-2",
+          "ranked": [
+            "p2-c1",
+            "p1-c1",
+            "p4-c1",
+            "p3-c1",
+            "p8-c1"
+          ],
+          "metrics": {
+            "hit_at_5": 1.0,
+            "recall_at_5": 1.0,
+            "latency_ms": 14.901499962434173,
+            "cpu_ms": 125.0
+          },
+          "index_seconds": 0.03735159995267168
+        },
+        {
+          "id": "retrieval-3",
+          "ranked": [
+            "p3-c1",
+            "p1-c1",
+            "p4-c1",
+            "p2-c1",
+            "p6-c1"
+          ],
+          "metrics": {
+            "hit_at_5": 1.0,
+            "recall_at_5": 1.0,
+            "latency_ms": 15.606700035277754,
+            "cpu_ms": 125.0
+          },
+          "index_seconds": 0.03735159995267168
+        },
+        {
+          "id": "retrieval-4",
+          "ranked": [
+            "p4-c1",
+            "p1-c1",
+            "p5-c1",
+            "p6-c1",
+            "p2-c1"
+          ],
+          "metrics": {
+            "hit_at_5": 1.0,
+            "recall_at_5": 1.0,
+            "latency_ms": 14.585400000214577,
+            "cpu_ms": 78.125
+          },
+          "index_seconds": 0.03735159995267168
+        },
+        {
+          "id": "retrieval-5",
+          "ranked": [
+            "p5-c1",
+            "p4-c1",
+            "p6-c1",
+            "p1-c1",
+            "p8-c1"
+          ],
+          "metrics": {
+            "hit_at_5": 1.0,
+            "recall_at_5": 1.0,
+            "latency_ms": 14.834200032055378,
+            "cpu_ms": 125.0
+          },
+          "index_seconds": 0.03735159995267168
+        },
+        {
+          "id": "retrieval-6",
+          "ranked": [
+            "p6-c1",
+            "p5-c1",
+            "p1-c1",
+            "p4-c1",
+            "p2-c1"
+          ],
+          "metrics": {
+            "hit_at_5": 1.0,
+            "recall_at_5": 1.0,
+            "latency_ms": 15.373299946077168,
+            "cpu_ms": 125.0
+          },
+          "index_seconds": 0.03735159995267168
+        },
+        {
+          "id": "retrieval-7",
+          "ranked": [
+            "p7-c1",
+            "p6-c1",
+            "p5-c1",
+            "p1-c1",
+            "p8-c1"
+          ],
+          "metrics": {
+            "hit_at_5": 1.0,
+            "recall_at_5": 1.0,
+            "latency_ms": 15.810800017789006,
+            "cpu_ms": 125.0
+          },
+          "index_seconds": 0.03735159995267168
+        },
+        {
+          "id": "retrieval-8",
+          "ranked": [
+            "p8-c1",
+            "p5-c1",
+            "p2-c1",
+            "p6-c1",
+            "p1-c1"
+          ],
+          "metrics": {
+            "hit_at_5": 1.0,
+            "recall_at_5": 1.0,
+            "latency_ms": 14.871400024276227,
+            "cpu_ms": 125.0
+          },
+          "index_seconds": 0.03735159995267168
+        },
+        {
+          "id": "retrieval-unknown",
+          "ranked": [
+            "p5-c1",
+            "p6-c1",
+            "p8-c1",
+            "p7-c1",
+            "p2-c1"
+          ],
+          "metrics": {
+            "latency_ms": 13.659799995366484,
+            "cpu_ms": 125.0
+          },
+          "index_seconds": 0.03735159995267168
+        },
+        {
+          "id": "biology-1",
+          "ranked": [
+            "p1-c1",
+            "p3-c1",
+            "p2-c1",
+            "p6-c1",
+            "p4-c1"
+          ],
+          "metrics": {
+            "hit_at_5": 1.0,
+            "recall_at_5": 1.0,
+            "latency_ms": 17.03270000871271,
+            "cpu_ms": 125.0
+          },
+          "index_seconds": 0.04187800001818687
+        },
+        {
+          "id": "biology-2",
+          "ranked": [
+            "p2-c1",
+            "p1-c1",
+            "p3-c1",
+            "p4-c1",
+            "p5-c1"
+          ],
+          "metrics": {
+            "hit_at_5": 1.0,
+            "recall_at_5": 1.0,
+            "latency_ms": 14.863099961075932,
+            "cpu_ms": 125.0
+          },
+          "index_seconds": 0.04187800001818687
+        },
+        {
+          "id": "biology-3",
+          "ranked": [
+            "p3-c1",
+            "p1-c1",
+            "p2-c1",
+            "p5-c1",
+            "p4-c1"
+          ],
+          "metrics": {
+            "hit_at_5": 1.0,
+            "recall_at_5": 1.0,
+            "latency_ms": 18.33769999211654,
+            "cpu_ms": 125.0
+          },
+          "index_seconds": 0.04187800001818687
+        },
+        {
+          "id": "biology-4",
+          "ranked": [
+            "p4-c1",
+            "p7-c1",
+            "p5-c1",
+            "p3-c1",
+            "p1-c1"
+          ],
+          "metrics": {
+            "hit_at_5": 1.0,
+            "recall_at_5": 1.0,
+            "latency_ms": 15.522899979259819,
+            "cpu_ms": 125.0
+          },
+          "index_seconds": 0.04187800001818687
+        },
+        {
+          "id": "biology-5",
+          "ranked": [
+            "p5-c1",
+            "p4-c1",
+            "p6-c1",
+            "p3-c1",
+            "p7-c1"
+          ],
+          "metrics": {
+            "hit_at_5": 1.0,
+            "recall_at_5": 1.0,
+            "latency_ms": 14.802200021222234,
+            "cpu_ms": 125.0
+          },
+          "index_seconds": 0.04187800001818687
+        },
+        {
+          "id": "biology-6",
+          "ranked": [
+            "p6-c1",
+            "p7-c1",
+            "p4-c1",
+            "p1-c1",
+            "p2-c1"
+          ],
+          "metrics": {
+            "hit_at_5": 1.0,
+            "recall_at_5": 1.0,
+            "latency_ms": 14.815000002272427,
+            "cpu_ms": 93.75
+          },
+          "index_seconds": 0.04187800001818687
+        },
+        {
+          "id": "biology-7",
+          "ranked": [
+            "p7-c1",
+            "p8-c1",
+            "p5-c1",
+            "p2-c1",
+            "p4-c1"
+          ],
+          "metrics": {
+            "hit_at_5": 1.0,
+            "recall_at_5": 1.0,
+            "latency_ms": 15.398699964862317,
+            "cpu_ms": 125.0
+          },
+          "index_seconds": 0.04187800001818687
+        },
+        {
+          "id": "biology-8",
+          "ranked": [
+            "p8-c1",
+            "p7-c1",
+            "p6-c1",
+            "p2-c1",
+            "p5-c1"
+          ],
+          "metrics": {
+            "hit_at_5": 1.0,
+            "recall_at_5": 1.0,
+            "latency_ms": 15.597100020386279,
+            "cpu_ms": 125.0
+          },
+          "index_seconds": 0.04187800001818687
+        },
+        {
+          "id": "biology-unknown",
+          "ranked": [
+            "p7-c1",
+            "p8-c1",
+            "p4-c1",
+            "p6-c1",
+            "p5-c1"
+          ],
+          "metrics": {
+            "latency_ms": 15.378299984149635,
+            "cpu_ms": 125.0
+          },
+          "index_seconds": 0.04187800001818687
+        }
+      ]
+    }
+  },
+  "errors": {},
+  "onnx_decision": "retain standard BGE; feasibility not established"
+}
