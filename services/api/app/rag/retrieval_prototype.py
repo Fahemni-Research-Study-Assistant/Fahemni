@@ -1,6 +1,7 @@
 
 """BGE + FAISS semantic retrieval prototype for Fahemni."""
 
+from contextlib import nullcontext
 from dataclasses import dataclass
 
 import faiss
@@ -62,16 +63,21 @@ SAMPLE_PASSAGES = [
 class SemanticRetriever:
     """Index passages and retrieve semantically similar text."""
 
-    def __init__(self, model_name: str = MODEL_NAME):
-        self.model = SentenceTransformer(model_name)
+    def __init__(self, model_name: str = MODEL_NAME, *, model=None, encode_lock=None):
+        self.model = model if model is not None else SentenceTransformer(model_name)
+        self._encode_lock = encode_lock
         self.passages: list[Passage] = []
         self.index = None
+
+    def _encode(self, *args, **kwargs):
+        with self._encode_lock if self._encode_lock is not None else nullcontext():
+            return self.model.encode(*args, **kwargs)
 
     def build_index(self, passages: list[Passage]) -> None:
         if not passages:
             raise ValueError("Cannot build an index with no passages.")
 
-        embeddings = self.model.encode(
+        embeddings = self._encode(
             [passage.text for passage in passages],
             normalize_embeddings=True,
             convert_to_numpy=True,
@@ -95,7 +101,7 @@ class SemanticRetriever:
         if top_k < 1:
             raise ValueError("top_k must be at least 1.")
 
-        query_embedding = self.model.encode(
+        query_embedding = self._encode(
             [query],
             normalize_embeddings=True,
             convert_to_numpy=True,
