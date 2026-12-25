@@ -22,7 +22,7 @@
       "services/api/app/rag/api_schemas.py": "dade96362e651d0138cb42f3aa3b3ba5b03d18e958fe81accf12f360f997c2d0",
       "services/api/app/rag/rag_schemas.py": "3d603462591418eb538a1c834ec6eee706c7ecaa3957173a70db089419eea5ef",
       "services/api/app/rag/generation.py": "d19aba83e5a3ad0461ef487c71451b32900e876b0010920819931e6fd490fc5a",
-      "services/api/app/rag/pipeline.py": "7809b5389b70be7ab584a567fda91dd4a426aebf22246f59a7b15328e5314d3c",
+      "services/api/app/rag/pipeline.py": "d16e27e15fad13988cc2be17fe78dc14d3f2af908447c3ac785e60ffa499e97b",
       "services/api/app/rag/study_features.py": "a026ae15ca6a292a4c445dd7cf8314c347962051a0979f2e284ad6f7149243ee",
       "services/api/app/rag/retrieval_prototype.py": "7965f1156bd4a7535b5785fd0450633cb764942930282d1bd10a2378dd11973c",
       "services/api/app/rag/passage_preparation.py": "78a2988da6980b472e78a32e135786398f114fa9f3f2e437cff5a046f673479c",
@@ -31,6 +31,10 @@
       "services/api/app/routers/podcast.py": "835f77646130f63d260d3ba35778bfec954582ded73ba3ed3d6566ae985be833",
       "services/api/app/audio_podcast.py": "83970323a2997bb6d071fec46167f2a2b76d11f2acee56e9eb1129de7765d21e",
       "services/api/app/concepts/prompt.py": "d4eb03db493703a6ae9a54587cc3beae8f80145c3da705549008da40963607aa"
+    },
+    "model_identities": {
+      "ollama_digest": "357c53fb659c5076de1d65ccb0b397446227b71a42be9d1603d46168015c9e4b",
+      "bge_revision": "5c38ec7c405ec4b44b94cc5a9bb96e735b38267a"
     }
   },
   "qa": [
@@ -383,8 +387,8 @@
         ],
         "warnings": [
           "LLM output was not accepted or the prompt exceeded its budget; returned an extractive source overview, not an LLM-written script.",
-          "Section 6, attempt 1 rejected: Potential contradictory result polarity.",
-          "Section 6, attempt 2 rejected: Unsupported comparison or claim (significant). Use only the wording in the evidence.",
+          "Section 6, attempt 1 rejected: Unsupported comparison or claim (better). Use only the wording in the evidence.",
+          "Section 6, attempt 2 rejected: Potential contradictory result polarity.",
           "Evidence quotes are checked against their cited passages; this does not prove every paraphrased sentence is semantically entailed."
         ],
         "generation": {
@@ -393,15 +397,15 @@
           "temperature": 0.2,
           "num_ctx": 16384,
           "prompt_version": "podcast-script-v6",
-          "prompt_sha256": "815cfa0d3dcef38b4383671230f6fffe2e36e51c0b4e4a1cb0223d5c08977065",
+          "prompt_sha256": "a436aea636d6b53cfd95dc564cd5c8b3316065b1623831e35d1ee92d2cc96e5e",
           "input_sha256": "d0b9852a29bbf90165c2eaef72c04e4ec9d36903cecc7a33f0b3cf3ad244ffae",
           "duration_minutes_requested": 3,
           "passages_available": 3,
           "passages_sent": 3,
           "passages_skipped": 0,
           "passages_truncated": 0,
-          "prompt_characters": 5182,
-          "generation_seconds": 51.2162,
+          "prompt_characters": 5223,
+          "generation_seconds": 53.5578,
           "word_count": 350,
           "estimated_duration_minutes": 2.3333,
           "generation_attempts": 2,
@@ -824,10 +828,12 @@
         ],
         "warnings": [
           "LLM output was not accepted or the prompt exceeded its budget; returned an extractive source overview, not an LLM-written script.",
-          "Section 1, attempt 1 rejected: Missing evidence terms. Use the source terminology.",
-          "Section 2, attempt 1 rejected: Missing evidence terms. Use the source terminology.",
-          "Section 2, attempt 2 rejected: Unsupported comparison or claim (better). Use only the wording in the evidence.",
-          "2 passage(s) omitted from section prompts.",
+          "Section 1, attempt 1 rejected: Use a single host question only in interview mode.",
+          "Section 2, attempt 1 rejected: Remove labels, guarantees and claims of authorship.",
+          "Section 4, attempt 1 rejected: Use a single host question only in interview mode.",
+          "Section 5, attempt 1 rejected: Missing evidence terms. Use the source terminology.",
+          "Section 6, attempt 1 rejected: Use a single host question only in interview mode.",
+          "Section 6, attempt 2 rejected: Potential contradictory result polarity.",
           "Evidence quotes are checked against their cited passages; this does not prove every paraphrased sentence is semantically entailed."
         ],
         "generation": {
@@ -836,15 +842,15 @@
           "temperature": 0.2,
           "num_ctx": 16384,
           "prompt_version": "podcast-script-v6",
-          "prompt_sha256": "7f0d3a45f17794adb257247adb1c7dcfb6e5773247fb10d9d68916ed4b1d0497",
+          "prompt_sha256": "66fbb4c5f57915e53fb4ba78b02a525c492f69d2d63b0c28f27d356d387a0af5",
           "input_sha256": "d0b9852a29bbf90165c2eaef72c04e4ec9d36903cecc7a33f0b3cf3ad244ffae",
           "duration_minutes_requested": 3,
           "passages_available": 3,
-          "passages_sent": 1,
-          "passages_skipped": 2,
+          "passages_sent": 3,
+          "passages_skipped": 0,
           "passages_truncated": 0,
-          "prompt_characters": 3157,
-          "generation_seconds": 17.1197,
+          "prompt_characters": 8385,
+          "generation_seconds": 78.2531,
           "word_count": 390,
           "estimated_duration_minutes": 2.6,
           "generation_attempts": 2,
@@ -862,7 +868,7 @@
         "speaker_roles_pass": true,
         "transcript_pass": true,
         "duration_pass": true,
-        "word_count": 418,
+        "word_count": 347,
         "strategy": "llm"
       },
       "result": {
@@ -873,7 +879,7 @@
         "segments": [
           {
             "speaker_role": "host_a",
-            "text": "The paper we're discussing describes how a neural network learns from data.",
+            "text": "The paper introduces a neural network's learning process from data. It covers key concepts like the loss function and gradient descent.",
             "source_positions": [
               0
             ],
@@ -906,7 +912,7 @@
           },
           {
             "speaker_role": "host_b",
-            "text": "It delves into explaining the loss function, derivatives, gradient descent, and backpropagation, and explains why the learning rate is crucial for the learning process.",
+            "text": "Specifically, it explains how the learning rate influences how quickly the network adjusts its weights during training.",
             "source_positions": [
               0
             ],
@@ -939,7 +945,7 @@
           },
           {
             "speaker_role": "host_a",
-            "text": "We've established that a neural network is a function with many adjustable numbers called weights.",
+            "text": "A neural network uses adjustable weights to make predictions. Learning is about tweaking these weights so the network's guesses match the real data.",
             "source_positions": [
               0
             ],
@@ -980,7 +986,7 @@
           },
           {
             "speaker_role": "host_b",
-            "text": "Now, learning in neural networks involves finding these weights that make the network's predictions align with the training data.",
+            "text": "The mean squared error loss function helps us see how far off our network's guesses are. It calculates the average of the squared differences between what the network predicts and what actually happened.",
             "source_positions": [
               0
             ],
@@ -1021,7 +1027,7 @@
           },
           {
             "speaker_role": "host_a",
-            "text": "A derivative shows how a function's output changes with a tiny change in its input. The gradient is like a vector showing all these changes for a function with many weights.",
+            "text": "A derivative tells us how a function's output changes with a tiny change in its input.",
             "source_positions": [
               1
             ],
@@ -1062,7 +1068,7 @@
           },
           {
             "speaker_role": "host_b",
-            "text": "So, the gradient points in the direction where the loss, which is the function's output, increases the most. By moving the weights in the opposite direction, we try to minimize the loss, which is what we want in machine learning tasks. Gradient descent does this by adjusting each weight, taking a step in the direction opposite to the gradient, and the size of this step is controlled by the learning rate.",
+            "text": "For complex functions with many weights, the gradient is like a compass, showing the direction of the steepest increase in loss. By moving weights in the opposite direction, we aim to minimize the loss, which is the function we want to reduce.",
             "source_positions": [
               1
             ],
@@ -1103,7 +1109,7 @@
           },
           {
             "speaker_role": "host_a",
-            "text": "Learning rate is crucial. If it's too high, the model might jump around and not find the best path. If it's too low, training becomes sluggish and takes a long time.",
+            "text": "Learning rate is crucial. If it's too high, the loss jumps around. If it's too low, training is painfully slow.",
             "source_positions": [
               1
             ],
@@ -1136,7 +1142,7 @@
           },
           {
             "speaker_role": "host_b",
-            "text": "Stochastic gradient descent helps by using a small batch of data for each step, making the training process faster and more efficient.",
+            "text": "Stochastic gradient descent helps by using a small batch of data, making each step quicker and reducing the risk of losing the optimal path.",
             "source_positions": [
               1
             ],
@@ -1169,7 +1175,7 @@
           },
           {
             "speaker_role": "host_a",
-            "text": "Backpropagation is a key algorithm for computing gradients in neural networks efficiently.",
+            "text": "Backpropagation is a key algorithm for training neural networks.",
             "source_positions": [
               2
             ],
@@ -1210,7 +1216,7 @@
           },
           {
             "speaker_role": "host_b",
-            "text": "It works by applying the chain rule of calculus, moving from the output layer to the input layer, layer by layer. This allows us to compute gradients for each layer, starting from the loss function. Without it, training such networks would be extremely time-consuming.",
+            "text": "It works by efficiently calculating the gradient, which is like figuring out how much the network's output changes with respect to its inputs. This is done by applying the chain rule of calculus, moving from the final output all the way back to the input, through each layer of the network. Without it, training such networks would be incredibly time-consuming.",
             "source_positions": [
               2
             ],
@@ -1251,7 +1257,7 @@
           },
           {
             "speaker_role": "host_a",
-            "text": "This problem is overfitting. It happens when a model learns the training data too well, including noise and outliers, rather than the underlying pattern.",
+            "text": "Overfitting is a common issue in machine learning where a model learns the training data too well, including its noise and outliers, leading to poor performance on new data.",
             "source_positions": [
               2
             ],
@@ -1292,7 +1298,7 @@
           },
           {
             "speaker_role": "host_b",
-            "text": "Gradient descent is like a teacher guiding a student to find the lowest point in a valley. The student (model) takes steps based on the slope (derivative) of the valley (loss function), moving towards the bottom. When we use backpropagation, we calculate these slopes to know which way to move. A sensible learning rate is like setting the pace for the student to learn at a steady speed, not too fast or too slow. If we watch the validation loss, which is like checking how well the student would perform in a different valley, we can see if they are learning too much from the training data and adjust accordingly to avoid overfitting.",
+            "text": "Gradient descent, a key algorithm in training neural networks, uses derivatives to adjust the model's parameters in a way that minimizes the loss function. By monitoring the validation loss, we can detect when the model is starting to memorize the training data rather than learn generalizable patterns, which is a sign of overfitting.",
             "source_positions": [
               2
             ],
@@ -1332,7 +1338,7 @@
             ]
           }
         ],
-        "transcript": "The paper we're discussing describes how a neural network learns from data.\nIt delves into explaining the loss function, derivatives, gradient descent, and backpropagation, and explains why the learning rate is crucial for the learning process.\nWe've established that a neural network is a function with many adjustable numbers called weights.\nNow, learning in neural networks involves finding these weights that make the network's predictions align with the training data.\nA derivative shows how a function's output changes with a tiny change in its input. The gradient is like a vector showing all these changes for a function with many weights.\nSo, the gradient points in the direction where the loss, which is the function's output, increases the most. By moving the weights in the opposite direction, we try to minimize the loss, which is what we want in machine learning tasks. Gradient descent does this by adjusting each weight, taking a step in the direction opposite to the gradient, and the size of this step is controlled by the learning rate.\nLearning rate is crucial. If it's too high, the model might jump around and not find the best path. If it's too low, training becomes sluggish and takes a long time.\nStochastic gradient descent helps by using a small batch of data for each step, making the training process faster and more efficient.\nBackpropagation is a key algorithm for computing gradients in neural networks efficiently.\nIt works by applying the chain rule of calculus, moving from the output layer to the input layer, layer by layer. This allows us to compute gradients for each layer, starting from the loss function. Without it, training such networks would be extremely time-consuming.\nThis problem is overfitting. It happens when a model learns the training data too well, including noise and outliers, rather than the underlying pattern.\nGradient descent is like a teacher guiding a student to find the lowest point in a valley. The student (model) takes steps based on the slope (derivative) of the valley (loss function), moving towards the bottom. When we use backpropagation, we calculate these slopes to know which way to move. A sensible learning rate is like setting the pace for the student to learn at a steady speed, not too fast or too slow. If we watch the validation loss, which is like checking how well the student would perform in a different valley, we can see if they are learning too much from the training data and adjust accordingly to avoid overfitting.",
+        "transcript": "The paper introduces a neural network's learning process from data. It covers key concepts like the loss function and gradient descent.\nSpecifically, it explains how the learning rate influences how quickly the network adjusts its weights during training.\nA neural network uses adjustable weights to make predictions. Learning is about tweaking these weights so the network's guesses match the real data.\nThe mean squared error loss function helps us see how far off our network's guesses are. It calculates the average of the squared differences between what the network predicts and what actually happened.\nA derivative tells us how a function's output changes with a tiny change in its input.\nFor complex functions with many weights, the gradient is like a compass, showing the direction of the steepest increase in loss. By moving weights in the opposite direction, we aim to minimize the loss, which is the function we want to reduce.\nLearning rate is crucial. If it's too high, the loss jumps around. If it's too low, training is painfully slow.\nStochastic gradient descent helps by using a small batch of data, making each step quicker and reducing the risk of losing the optimal path.\nBackpropagation is a key algorithm for training neural networks.\nIt works by efficiently calculating the gradient, which is like figuring out how much the network's output changes with respect to its inputs. This is done by applying the chain rule of calculus, moving from the final output all the way back to the input, through each layer of the network. Without it, training such networks would be incredibly time-consuming.\nOverfitting is a common issue in machine learning where a model learns the training data too well, including its noise and outliers, leading to poor performance on new data.\nGradient descent, a key algorithm in training neural networks, uses derivatives to adjust the model's parameters in a way that minimizes the loss function. By monitoring the validation loss, we can detect when the model is starting to memorize the training data rather than learn generalizable patterns, which is a sign of overfitting.",
         "sources": [
           {
             "position": 0,
@@ -1360,8 +1366,6 @@
           }
         ],
         "warnings": [
-          "Section 1, attempt 1 rejected: Unsupported comparison or claim (better). Use only the wording in the evidence.",
-          "Section 2, attempt 1 rejected: A segment has an unfinished sentence.",
           "Evidence quotes are checked against their cited passages; this does not prove every paraphrased sentence is semantically entailed."
         ],
         "generation": {
@@ -1370,18 +1374,18 @@
           "temperature": 0.2,
           "num_ctx": 16384,
           "prompt_version": "podcast-script-v6",
-          "prompt_sha256": "5b7989a6d059e5f7860f5490afd0648c102081373c38aa55c6cbc80353e19c86",
+          "prompt_sha256": "6c4e0681809a29ba2f17b69d84f5195ceed1ba279092e6dd0b19f67b14c9f178",
           "input_sha256": "d0b9852a29bbf90165c2eaef72c04e4ec9d36903cecc7a33f0b3cf3ad244ffae",
           "duration_minutes_requested": 3,
           "passages_available": 3,
           "passages_sent": 3,
           "passages_skipped": 0,
           "passages_truncated": 0,
-          "prompt_characters": 6513,
-          "generation_seconds": 50.4025,
-          "word_count": 418,
-          "estimated_duration_minutes": 2.7867,
-          "generation_attempts": 2,
+          "prompt_characters": 5097,
+          "generation_seconds": 32.9441,
+          "word_count": 347,
+          "estimated_duration_minutes": 2.3133,
+          "generation_attempts": 1,
           "generation_strategy": "llm"
         }
       }
@@ -1389,8 +1393,18 @@
   ],
   "manual_audio_review": "pending",
   "ollama_model_digest": "357c53fb659c5076de1d65ccb0b397446227b71a42be9d1603d46168015c9e4b",
+  "bge_revision": "5c38ec7c405ec4b44b94cc5a9bb96e735b38267a",
+  "observed_retrieval": {
+    "model": "BAAI/bge-small-en-v1.5",
+    "backend": "FAISS IndexFlatIP",
+    "normalize_embeddings": true,
+    "default_top_k": 3,
+    "max_context_chars": 6000,
+    "chunk_size": 1000,
+    "overlap": 150
+  },
   "summary": {
     "passed": true,
-    "content": "The study evaluated 120 research questions. [week6-synthetic:p1-c1]\nRecall improved against the baseline. [week6-synthetic:p1-c1]"
+    "content": "The study evaluated 120 research questions. [week6-synthetic:p1-c1]\nRecall improved against the baseline. [week6-synthetic:p1-c1]\nThe evaluation was limited to one dataset. [week6-synthetic:p1-c1]"
   }
 }

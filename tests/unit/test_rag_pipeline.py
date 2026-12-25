@@ -386,3 +386,17 @@ def test_retry_rejects_foreign_citation(pipeline):
     pipeline.generate.side_effect = ["Unsupported.", "Unsupported [other:p1]."]
     with pytest.raises(CitationValidationError):
         pipeline.ask("What does retrieval do?")
+
+
+def test_unrelated_exact_evidence_does_not_recover_citation(pipeline):
+    pipeline.generate.return_value = "Retrieval grounds generated answers."
+    result = pipeline.ask("What was the funding amount?")
+    assert result.answer == INSUFFICIENT_EVIDENCE
+    assert not result.citations
+
+
+def test_unrelated_retry_with_citation_abstains(pipeline):
+    pipeline.generate.side_effect = ["Unknown.", "Retrieval grounds generated answers. [paper_001:p1-c1]"]
+    result = pipeline.ask("What was the funding amount?")
+    assert result.answer == INSUFFICIENT_EVIDENCE
+    assert not result.citations

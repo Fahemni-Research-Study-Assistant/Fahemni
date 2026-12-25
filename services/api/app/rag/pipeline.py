@@ -25,6 +25,14 @@ INSUFFICIENT_EVIDENCE = (
 )
 
 
+def _recovery_relevant(question: str, answer: str) -> bool:
+    """Conservative lexical gate for citation recovery, not entailment."""
+    stop = set("what which who when where why how many much is are was were does do did the a an of in to for on and by with this that it they their study paper research reported evaluated".split())
+    terms = set(re.findall(r"\b\w+\b", question.casefold())) - stop
+    words = set(re.findall(r"\b\w+\b", answer.casefold()))
+    return bool(terms) and terms <= words
+
+
 class RAGPipeline:
     """Coordinate retrieval and grounded generation."""
 
@@ -192,6 +200,8 @@ class RAGPipeline:
                 passage for passage in passages
                 if answer in re.split(r"(?<=[.!?])\s+|\n+", passage.text.strip())
             ]
+            if len(matches) == 1 and not _recovery_relevant(request.question, answer):
+                return insufficient_response()
             if len(matches) == 1 and answer.endswith((".", "!", "?")):
                 source = matches[0]
                 answer += f" [{source.paper_id}:{source.passage_id}]"
@@ -205,6 +215,13 @@ class RAGPipeline:
                     return insufficient_response()
                 references = list(dict.fromkeys(CITATION_PATTERN.findall(answer)))
                 if not references:
+                    return insufficient_response()
+                plain = CITATION_PATTERN.sub("", answer).strip()
+                # Retry must not turn an unrelated verbatim sentence into a cited answer.
+                if not _recovery_relevant(request.question, plain):
+                    # Preserve invalid-citation rejection even on the retry path.
+                    validate_citations([Citation(paper_id=a, passage_id=b)
+                                        for a, b in references], passages, paper_id)
                     return insufficient_response()
 
         citations = [

@@ -11,6 +11,27 @@ FROZEN_ENV = {
     "OLLAMA_TIMEOUT": "600",
     "PODCAST_TEMPERATURE": "0.2",
 }
+FROZEN_RETRIEVAL = {
+    "model": "BAAI/bge-small-en-v1.5", "backend": "FAISS IndexFlatIP",
+    "normalize_embeddings": True, "default_top_k": 3,
+    "max_context_chars": 6000, "chunk_size": 1000, "overlap": 150,
+}
+FROZEN_IDENTITIES = {
+    "ollama_digest": "357c53fb659c5076de1d65ccb0b397446227b71a42be9d1603d46168015c9e4b",
+    "bge_revision": "5c38ec7c405ec4b44b94cc5a9bb96e735b38267a",
+}
+
+
+def verify_identities(observed: dict) -> None:
+    if observed != FROZEN_IDENTITIES:
+        raise ValueError("Frozen model identity mismatch")
+
+
+def verify_retrieval(observed: dict) -> None:
+    if observed != FROZEN_RETRIEVAL:
+        raise ValueError("Frozen retrieval configuration mismatch")
+
+
 FROZEN_FILES = (
     "services/api/app/llm/ollama.py",
     "services/api/app/rag/api_schemas.py",
@@ -34,6 +55,8 @@ def fingerprint(path: Path) -> str:
 
 
 def verify_freeze(root: Path, manifest: dict) -> None:
+    verify_retrieval(manifest["retrieval"])
+    verify_identities(manifest["model_identities"])
     expected = manifest["source_sha256"]
     if set(expected) != set(FROZEN_FILES) or manifest["environment"] != FROZEN_ENV:
         raise ValueError("Freeze inventory or settings changed")

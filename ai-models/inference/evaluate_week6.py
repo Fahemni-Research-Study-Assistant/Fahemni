@@ -2,11 +2,13 @@
 
 import argparse
 import hashlib
+import inspect
 import json
 import os
 import sys
 from dataclasses import asdict
 from pathlib import Path
+from unittest.mock import patch
 from uuid import NAMESPACE_URL, uuid5
 
 ROOT = Path(__file__).resolve().parents[2]
@@ -21,6 +23,8 @@ def main():
         podcast_checks,
         read_manifest,
         verify_freeze,
+        verify_identities,
+        verify_retrieval,
     )
 
     parser = argparse.ArgumentParser(description=__doc__)
@@ -42,8 +46,12 @@ def main():
     from app.audio_podcast import PodcastScriptRequest, build_podcast_script
     from app.llm.ollama import OllamaClient
     from app.rag.generation import RAGGenerator, StructuredRAGGenerator
+    from app.rag.passage_preparation import prepare_passages
     from app.rag.pipeline import INSUFFICIENT_EVIDENCE, RAGPipeline
     from app.rag.rag_schemas import RetrievedPassage
+    from app.rag.retrieval_prototype import MODEL_NAME, SemanticRetriever
+    from huggingface_hub import snapshot_download
+    from sentence_transformers import SentenceTransformer
 
     paper = {"paper_id": "week6-synthetic", "passages": [{
         "passage_id": "p1", "page_number": 1, "source_id": "week6-synthetic:p1",
@@ -58,9 +66,28 @@ def main():
         report["ollama_model_digest"] = next(
             m["digest"] for m in tags.json()["models"] if m["name"] == client.model_name
         )
-        pipeline = RAGPipeline(RAGGenerator(client), client.model_name,
+        snapshot = Path(snapshot_download(MODEL_NAME, local_files_only=True))
+        report["bge_revision"] = snapshot.name
+        verify_identities({"ollama_digest": report["ollama_model_digest"],
+                           "bge_revision": snapshot.name})
+        retriever = SemanticRetriever(model=SentenceTransformer(str(snapshot)))
+        pipeline = RAGPipeline(RAGGenerator(client), client.model_name, retriever=retriever,
                                structured_generate=StructuredRAGGenerator(client))
-        pipeline.load_paper(paper)
+        # Observe actual encode arguments on both index and query paths.
+        with patch.object(retriever.model, "encode", wraps=retriever.model.encode) as encode:
+            pipeline.load_paper(paper)
+            pipeline.retrieve("research questions")
+        observed = {
+            "model": MODEL_NAME, "backend": "FAISS " + type(retriever.index).__name__,
+            "normalize_embeddings": bool(encode.call_args_list) and all(
+                call.kwargs.get("normalize_embeddings") is True for call in encode.call_args_list),
+            "default_top_k": inspect.signature(pipeline.ask).parameters["top_k"].default,
+            "max_context_chars": pipeline.max_context_chars,
+            "chunk_size": inspect.signature(prepare_passages).parameters["chunk_size"].default,
+            "overlap": inspect.signature(prepare_passages).parameters["overlap"].default,
+        }
+        verify_retrieval(observed)
+        report["observed_retrieval"] = observed
         passages = [RetrievedPassage(**asdict(p), score=0) for p in pipeline.passages]
         for question, expected in [("How many research questions were evaluated?", "120"),
                                    ("What was the funding amount?", None)]:
@@ -116,6 +143,7 @@ def main():
     mlflow.set_experiment("fahemni-week6-release-review")
     with mlflow.start_run() as run:
         mlflow.log_params({**FROZEN_ENV, "model_digest": report["ollama_model_digest"],
+                           "bge_revision": report["bge_revision"],
                            "freeze_sha256": fingerprint(ROOT / "evaluation/week6-rag/freeze.json")})
         for key in ("qa", "podcast"):
             mlflow.log_metric(f"{key}_passed", sum(row["passed"] for row in report[key]))

@@ -1,4 +1,4 @@
-﻿# Week 6 - Model/prompt freeze and grounding review (#27)
+# Week 6 - Model/prompt freeze and grounding review (#27)
 
 ## Objective
 
@@ -36,8 +36,8 @@ worker. The freeze manifest records SHA-256 hashes of 13 source files
 using normalized line endings.
 
 The freeze is a release verification gate rather than a runtime ban
-on development overrides. Model identities are recorded but their
-weight revisions are not enforced at runtime.
+on development overrides. Model identities are validated during live evaluation but their
+weight revisions are not globally enforced at runtime.
 
 Week 5 benchmark settings are distinct from production defaults.
 No model upgrade or retrieval parameter tuning was introduced.
@@ -70,9 +70,11 @@ branch before final verification.
 | Dependency compatibility | Passed |
 | Ruff linting | Passed |
 | Frozen source inventory | Passed |
-| Unit regression tests | 249 passed |
+| Unit regression tests | 260 passed |
+| Focused regression tests | 41 passed |
+| Retrieval and model identity validation | Passed |
 | Unit test failures | 0 |
-| Unit test duration | 22.51 seconds |
+| Unit test duration | 23.14 seconds |
 | Answerable Q&A | Passed |
 | Unsupported Q&A abstention | Passed |
 | Summary evaluation | Passed |
@@ -94,6 +96,7 @@ BGE loaded successfully from the local cache in offline mode.
 | Initial evaluation | 1/2 | 1/1 | 3/3 | 238 |
 | After Q&A correction | 2/2 | 1/1 | 3/3 | 242 |
 | After Week 5 integration | 2/2 | 1/1 | 3/3 | 249 |
+| After PR review correction | 2/2 | 1/1 | 3/3 | 260 |
 
 The final smoke evaluation is not a general accuracy benchmark.
 The unseen-paper evaluation remains part of Week 7.
@@ -114,8 +117,9 @@ passed. These checks do not establish universal semantic entailment.
 
 The manual podcast review identified residual semantic limitations,
 including unsupported explanatory details about noise and outliers,
-a stronger claim about stochastic gradient descent training speed,
-and an analogy not explicitly present in the source.
+an unsupported claim about SGD reducing the risk of losing the optimal path,
+and an imprecise explanation of backpropagation (output/input sensitivity
+rather than loss gradients with respect to weights).
 
 These limitations are documented rather than treated as perfect
 semantic grounding.
@@ -125,8 +129,9 @@ semantic grounding.
 | Metric | Lecture | Interview | Two-host |
 |---|---|---|---|
 | Evidence references | 24/24 | 30/30 | 44/44 |
-| Word count | 350 | 390 | 418 |
-| Generation latency (s) | 51.22 | 17.12 | 50.40 |
+| Word count | 350 | 390 | 347 |
+| Generation latency (s) | 53.56 | 78.25 | 32.94 |
+| Estimated minutes | 2.33 | 2.60 | 2.31 |
 | Speaker roles | Pass | Pass | Pass |
 | Transcript consistency | Pass | Pass | Pass |
 | Estimated duration | Pass | Pass | Pass |
@@ -135,7 +140,7 @@ semantic grounding.
 
 Total validated evidence references: 98/98.
 
-Mean script generation latency: approximately 39.58 seconds.
+Mean script generation latency: approximately 54.92 seconds.
 
 Latency excludes speech synthesis. Estimated duration is based
 on word count and is not measured audio playback duration.
@@ -150,8 +155,8 @@ do not guarantee that every accepted statement is fully grounded.
 
 Status: BLOCKED - pending real speech backend integration.
 
-The current main branch does not contain the expected Piper
-integration files. The existing fake synthesizer cannot establish
+At the last verified main snapshot, the expected Piper
+integration files were absent. The existing fake synthesizer cannot establish
 audible speech quality.
 
 The following checks remain pending:
@@ -176,8 +181,11 @@ c93ec58ab6de4afcbaad9ea7646627ef
 Corrected run:
 bbd2a6b97b1147b9b683d5e135265847
 
-Final integrated run:
+Integrated pre-review run:
 7ba81750049c4625a6b9cff2170c34cd
+
+Final post-review run:
+3bb4c9d82c9a433087bd9029b553686f
 
 Final run status: FINISHED
 
@@ -214,7 +222,7 @@ remain release-level acceptance checks.
   universal question relevance or semantic correctness.
 - Citation validation does not guarantee complete factual grounding.
 - Two podcast modes required extractive fallback in the final run.
-- Model weight identities are recorded but not runtime-pinned.
+- Model weight identities are validated during evaluation but not globally runtime-pinned.
 - Actual audible audio acceptance remains blocked.
 - Synthetic smoke tests do not replace the Week 7 evaluation.
 - Single-run latency measurements do not establish a performance trend.
@@ -224,12 +232,26 @@ should be committed.
 
 ## Conclusion
 
-The Week 6 RAG hardening implementation passed all 249 unit tests
-and all six live automated evaluation cases after Week 5 integration.
+The Week 6 RAG hardening implementation passed all 260 unit tests
+and all six live automated evaluation cases after Week 5 integration and PR review corrections.
 
 The model and prompt configuration is documented and source
 integrity verification passed. The identified Q&A false abstention
 was corrected and covered by regression tests.
 
-The implementation is ready for pull request review, with audible
+The implementation is ready for pull request re-review, with audible
 audio acceptance and staging verification explicitly outstanding.
+
+## PR review follow-up
+
+The freeze gate now rejects retrieval manifest and expected model identity drift.
+Live evaluation checks the Ollama digest, loads the verified cached BGE snapshot,
+and observes retrieval defaults, index type and embedding normalization. This
+is an evaluation gate, not global runtime pinning. Citation recovery and its
+retry use a conservative lexical relevance gate; unrelated exact evidence is
+rejected. Lexical relevance is not semantic entailment and can reject valid
+paraphrases. The post-review run confirmed all seven observed retrieval settings and both
+model identities match the freeze manifest. All 41 focused tests and 260
+unit tests passed, with 11 additional tests relative to the integrated baseline.
+The unrelated exact-evidence regression passed. All six live automated cases
+passed; audible audio and staging acceptance remain outstanding.

@@ -21,7 +21,7 @@
     "services/api/app/rag/api_schemas.py": "dade96362e651d0138cb42f3aa3b3ba5b03d18e958fe81accf12f360f997c2d0",
     "services/api/app/rag/rag_schemas.py": "3d603462591418eb538a1c834ec6eee706c7ecaa3957173a70db089419eea5ef",
     "services/api/app/rag/generation.py": "d19aba83e5a3ad0461ef487c71451b32900e876b0010920819931e6fd490fc5a",
-    "services/api/app/rag/pipeline.py": "7809b5389b70be7ab584a567fda91dd4a426aebf22246f59a7b15328e5314d3c",
+    "services/api/app/rag/pipeline.py": "d16e27e15fad13988cc2be17fe78dc14d3f2af908447c3ac785e60ffa499e97b",
     "services/api/app/rag/study_features.py": "a026ae15ca6a292a4c445dd7cf8314c347962051a0979f2e284ad6f7149243ee",
     "services/api/app/rag/retrieval_prototype.py": "7965f1156bd4a7535b5785fd0450633cb764942930282d1bd10a2378dd11973c",
     "services/api/app/rag/passage_preparation.py": "78a2988da6980b472e78a32e135786398f114fa9f3f2e437cff5a046f673479c",
@@ -30,5 +30,9 @@
     "services/api/app/routers/podcast.py": "835f77646130f63d260d3ba35778bfec954582ded73ba3ed3d6566ae985be833",
     "services/api/app/audio_podcast.py": "83970323a2997bb6d071fec46167f2a2b76d11f2acee56e9eb1129de7765d21e",
     "services/api/app/concepts/prompt.py": "d4eb03db493703a6ae9a54587cc3beae8f80145c3da705549008da40963607aa"
+  },
+  "model_identities": {
+    "ollama_digest": "357c53fb659c5076de1d65ccb0b397446227b71a42be9d1603d46168015c9e4b",
+    "bge_revision": "5c38ec7c405ec4b44b94cc5a9bb96e735b38267a"
   }
 }

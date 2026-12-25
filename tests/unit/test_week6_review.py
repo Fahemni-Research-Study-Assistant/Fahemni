@@ -57,3 +57,26 @@ def test_canonical_citations_required():
     assert not check_citations([], [passage], "a")
     assert not check_citations([citation.model_copy(update={"page_number": 2})], [passage], "a")
     assert not check_citations([citation.model_copy(update={"paper_id": "b"})], [passage], "a")
+
+
+@pytest.mark.parametrize("key,value", [("default_top_k", 5), ("chunk_size", 500),
+    ("overlap", 0), ("normalize_embeddings", False), ("model", "other"),
+    ("backend", "other"), ("max_context_chars", 4000)])
+def test_retrieval_drift_rejected(key, value):
+    manifest = read_manifest(ROOT)
+    manifest["retrieval"][key] = value
+    with pytest.raises(ValueError, match="retrieval"):
+        verify_freeze(ROOT, manifest)
+
+
+@pytest.mark.parametrize("key", ["ollama_digest", "bge_revision"])
+def test_identity_drift_rejected(key):
+    from app.rag.week6_review import verify_identities
+
+    manifest = read_manifest(ROOT)
+    verify_identities(manifest["model_identities"])
+    manifest["model_identities"][key] = "wrong"
+    with pytest.raises(ValueError, match="identity"):
+        verify_freeze(ROOT, manifest)
+    with pytest.raises(ValueError, match="identity"):
+        verify_identities(manifest["model_identities"])
