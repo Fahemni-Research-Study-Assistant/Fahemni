@@ -10,6 +10,22 @@ def _source_slice(page: dict, start: int, end: int) -> dict:
         "end_offset": end,
     }
 
+def _is_next_section(current: str, candidate: str) -> bool:
+    """Match the next sibling or a next section at an ancestor level."""
+    try:
+        current_parts = [int(part) for part in current.split(".")]
+        candidate_parts = [int(part) for part in candidate.split(".")]
+    except ValueError:
+        return False
+
+    for depth in range(len(current_parts), 0, -1):
+        expected = current_parts[:depth]
+        expected[-1] += 1
+
+        if candidate_parts == expected:
+            return True
+
+    return False
 
 def map_audio_selection(pages: list[dict], page: int, start: int, end: int) -> dict:
     selection = get_selection_context(pages, page, start, end, context_chars=0)
@@ -39,7 +55,7 @@ def map_audio_section(pages: list[dict], page: int, heading_offset: int) -> dict
         (
             heading[:2]
             for heading in headings[heading_index + 1:]
-            if not heading[2].startswith(f"{number}.")
+            if _is_next_section(number, heading[2])
         ),
         (len(pages), 0),
     )

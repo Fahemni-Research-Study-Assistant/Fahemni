@@ -139,3 +139,52 @@ def test_section_returns_only_its_source_ranges(client, stored_paper, heading, n
 
     assert response.status_code == 200
     assert response.json() == {"text": expected_text, "sources": expected_sources}
+
+
+def test_section_keeps_numbered_table_rows_and_page_headers(client, db):
+    paper_id = str(uuid4())
+    texts = [
+        "3 Results\nIntro.\n90 Accuracy\nMore results.\n",
+        "91 Page header\nContinued results.\n4 End\nConclusion.\n",
+    ]
+    pages = [
+        {
+            "page_number": number,
+            "source_id": f"{paper_id}:p{number}",
+            "text": text,
+        }
+        for number, text in enumerate(texts, start=1)
+    ]
+
+    save_extracted_paper(
+        db,
+        "numbered-results.pdf",
+        {"paper_id": paper_id, "page_count": 2, "pages": pages},
+    )
+
+    response = client.post(
+        f"/papers/{paper_id}/audio-source",
+        json={"kind": "section", "page_number": 1, "heading_offset": 0},
+    )
+
+    assert response.status_code == 200
+
+    stop = texts[1].index("4 End")
+
+    assert response.json() == {
+        "text": texts[0] + "\n" + texts[1][:stop],
+        "sources": [
+            {
+                "page_number": 1,
+                "source_id": f"{paper_id}:p1",
+                "start_offset": 0,
+                "end_offset": len(texts[0]),
+            },
+            {
+                "page_number": 2,
+                "source_id": f"{paper_id}:p2",
+                "start_offset": 0,
+                "end_offset": stop,
+            },
+        ],
+    }
