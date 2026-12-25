@@ -1,0 +1,327 @@
+{
+  "dataset": "synthetic-v1",
+  "sha256": "828d5ee06b1c3b46b997c7f41701682af659230e2f48908b80c62717863dac63",
+  "platform": "Linux-6.18.64-x86_64-with-glibc2.41",
+  "python": "3.13.5",
+  "top_k": 5,
+  "repeats": 5,
+  "runs": {
+    "bm25": {
+      "metrics": {
+        "cpu_ms": 0.07377355555553905,
+        "hit_at_5": 0.9375,
+        "latency_ms": 0.07358466666573804,
+        "recall_at_5": 0.9375
+      },
+      "cases": [
+        {
+          "id": "retrieval-1",
+          "ranked": [
+            "p1-c1",
+            "p2-c1",
+            "p3-c1",
+            "p4-c1",
+            "p5-c1"
+          ],
+          "metrics": {
+            "hit_at_5": 1.0,
+            "recall_at_5": 1.0,
+            "latency_ms": 0.07024499996077793,
+            "cpu_ms": 0.07042499999987406
+          },
+          "index_seconds": 1.9130000055156415e-06
+        },
+        {
+          "id": "retrieval-2",
+          "ranked": [
+            "p2-c1",
+            "p1-c1",
+            "p3-c1",
+            "p4-c1",
+            "p5-c1"
+          ],
+          "metrics": {
+            "hit_at_5": 1.0,
+            "recall_at_5": 1.0,
+            "latency_ms": 0.07977999996455765,
+            "cpu_ms": 0.0801189999999341
+          },
+          "index_seconds": 1.9130000055156415e-06
+        },
+        {
+          "id": "retrieval-3",
+          "ranked": [
+            "p3-c1",
+            "p1-c1",
+            "p2-c1",
+            "p4-c1",
+            "p5-c1"
+          ],
+          "metrics": {
+            "hit_at_5": 1.0,
+            "recall_at_5": 1.0,
+            "latency_ms": 0.26571099999728176,
+            "cpu_ms": 0.26646600000002074
+          },
+          "index_seconds": 1.9130000055156415e-06
+        },
+        {
+          "id": "retrieval-4",
+          "ranked": [
+            "p4-c1",
+            "p1-c1",
+            "p2-c1",
+            "p3-c1",
+            "p5-c1"
+          ],
+          "metrics": {
+            "hit_at_5": 1.0,
+            "recall_at_5": 1.0,
+            "latency_ms": 0.1288239999439611,
+            "cpu_ms": 0.12932199999982075
+          },
+          "index_seconds": 1.9130000055156415e-06
+        },
+        {
+          "id": "retrieval-5",
+          "ranked": [
+            "p5-c1",
+            "p6-c1",
+            "p8-c1",
+            "p1-c1",
+            "p2-c1"
+          ],
+          "metrics": {
+            "hit_at_5": 1.0,
+            "recall_at_5": 1.0,
+            "latency_ms": 0.08216399999128043,
+            "cpu_ms": 0.08243299999999287
+          },
+          "index_seconds": 1.9130000055156415e-06
+        },
+        {
+          "id": "retrieval-6",
+          "ranked": [
+            "p5-c1",
+            "p6-c1",
+            "p8-c1",
+            "p1-c1",
+            "p2-c1"
+          ],
+          "metrics": {
+            "hit_at_5": 1.0,
+            "recall_at_5": 1.0,
+            "latency_ms": 0.06963500004530943,
+            "cpu_ms": 0.06978300000004545
+          },
+          "index_seconds": 1.9130000055156415e-06
+        },
+        {
+          "id": "retrieval-7",
+          "ranked": [
+            "p7-c1",
+            "p5-c1",
+            "p6-c1",
+            "p8-c1",
+            "p4-c1"
+          ],
+          "metrics": {
+            "hit_at_5": 1.0,
+            "recall_at_5": 1.0,
+            "latency_ms": 0.04921400000057474,
+            "cpu_ms": 0.049273000000127354
+          },
+          "index_seconds": 1.9130000055156415e-06
+        },
+        {
+          "id": "retrieval-8",
+          "ranked": [
+            "p1-c1",
+            "p2-c1",
+            "p3-c1",
+            "p4-c1",
+            "p5-c1"
+          ],
+          "metrics": {
+            "hit_at_5": 0.0,
+            "recall_at_5": 0.0,
+            "latency_ms": 0.04415600005813758,
+            "cpu_ms": 0.04425600000002028
+          },
+          "index_seconds": 1.9130000055156415e-06
+        },
+        {
+          "id": "retrieval-unknown",
+          "ranked": [
+            "p5-c1",
+            "p7-c1",
+            "p6-c1",
+            "p8-c1",
+            "p4-c1"
+          ],
+          "metrics": {
+            "latency_ms": 0.047181000013551966,
+            "cpu_ms": 0.04727099999990436
+          },
+          "index_seconds": 1.9130000055156415e-06
+        },
+        {
+          "id": "biology-1",
+          "ranked": [
+            "p1-c1",
+            "p2-c1",
+            "p3-c1",
+            "p4-c1",
+            "p5-c1"
+          ],
+          "metrics": {
+            "hit_at_5": 1.0,
+            "recall_at_5": 1.0,
+            "latency_ms": 0.06439700007376814,
+            "cpu_ms": 0.06441599999984504
+          },
+          "index_seconds": 1.6420000292782788e-06
+        },
+        {
+          "id": "biology-2",
+          "ranked": [
+            "p2-c1",
+            "p1-c1",
+            "p3-c1",
+            "p4-c1",
+            "p5-c1"
+          ],
+          "metrics": {
+            "hit_at_5": 1.0,
+            "recall_at_5": 1.0,
+            "latency_ms": 0.04480699999476201,
+            "cpu_ms": 0.044896999999988196
+          },
+          "index_seconds": 1.6420000292782788e-06
+        },
+        {
+          "id": "biology-3",
+          "ranked": [
+            "p3-c1",
+            "p1-c1",
+            "p2-c1",
+            "p4-c1",
+            "p5-c1"
+          ],
+          "metrics": {
+            "hit_at_5": 1.0,
+            "recall_at_5": 1.0,
+            "latency_ms": 0.04423699999733799,
+            "cpu_ms": 0.044305000000077754
+          },
+          "index_seconds": 1.6420000292782788e-06
+        },
+        {
+          "id": "biology-4",
+          "ranked": [
+            "p4-c1",
+            "p7-c1",
+            "p5-c1",
+            "p1-c1",
+            "p2-c1"
+          ],
+          "metrics": {
+            "hit_at_5": 1.0,
+            "recall_at_5": 1.0,
+            "latency_ms": 0.04619899993940635,
+            "cpu_ms": 0.04626799999996045
+          },
+          "index_seconds": 1.6420000292782788e-06
+        },
+        {
+          "id": "biology-5",
+          "ranked": [
+            "p5-c1",
+            "p7-c1",
+            "p1-c1",
+            "p2-c1",
+            "p3-c1"
+          ],
+          "metrics": {
+            "hit_at_5": 1.0,
+            "recall_at_5": 1.0,
+            "latency_ms": 0.046850999979142216,
+            "cpu_ms": 0.04692000000017238
+          },
+          "index_seconds": 1.6420000292782788e-06
+        },
+        {
+          "id": "biology-6",
+          "ranked": [
+            "p6-c1",
+            "p8-c1",
+            "p4-c1",
+            "p1-c1",
+            "p2-c1"
+          ],
+          "metrics": {
+            "hit_at_5": 1.0,
+            "recall_at_5": 1.0,
+            "latency_ms": 0.07353000000875909,
+            "cpu_ms": 0.07376899999989028
+          },
+          "index_seconds": 1.6420000292782788e-06
+        },
+        {
+          "id": "biology-7",
+          "ranked": [
+            "p7-c1",
+            "p5-c1",
+            "p1-c1",
+            "p2-c1",
+            "p3-c1"
+          ],
+          "metrics": {
+            "hit_at_5": 1.0,
+            "recall_at_5": 1.0,
+            "latency_ms": 0.06293499995990715,
+            "cpu_ms": 0.06309399999993026
+          },
+          "index_seconds": 1.6420000292782788e-06
+        },
+        {
+          "id": "biology-8",
+          "ranked": [
+            "p8-c1",
+            "p7-c1",
+            "p5-c1",
+            "p1-c1",
+            "p2-c1"
+          ],
+          "metrics": {
+            "hit_at_5": 1.0,
+            "recall_at_5": 1.0,
+            "latency_ms": 0.0605210000230727,
+            "cpu_ms": 0.06065100000007817
+          },
+          "index_seconds": 1.6420000292782788e-06
+        },
+        {
+          "id": "biology-unknown",
+          "ranked": [
+            "p6-c1",
+            "p4-c1",
+            "p8-c1",
+            "p1-c1",
+            "p2-c1"
+          ],
+          "metrics": {
+            "latency_ms": 0.044137000031696516,
+            "cpu_ms": 0.04425600000002028
+          },
+          "index_seconds": 1.6420000292782788e-06
+        }
+      ]
+    }
+  },
+  "errors": {
+    "bge": "ModuleNotFoundError: No module named 'sentence_transformers'",
+    "onnx": "ModuleNotFoundError: No module named 'sentence_transformers'"
+  },
+  "onnx_decision": "retain standard BGE; feasibility not established"
+}
