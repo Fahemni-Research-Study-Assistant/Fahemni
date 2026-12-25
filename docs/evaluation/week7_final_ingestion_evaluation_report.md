@@ -88,8 +88,8 @@ External network calls are mocked to make tests deterministic; local PostgreSQL 
 |---|---|
 | Targeted Week 7 tests | 15 passed, 0 failed, 1 warning (1.07s) |
 | Full backend regression | 464 passed, 2 skipped, 0 failed, 1 warning (17.56s) |
-| PR link | Pending |
-| CI status / reviewer approval | Pending |
+| PR link | https://github.com/Fahemni-Research-Study-Assistant/Fahemni/pull/79 |
+| CI status / reviewer approval | 14 GitHub Actions checks passed on the previously reviewed commit; approved by Salma-Mohamedd. Final CI recheck required after latest push. |
 
 ## 8. Release note and submission
 
@@ -107,13 +107,16 @@ Adds deterministic, repeatable final ingestion/access checks and documents expec
 
 ### Final Integration Verification
 
-The full backend test results above represent the Week 7 branch
-before integration of the separate Week 5 and Week 6 changes.
+The Week 7 branch includes the latest fetched main, including the merged
+Week 5 and Week 6 changes.
 
-After those pull requests are merged into main, rerun:
+Final local verification:
 
-    python -m pytest tests/ -q --tb=short
+- Week 7 targeted evaluation: 15 passed.
+- Full integrated backend suite: 624 passed, 2 skipped, 0 failed.
+- Ruff lint: all checks passed after fixing import ordering.
+- One non-blocking OpenTelemetry deprecation warning.
+- PostgreSQL and Redis were used as local integration dependencies.
+- External DOI/arXiv responses were mocked for deterministic testing.
 
-Record the final results here after the combined integration run.
-Do not treat the branch-specific baseline as a completed
-post-integration test.
+Integration verification completed successfully.

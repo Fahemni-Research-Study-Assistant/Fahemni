@@ -10,9 +10,8 @@ from unittest.mock import AsyncMock
 from uuid import UUID, uuid4
 
 import pytest
-from redis.exceptions import ConnectionError as RedisConnectionError
-
 from app.routers import imports, paper_lookup
+from redis.exceptions import ConnectionError as RedisConnectionError
 
 FIXTURES = Path(__file__).parent / "fixtures"
 PDF = FIXTURES / "sample_multi_page.pdf"
