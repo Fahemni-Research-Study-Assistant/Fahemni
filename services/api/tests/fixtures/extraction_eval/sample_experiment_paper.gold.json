@@ -1,0 +1,79 @@
+{
+  "schema_version": "1.0",
+  "paper": "sample_experiment_paper.pdf",
+  "title": "Small Models for Text Classification: A Comparison",
+  "labelled_by": "draft, not yet checked by a person",
+  "labelled_on": "2026-12-25",
+  "paper_answers": {
+    "task": {
+      "value": "sentiment classification",
+      "aliases": [
+        "text classification",
+        "topic classification"
+      ],
+      "match": "contains",
+      "page": 1,
+      "evidence": "The task is binary sentiment classification of short product reviews"
+    },
+    "optimizer": {
+      "value": "Adam",
+      "page": 2,
+      "evidence": "Both models use the Adam optimizer"
+    }
+  },
+  "experiments": [
+    {
+      "model": {
+        "value": "Logistic regression",
+        "page": 2,
+        "evidence": "Logistic regression reaches 84.1% accuracy on the Review Sentiment dataset."
+      },
+      "dataset": {
+        "value": "Review Sentiment",
+        "page": 2,
+        "evidence": "Logistic regression reaches 84.1% accuracy on the Review Sentiment dataset."
+      },
+      "accuracy": {
+        "value": "84.1%",
+        "page": 2,
+        "evidence": "Logistic regression reaches 84.1% accuracy on the Review Sentiment dataset."
+      }
+    },
+    {
+      "model": {
+        "value": "TinyBERT",
+        "page": 2,
+        "evidence": "TinyBERT reaches 90.3% accuracy on the Review Sentiment dataset."
+      },
+      "dataset": {
+        "value": "Review Sentiment",
+        "page": 2,
+        "evidence": "TinyBERT reaches 90.3% accuracy on the Review Sentiment dataset."
+      },
+      "accuracy": {
+        "value": "90.3%",
+        "page": 2,
+        "evidence": "TinyBERT reaches 90.3% accuracy on the Review Sentiment dataset."
+      }
+    },
+    {
+      "model": {
+        "value": "TinyBERT",
+        "page": 2,
+        "evidence": "On the News Topics dataset, TinyBERT reaches 88.7% accuracy."
+      },
+      "dataset": {
+        "value": "News Topics",
+        "page": 2,
+        "evidence": "On the News Topics dataset, TinyBERT reaches 88.7% accuracy."
+      },
+      "accuracy": {
+        "value": "88.7%",
+        "page": 2,
+        "evidence": "On the News Topics dataset, TinyBERT reaches 88.7% accuracy."
+      }
+    }
+  ],
+  "absent": {},
+  "ignored": {}
+}

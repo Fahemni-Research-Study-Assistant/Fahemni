@@ -1,0 +1,81 @@
+{
+  "schema_version": "1.0",
+  "paper": "sample_vision_paper.pdf",
+  "title": "Compact Networks for Recognising Leaf Diseases",
+  "labelled_by": "draft, not yet checked by a person",
+  "labelled_on": "2026-12-25",
+  "paper_answers": {
+    "task": {
+      "value": "leaf disease classification",
+      "aliases": [
+        "disease classification"
+      ],
+      "match": "contains",
+      "page": 1,
+      "evidence": "The task is leaf disease classification"
+    },
+    "optimizer": {
+      "value": "SGD",
+      "aliases": [
+        "stochastic gradient descent"
+      ],
+      "page": 2,
+      "evidence": "with the SGD optimizer"
+    }
+  },
+  "experiments": [
+    {
+      "model": {
+        "value": "PocketNet",
+        "page": 2,
+        "evidence": "PocketNet reaches 81.4% accuracy on LeafPhotos."
+      },
+      "dataset": {
+        "value": "LeafPhotos",
+        "page": 2,
+        "evidence": "PocketNet reaches 81.4% accuracy on LeafPhotos."
+      },
+      "accuracy": {
+        "value": "81.4%",
+        "page": 2,
+        "evidence": "PocketNet reaches 81.4% accuracy on LeafPhotos."
+      }
+    },
+    {
+      "model": {
+        "value": "MidiNet",
+        "page": 2,
+        "evidence": "MidiNet reaches 86.9% accuracy on LeafPhotos."
+      },
+      "dataset": {
+        "value": "LeafPhotos",
+        "page": 2,
+        "evidence": "MidiNet reaches 86.9% accuracy on LeafPhotos."
+      },
+      "accuracy": {
+        "value": "86.9%",
+        "page": 2,
+        "evidence": "MidiNet reaches 86.9% accuracy on LeafPhotos."
+      }
+    },
+    {
+      "model": {
+        "value": "WideNet",
+        "page": 2,
+        "evidence": "WideNet reaches 89.2% accuracy on LeafPhotos."
+      },
+      "dataset": {
+        "value": "LeafPhotos",
+        "page": 2,
+        "evidence": "WideNet reaches 89.2% accuracy on LeafPhotos."
+      },
+      "accuracy": {
+        "value": "89.2%",
+        "page": 2,
+        "evidence": "WideNet reaches 89.2% accuracy on LeafPhotos."
+      }
+    }
+  ],
+  "absent": {},
+  "ignored": {}
+}
