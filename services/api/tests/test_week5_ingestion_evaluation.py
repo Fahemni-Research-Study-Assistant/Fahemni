@@ -4,11 +4,13 @@ Run from services/api with a migrated disposable PostgreSQL test database:
     python -m pytest tests/test_week5_ingestion_evaluation.py -v
 """
 from pathlib import Path
-from unittest.mock import AsyncMock
+from unittest.mock import AsyncMock, Mock
+from uuid import uuid4
 
 import pytest
 
 from app.routers import paper_lookup
+from app.services import fulltext
 
 FIXTURES = Path(__file__).parent / "fixtures"
 PDF = FIXTURES / "sample_multi_page.pdf"
@@ -31,7 +33,12 @@ def test_evaluation_upload_preserves_page_source_links(client):
     assert [p["source_id"] for p in body["passages"]] == [
         f"{paper_id}:p{n}" for n in (1, 2, 3)
     ]
-    assert all(p["text"].strip() for p in body["passages"])
+    # Exact expected extraction for the committed, deterministic three-page fixture.
+    assert [p["text"] for p in body["passages"]] == [
+        "Page 1: Introduction to machine learning.\n",
+        "Page 2: Research methodology.\n",
+        "Page 3: Experimental results.\n",
+    ]
 
 
 def test_evaluation_duplicate_pdf_has_stable_identity(client):
@@ -115,6 +122,43 @@ def test_evaluation_remote_transport_failure_is_502(client, monkeypatch):
 
 
 def test_evaluation_unknown_paper_returns_404(client):
-    from uuid import uuid4
     result = client.get(f"/papers/{uuid4()}")
     assert result.status_code == 404, result.text
+
+
+@pytest.mark.parametrize(
+    "upstream_status,content_type,expected_status",
+    [
+        (200, "application/pdf", "accessible"),
+        (403, "text/html", "restricted"),
+        (404, "text/html", "unavailable"),
+        (200, "text/html", "unknown"),
+    ],
+)
+def test_evaluation_fulltext_access_statuses(
+    client, monkeypatch, upstream_status, content_type, expected_status
+):
+    """Exercise the real full-text status classifier without external HTTP/DNS."""
+    url = "https://example.org/paper.pdf"
+    parsed = fulltext.urlsplit(url)
+    public_address = (2, 1, 6, "", ("93.184.216.34", 443))
+    monkeypatch.setattr(fulltext, "_resolve", lambda value: (parsed, public_address))
+
+    connection = Mock()
+    response = connection.getresponse.return_value
+    response.status = upstream_status
+    response.getheader.side_effect = lambda name, default=None: (
+        content_type if name == "Content-Type" else default
+    )
+    monkeypatch.setattr(fulltext, "_PinnedHTTPS", lambda *args: connection)
+
+    result = client.post("/papers/fulltext/check", json={"url": url})
+
+    assert result.status_code == 200, result.text
+    assert result.json() == {"status": expected_status, "url": url}
+    connection.request.assert_called_once_with(
+        "HEAD",
+        "/paper.pdf",
+        headers={"Accept": "application/pdf", "Accept-Encoding": "identity"},
+    )
+    connection.close.assert_called()

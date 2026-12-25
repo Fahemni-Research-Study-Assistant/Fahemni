@@ -25,7 +25,7 @@ User's local run (Python 3.11.16, pytest 9.2.0): **14 passed, 0 failed, 1 warnin
 
 | Evaluation | Test coverage | Observed result |
 | --- | --- | --- |
-| PDF extraction and stored source links | 3 pages; text nonempty; source IDs and page numbers verified after retrieval | Passed |
+| PDF extraction and stored source links | 3 pages; exact expected text on all 3 pages; source IDs and page numbers verified after retrieval | Passed |
 | Duplicate local PDF | Re-upload identical bytes under another filename, assert one paper identity | Passed |
 | DOI normalization and cross-entry duplicate identity | DOI URL vs DOI string; local upload of matching PDF; mock remote acquisition | Passed |
 | arXiv canonical identity | Version suffixes v2/v3 mapped to one record; mock acquisition | Passed |
@@ -34,10 +34,15 @@ User's local run (Python 3.11.16, pytest 9.2.0): **14 passed, 0 failed, 1 warnin
 | Remote transport timeout | Mocked timeout handling | Passed; HTTP 502 as expected |
 | Missing paper | Unknown UUID | Passed; HTTP 404 as expected |
 
+| Full-text access classification | Mocked HEAD responses: PDF 200 → accessible, 403 → restricted, 404 → unavailable, HTML 200 → unknown | Added; awaiting rerun |
+
+**Full backend regression baseline:** 463 passed, 2 skipped, 0 failed, 1 OpenTelemetry warning (14.41 s), recorded before Salma’s requested changes. After adding the four access-status scenarios, rerun targeted and full suites and replace the previous results with new output before submitting for rereview.
+
 ## API/data contracts observed in tests
 
 - `POST /papers` accepts multipart file uploads and returns a `paper_id` and status, including `stored` or `duplicate`.
 - `GET /papers/{paper_id}` returns the paper identifier, `page_count`, and `passages` with `page_number`, `source_id`, and extracted `text`. Expected page anchor format in this evaluation: `<paper_id>:p<page_number>`.
+- `POST /papers/fulltext/check` accepts `{ "url": "https://..." }` and returns a status (`accessible`, `restricted`, `unavailable`, `unknown`) and final URL. Access checks use HEAD and do not download the file.
 - `POST /papers/import` accepts JSON using supported DOI/arXiv/URL identifier forms. Duplicate imports return `status: duplicate` and the existing `paper_id`.
 - Verified error statuses in these cases: invalid file 415/422, invalid import identifier 400, remote transport failure 502, paper not found 404.
 
@@ -47,8 +52,9 @@ These contracts describe the tested scenarios, not a comprehensive OpenAPI speci
 
 - External DOI/arXiv lookup and PDF download were mocked; perform separately approved network-enabled checks for live provider behavior, response latency, access restrictions, and rate limits.
 - One third-party FastAPI/OpenTelemetry deprecation warning remains; it does not fail these tests.
+- A successful HEAD response does not guarantee that a later GET download succeeds; redirect and network errors remain separate concerns.
 - Results are for the local disposable test database and sample fixture. Large PDFs, scanned/image-only PDFs, encrypted PDFs, rotated text, poorly structured files, and real-world publisher restrictions are not comprehensively benchmarked by this 14-case suite.
-- Full backend regression should be rerun on the Week 5 branch and its result recorded before marking final verification complete.
+- The pre-review full suite passed (463 passed, 2 skipped); revised tests require fresh results before approval.
 
 ## GitHub release note
 
