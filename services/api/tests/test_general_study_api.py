@@ -1,11 +1,10 @@
 """Paper-independent study mode: deterministic tests without Ollama or a database."""
 
-from fastapi import FastAPI
-from fastapi.testclient import TestClient
 import pytest
-
 from app.llm.ollama import LLMConfigError, LLMError, LLMUnavailableError
 from app.routers import general_study
+from fastapi import FastAPI
+from fastapi.testclient import TestClient
 
 
 @pytest.fixture

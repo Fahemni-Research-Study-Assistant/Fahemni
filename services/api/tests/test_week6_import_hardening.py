@@ -8,11 +8,10 @@ No live DOI/arXiv requests, LLM calls, or real Redis state are required.
 from uuid import uuid4
 
 import pytest
-from redis.exceptions import ConnectionError as RedisConnectionError
-from sqlalchemy.exc import OperationalError
-
 from app.routers import imports, papers, rag
 from app.services import study_store
+from redis.exceptions import ConnectionError as RedisConnectionError
+from sqlalchemy.exc import OperationalError
 
 
 @pytest.mark.parametrize(
