@@ -8,7 +8,6 @@ from unittest.mock import AsyncMock, Mock
 from uuid import uuid4
 
 import pytest
-
 from app.routers import paper_lookup
 from app.services import fulltext
 

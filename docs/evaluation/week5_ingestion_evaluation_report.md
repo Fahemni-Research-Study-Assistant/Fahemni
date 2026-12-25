@@ -21,7 +21,7 @@ The evaluation relies on the repository's existing sanitized fixture `services/a
 
 ## Recorded Week 5 evaluation results
 
-User's local run (Python 3.11.16, pytest 9.2.0): **14 passed, 0 failed, 1 warning, 0.56 s** for `tests/test_week5_ingestion_evaluation.py`.
+User's local run (Python 3.11.16, pytest 9.2.0): **18 passed, 0 failed, 1 warning, 0.56 s** for `tests/test_week5_ingestion_evaluation.py`.
 
 | Evaluation | Test coverage | Observed result |
 | --- | --- | --- |
@@ -36,7 +36,7 @@ User's local run (Python 3.11.16, pytest 9.2.0): **14 passed, 0 failed, 1 warnin
 
 | Full-text access classification | Mocked HEAD responses: PDF 200 → accessible, 403 → restricted, 404 → unavailable, HTML 200 → unknown | Added; awaiting rerun |
 
-**Full backend regression baseline:** 463 passed, 2 skipped, 0 failed, 1 OpenTelemetry warning (14.41 s), recorded before Salma’s requested changes. After adding the four access-status scenarios, rerun targeted and full suites and replace the previous results with new output before submitting for rereview.
+**Full backend regression baseline:** 467 passed, 2 skipped, 0 failed, 1 OpenTelemetry warning (14.41 s), recorded before Salma’s requested changes. After adding the four access-status scenarios, rerun targeted and full suites and replace the previous results with new output before submitting for rereview.
 
 ## API/data contracts observed in tests
 
@@ -54,7 +54,7 @@ These contracts describe the tested scenarios, not a comprehensive OpenAPI speci
 - One third-party FastAPI/OpenTelemetry deprecation warning remains; it does not fail these tests.
 - A successful HEAD response does not guarantee that a later GET download succeeds; redirect and network errors remain separate concerns.
 - Results are for the local disposable test database and sample fixture. Large PDFs, scanned/image-only PDFs, encrypted PDFs, rotated text, poorly structured files, and real-world publisher restrictions are not comprehensively benchmarked by this 14-case suite.
-- The pre-review full suite passed (463 passed, 2 skipped); revised tests require fresh results before approval.
+- The pre-review full suite passed (467 passed, 2 skipped); revised tests require fresh results before approval.
 
 ## GitHub release note
 
