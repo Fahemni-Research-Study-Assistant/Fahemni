@@ -1,11 +1,12 @@
 """Put extraction jobs on the RQ queue.
 
-Dispatching is always safe to repeat. A job that is already waiting or running
-in RQ is not queued again, and if a duplicate still reaches a worker, its claim
-is rejected by the database lease (workflow_store.claim) and it exits as "skipped".
+Dispatching is always safe to repeat. A job that is already waiting in RQ is not
+queued again, and if a duplicate still reaches a worker, its claim is rejected by
+the database lease (workflow_store.claim) and it exits as "skipped".
 """
 
 import os
+from itertools import count
 from uuid import UUID
 
 from redis import Redis
@@ -16,7 +17,8 @@ from rq.job import JobStatus
 
 from app.extraction.worker import run_extraction_job
 
-ACTIVE = {JobStatus.QUEUED, JobStatus.STARTED, JobStatus.DEFERRED, JobStatus.SCHEDULED}
+WAITING = {JobStatus.DEFERRED, JobStatus.SCHEDULED}
+TAKEN = {JobStatus.QUEUED, JobStatus.STARTED}  # by a worker, if no longer in the queue
 
 
 def extraction_queue() -> Queue:
@@ -28,14 +30,24 @@ def extraction_queue() -> Queue:
 
 
 def enqueue_extraction(job_id: UUID, revision: int) -> str:
-    """Enqueue one paper's job unless it is already waiting; returns the RQ job ID."""
+    """Enqueue one paper's job unless it is already waiting; returns the RQ job ID.
+
+    A claim raises the revision. So if the RQ job for the current revision has left the
+    queue, a worker took it but has not claimed it: it is about to, or it died first.
+    A second copy is queued in case it died.
+    """
     queue = extraction_queue()
-    rq_id = f"extraction-{job_id}-r{revision}"
-    try:
-        if RQJob.fetch(rq_id, connection=queue.connection).get_status() in ACTIVE:
+    base = rq_id = f"extraction-{job_id}-r{revision}"
+    for copy in count(2):
+        try:
+            status = RQJob.fetch(rq_id, connection=queue.connection).get_status()
+        except NoSuchJobError:
+            break
+        if status in WAITING or queue.get_job_position(rq_id) is not None:
             return rq_id
-    except NoSuchJobError:
-        pass
+        if status not in TAKEN:
+            break
+        rq_id = f"{base}-{copy}"
     queue.enqueue(
         run_extraction_job,
         str(job_id),

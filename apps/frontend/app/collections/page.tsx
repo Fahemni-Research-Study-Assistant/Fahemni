@@ -1,7 +1,7 @@
 'use client';
 
 import Link from 'next/link';
-import { useEffect, useState } from 'react';
+import { useEffect, useRef, useState } from 'react';
 import {
   ArrowUpRight,
   BookOpen,
@@ -25,6 +25,9 @@ import {
   collectionPath,
   fieldPath,
   batchPath,
+  batchSummary,
+  extractionHint,
+  dispatchError,
   validateRequestedFields,
   retainBatchRequest,
   ApiError,
@@ -40,7 +43,14 @@ import {
   type FieldStatus,
 } from './liveApi';
 
-import { csvCell } from './csv';
+import { xlsxFile } from './xlsx';
+
+import {
+  cellStatus,
+  cellValue,
+  comparisonExportRows,
+  comparisonTable,
+} from './comparison';
 import EvidenceSource from './EvidenceSource';
 
 const panel =
@@ -224,11 +234,9 @@ export default function CollectionsPage() {
         <div className="flex items-start gap-3 rounded-2xl border border-[#d0dce5] bg-[#eef4f5]/90 p-4 text-[#29445f] shadow-sm">
           <ShieldCheck size={21} className="mt-0.5 shrink-0" strokeWidth={1.7} aria-hidden="true" />
           <div className="min-w-0">
-            <p className="text-sm font-semibold">Live extraction mode</p>
+            <p className="text-sm font-semibold">AI answers from your papers</p>
             <p className="mt-1 text-xs leading-relaxed">
-              Batches are saved and dispatched to the extraction queue. Redis,
-              the worker and the configured Ollama model must be available.
-              No simulated results are shown.
+              The local AI model reads each paper and quotes its source. It can miss values, so check the evidence before you use a result.
             </p>
           </div>
         </div>
@@ -379,6 +387,24 @@ function CollectionView({ id }: { id: string }) {
 
   const [evidence, setEvidence] =
     useState<Evidence[] | null>(null);
+
+  const evidencePanel = useRef<HTMLElement>(null);
+  const reviewPanel = useRef<HTMLDivElement>(null);
+
+  // Both panels open below the table, often off screen.
+  useEffect(() => {
+    if (evidence) {
+      evidencePanel.current?.focus({ preventScroll: true });
+      evidencePanel.current?.scrollIntoView({ block: 'center', behavior: 'instant' });
+    }
+  }, [evidence]);
+
+  useEffect(() => {
+    if (edit) {
+      reviewPanel.current?.focus({ preventScroll: true });
+      reviewPanel.current?.scrollIntoView({ block: 'start', behavior: 'instant' });
+    }
+  }, [edit]);
 
   const [pendingRequest, setPendingRequest] =
     useState<BatchRequest | null>(null);
@@ -567,13 +593,10 @@ function CollectionView({ id }: { id: string }) {
       : label;
   };
 
-  const columns = [
-    ...new Set(
-      results.flatMap((result) =>
-        result.fields.map((field) => field.field_id)
-      )
-    ),
-  ].sort();
+  const { columns, rows } = comparisonTable(
+    paperIds,
+    results
+  );
 
   // Storage currently supports one extraction per collection/paper.
   const eligibleIds = paperIds.filter(
@@ -588,8 +611,17 @@ function CollectionView({ id }: { id: string }) {
   // Do not allow edits to an uncertain creation request.
   const locked = busy || !!pendingRequest;
 
+  const startHint = extractionHint(
+    paperIds.length,
+    eligibleIds.length
+  );
+
   // Dispatch an existing durable batch using the worker endpoint.
-  async function runBatch(batchId: string) {
+  // batchSaved: the server has confirmed that the batch exists.
+  async function runBatch(
+    batchId: string,
+    batchSaved: boolean
+  ) {
     try {
       const result = await api<DispatchResult>(
         batchPath(id, batchId) + '/run',
@@ -599,11 +631,13 @@ function CollectionView({ id }: { id: string }) {
       );
 
       setNotice(
-        `Dispatch accepted: ${result.enqueued.length} job(s) enqueued. Watch progress below.`
+        result.enqueued.length
+          ? `Extraction started for ${result.enqueued.length} paper(s). Watch the progress below.`
+          : 'No papers are waiting in this batch.'
       );
     } catch (e) {
       throw new Error(
-        `Batch ${batchId} is saved. Dispatch failed: ${message(e)}. Use Run / resume batch to retry dispatch.`
+        dispatchError(e, 'start', batchSaved)
       );
     }
   }
@@ -666,7 +700,7 @@ function CollectionView({ id }: { id: string }) {
       rememberBatch(id, createdBatch.batch_id);
       setPendingRequest(null);
 
-      await runBatch(createdBatch.batch_id);
+      await runBatch(createdBatch.batch_id, true);
     });
   }
 
@@ -684,68 +718,30 @@ function CollectionView({ id }: { id: string }) {
         );
 
         setNotice(
-          'Failed jobs submitted for retry. Finished papers are not repeated.'
+          'Trying the failed papers again. Finished papers are not repeated.'
         );
       } catch (e) {
         throw new Error(
-          `Retry failed: ${message(e)}. Refresh status; use Run / resume batch if jobs were already reset to queued.`
+          dispatchError(e, 'retry', true)
         );
       }
     });
   }
 
-  function exportCsv() {
-    const head = [
-      'Paper',
-      'Paper ID',
-      ...columns.flatMap((column) => [
-        column,
-        `${column} status`,
-        `${column} review`,
-        `${column} evidence`,
-      ]),
-    ];
-
-    const rows = paperIds.map((paperId) => [
-      names[paperId] || paperId,
-      paperId,
-      ...columns.flatMap((column) => {
-        const field = results
-          .find(
-            (result) => result.paper_id === paperId
-          )
-          ?.fields.find(
-            (item) => item.field_id === column
-          );
-
-        return [
-          field?.value ?? field?.reason ?? '',
-          field?.status ?? 'not extracted',
-          field?.review_state ?? '',
-          field?.evidence
-            .map(
-              (item) =>
-                `Page ${item.page}; ${item.passage_id}; ${item.quote}`
-            )
-            .join('\n') ?? '',
-        ];
-      }),
-    ]);
-
-    const content = [head, ...rows]
-      .map((row) => row.map(csvCell).join(','))
-      .join('\r\n');
-
+  function exportExcel() {
     const url = URL.createObjectURL(
-      new Blob(['\uFEFF', content], {
-        type: 'text/csv;charset=utf-8',
-      })
+      new Blob(
+        [xlsxFile(comparisonExportRows(columns, rows, displayName))],
+        {
+          type: 'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet',
+        }
+      )
     );
 
     const anchor = document.createElement('a');
 
     anchor.href = url;
-    anchor.download = `collection-${id}.csv`;
+    anchor.download = `collection-${id}.xlsx`;
 
     document.body.appendChild(anchor);
     anchor.click();
@@ -770,6 +766,18 @@ function CollectionView({ id }: { id: string }) {
     finished: 'bg-[#e1f1e9] text-[#25634f]',
     failed: 'bg-[#fae6e7] text-[#943743]',
   };
+
+  const jobLabels = {
+    queued: 'Waiting',
+    started: 'Reading',
+    finished: 'Done',
+    failed: 'Failed',
+  };
+
+  const batchDone =
+    !!batch &&
+    batch.counts.finished + batch.counts.failed >=
+      batch.total;
 
   const jobStatuses = [
     'queued',
@@ -930,7 +938,7 @@ function CollectionView({ id }: { id: string }) {
               <div className="min-w-0">
                 <h2 className="fa-heading text-xl">Extraction setup &amp; progress</h2>
                 <p className="fa-muted mt-1 text-xs leading-relaxed">
-                  Configure fields, dispatch jobs, and monitor their durable status.
+                  Choose what to find in each paper, then follow the progress.
                 </p>
               </div>
             </div>
@@ -1032,8 +1040,20 @@ function CollectionView({ id }: { id: string }) {
               </button>
             </fieldset>
 
+            {startHint &&
+              !pendingRequest &&
+              (!attached || batchDone) && (
+                <p
+                  role="status"
+                  className="mt-2 rounded-lg border border-[#ead8b7] bg-[#fff6e5] p-3 text-sm text-[#80551f]"
+                >
+                  {startHint}
+                </p>
+              )}
+
             {!attached &&
               !pendingRequest &&
+              (!startHint || eligibleIds.length > 0) &&
               fieldError && (
                 <p className="mt-2 rounded-lg border border-[#ead8b7] bg-[#fff6e5] p-3 text-sm text-[#80551f]">
                   {fieldError}
@@ -1072,18 +1092,24 @@ function CollectionView({ id }: { id: string }) {
               >
                 {pendingRequest
                   ? 'Retry same batch request'
-                  : 'Create and run extraction batch'}
+                  : 'Start extraction'}
               </button>
 
-              {attached && (
+              {attached && !batchDone && (
                 <button
                   className={secondary}
                   disabled={busy}
                   onClick={() =>
-                    void action(() => runBatch(attached))
+                    void action(() =>
+                      // An ID typed by hand may not exist.
+                      runBatch(
+                        attached,
+                        batch?.batch_id === attached
+                      )
+                    )
                   }
                 >
-                  Run / resume batch
+                  Resume extraction
                 </button>
               )}
 
@@ -1109,56 +1135,6 @@ function CollectionView({ id }: { id: string }) {
               </button>
             </div>
 
-            {/* Track an existing batch */}
-            <form
-              className="mt-3 flex flex-wrap items-center gap-2"
-              onSubmit={(e) => {
-                e.preventDefault();
-
-                if (locked) return;
-
-                setBatch(null);
-                setAttached(batchId.trim());
-
-                rememberBatch(
-                  id,
-                  batchId.trim()
-                );
-              }}
-            >
-              <label
-                htmlFor="batch-id"
-                className="sr-only"
-              >
-                Existing batch ID
-              </label>
-
-              <input
-                id="batch-id"
-                className={`${input} max-w-sm`}
-                placeholder="Existing batch UUID"
-                value={batchId}
-                disabled={locked}
-                onChange={(e) =>
-                  setBatchId(e.target.value)
-                }
-                required
-              />
-
-              <button
-                className={secondary}
-                disabled={locked}
-              >
-                Track batch
-              </button>
-            </form>
-
-            {attached && (
-              <p className="mt-2 break-all text-xs text-[#596779]">
-                Tracked batch: {attached}
-              </p>
-            )}
-
             {pollError && (
               <p
                 role="alert"
@@ -1176,8 +1152,8 @@ function CollectionView({ id }: { id: string }) {
                       key={status}
                       className={`rounded-xl p-3 ${jobCardColors[status]}`}
                     >
-                      <p className="text-xs font-medium capitalize">
-                        {status}
+                      <p className="text-xs font-medium">
+                        {jobLabels[status]}
                       </p>
 
                       <p className="mt-1 text-2xl font-semibold tabular-nums">
@@ -1187,17 +1163,14 @@ function CollectionView({ id }: { id: string }) {
                   ))}
                 </div>
 
-                <p className="mt-3 text-sm">
-                  Terminal jobs (finished or failed):{' '}
-                  {batch.counts.finished +
-                    batch.counts.failed}
-                  /{batch.total}
+                <p role="status" className="mt-3 text-sm">
+                  {batchSummary(batch.counts, batch.total)}
                 </p>
 
                 {/* Segmented progress bar */}
                 <div
                   role="img"
-                  aria-label={`Job distribution: ${batch.counts.finished} finished, ${batch.counts.failed} failed, ${batch.counts.started} started, ${batch.counts.queued} queued`}
+                  aria-label={`Progress: ${batch.counts.finished} done, ${batch.counts.failed} failed, ${batch.counts.started} being read, ${batch.counts.queued} waiting`}
                   className="mt-2 flex h-3 w-full overflow-hidden rounded-full bg-[#dde4ec]"
                 >
                   {(
@@ -1221,29 +1194,6 @@ function CollectionView({ id }: { id: string }) {
                   ))}
                 </div>
 
-                <div className="mt-2 flex flex-wrap gap-3 text-xs text-[#596779]">
-                  {(
-                    [
-                      'finished',
-                      'failed',
-                      'started',
-                      'queued',
-                    ] as const
-                  ).map((status) => (
-                    <span
-                      key={status}
-                      className="flex items-center gap-1 capitalize"
-                    >
-                      <span
-                        aria-hidden="true"
-                        className={`h-2 w-2 rounded-sm ${jobColors[status]}`}
-                      />
-
-                      {status}
-                    </span>
-                  ))}
-                </div>
-
                 {/* Per-paper progress */}
                 {batch.jobs.map((job) => (
                   <div
@@ -1252,7 +1202,7 @@ function CollectionView({ id }: { id: string }) {
                   >
                     <p className="break-words">
                       {displayName(job.paper_id)}:{' '}
-                      {job.status}
+                      {jobLabels[job.status]}
                     </p>
 
                     {job.error_message && (
@@ -1270,15 +1220,83 @@ function CollectionView({ id }: { id: string }) {
                 className={`${secondary} mt-3`}
                 disabled={busy}
                 onClick={() => {
+                  if (
+                    batch &&
+                    !batchDone &&
+                    !window.confirm(
+                      'Some papers are not done yet. Starting another extraction for them would do the same work twice. Close the progress anyway?'
+                    )
+                  ) {
+                    return;
+                  }
+
                   setAttached('');
                   setBatch(null);
                   setPollError('');
                   rememberBatch(id, '');
                 }}
               >
-                Stop tracking batch (does not cancel jobs)
+                {batchDone
+                  ? 'Close progress'
+                  : 'Close progress (papers keep processing)'}
               </button>
             )}
+
+            <details className="mt-4 text-sm text-[#29445f]">
+              <summary className="cursor-pointer">
+                Advanced: open an earlier extraction by its ID
+              </summary>
+
+              {/* Track an existing batch */}
+              <form
+                className="mt-3 flex flex-wrap items-center gap-2"
+                onSubmit={(e) => {
+                  e.preventDefault();
+
+                  if (locked) return;
+
+                  setBatch(null);
+                  setAttached(batchId.trim());
+
+                  rememberBatch(
+                    id,
+                    batchId.trim()
+                  );
+                }}
+              >
+                <label
+                  htmlFor="batch-id"
+                  className="sr-only"
+                >
+                  Extraction ID
+                </label>
+
+                <input
+                  id="batch-id"
+                  className={`${input} max-w-sm`}
+                  placeholder="Extraction ID"
+                  value={batchId}
+                  disabled={locked}
+                  onChange={(e) =>
+                    setBatchId(e.target.value)
+                  }
+                  required
+                />
+
+                <button
+                  className={secondary}
+                  disabled={locked}
+                >
+                  Open
+                </button>
+              </form>
+
+              {attached && (
+                <p className="mt-2 break-all text-xs text-[#596779]">
+                  Current extraction ID: {attached}
+                </p>
+              )}
+            </details>
           </section>
 
         </div>
@@ -1293,17 +1311,17 @@ function CollectionView({ id }: { id: string }) {
             </div>
             <div className="min-w-0">
               <h2 className="fa-heading text-xl">Comparison table</h2>
-              <p className="fa-muted mt-1 text-xs">{paperIds.length} paper(s) · {columns.length} output field(s)</p>
+              <p className="fa-muted mt-1 text-xs">{paperIds.length} paper(s) · {columns.length} field(s) · one row per experiment</p>
             </div>
           </div>
 
           <button
             className={button}
             disabled={!paperIds.length}
-            onClick={exportCsv}
+            onClick={exportExcel}
           >
             <Download size={16} aria-hidden="true" />
-            Download CSV
+            Download Excel
           </button>
         </div>
 
@@ -1322,6 +1340,10 @@ function CollectionView({ id }: { id: string }) {
                   Paper
                 </th>
 
+                <th className="p-3 font-semibold">
+                  Experiment
+                </th>
+
                 {columns.map((column) => (
                   <th
                     key={column}
@@ -1334,15 +1356,13 @@ function CollectionView({ id }: { id: string }) {
             </thead>
 
             <tbody>
-              {paperIds.map((paperId) => {
-                const result = results.find(
-                  (item) =>
-                    item.paper_id === paperId
-                );
+              {rows.map((row) => {
+                const { paperId, experiment } = row;
+                const result = row.extraction;
 
                 return (
                   <tr
-                    key={paperId}
+                    key={`${paperId}-${experiment}`}
                     className="border-b border-[#d5dfe9] align-top"
                   >
                     <th
@@ -1353,13 +1373,13 @@ function CollectionView({ id }: { id: string }) {
                       {displayName(paperId)}
                     </th>
 
+                    <td className="border-b border-[#d5dfe9] p-3 tabular-nums">
+                      {experiment ?? '—'}
+                    </td>
+
                     {columns.map((column) => {
-                      const field =
-                        result?.fields.find(
-                          (item) =>
-                            item.field_id ===
-                            column
-                        );
+                      const cell = row.cells[column];
+                      const field = cell?.field;
 
                       return (
                         <td
@@ -1369,18 +1389,19 @@ function CollectionView({ id }: { id: string }) {
                           {field && result ? (
                             <>
                               <p className="whitespace-pre-wrap break-words">
-                                {field.value ??
-                                  field.reason ??
-                                  '—'}
+                                {cellValue(cell)}
                               </p>
 
                               <p className="mt-1 text-xs text-[#596779]">
-                                {field.status}
-                                {' · '}
-                                {field.review_state}
-                                {' · '}
-                                v{field.version}
+                                {cellStatus(cell)}
                               </p>
+
+                              {field.value === null &&
+                                field.reason && (
+                                  <p className="mt-1 text-xs text-[#596779]">
+                                    {field.reason}
+                                  </p>
+                                )}
 
                               <div className="mt-2 flex flex-wrap gap-2">
                                 <button
@@ -1402,9 +1423,10 @@ function CollectionView({ id }: { id: string }) {
                                   <button
                                     className="rounded-md border border-[#cbd8e4] bg-white/80 px-2 py-1 text-xs font-medium text-[#345577] hover:bg-[#e8eef5] disabled:opacity-40"
                                     onClick={() =>
-                                      setEvidence(
-                                        field.evidence
-                                      )
+                                      // A copy, so a repeated click scrolls again.
+                                      setEvidence([
+                                        ...field.evidence,
+                                      ])
                                     }
                                   >
                                     Evidence (
@@ -1420,7 +1442,9 @@ function CollectionView({ id }: { id: string }) {
                             </>
                           ) : (
                             <span className="text-[#687789]">
-                              Not extracted
+                              {result
+                                ? '—'
+                                : 'No results yet'}
                             </span>
                           )}
                         </td>
@@ -1436,7 +1460,12 @@ function CollectionView({ id }: { id: string }) {
 
       {/* Evidence panel */}
       {evidence && (
-        <section className={panel}>
+        <section
+          ref={evidencePanel}
+          tabIndex={-1}
+          aria-label="Source evidence"
+          className={panel}
+        >
           <div className="flex justify-between">
             <h2 className="fa-heading flex items-center gap-2 text-xl">
               <Quote size={21} strokeWidth={1.6} aria-hidden="true" />
@@ -1479,16 +1508,18 @@ function CollectionView({ id }: { id: string }) {
 
       {/* Correction panel */}
       {edit && (
-        <Correction
-          key={`${edit.field.field_record_id}-${edit.field.version}`}
-          extraction={edit.extraction}
-          field={edit.field}
-          onClose={() => setEdit(null)}
-          onSaved={() => {
-            setEdit(null);
-            setRefresh((n) => n + 1);
-          }}
-        />
+        <div ref={reviewPanel} tabIndex={-1}>
+          <Correction
+            key={`${edit.field.field_record_id}-${edit.field.version}`}
+            extraction={edit.extraction}
+            field={edit.field}
+            onClose={() => setEdit(null)}
+            onSaved={() => {
+              setEdit(null);
+              setRefresh((n) => n + 1);
+            }}
+          />
+        </div>
       )}
     </div>
   );
