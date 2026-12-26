@@ -8,8 +8,8 @@ The third task, the acceptance check, is in `week6-acceptance.md`.
 ## Results
 
 `qwen2.5:3b`, temperature 0, 26 December 2026. Before: `extraction-v3` and `concepts-v3`.
-After: `extraction-v6`, `concepts-v4` and `concept-links-v1`. The "after" scores were
-measured twice and were the same.
+After: `extraction-v6`, `concepts-v4` and `concept-links-v1`. The extraction
+scores were the same in every run; the concept scores vary a little (see the next section).
 
 **Tuning papers** are the ones from Weeks 4 and 5. **Check papers** (2 per feature) were
 written before the fixes, to see whether a fix also helps on other papers.
@@ -27,6 +27,50 @@ written before the fixes, to see whether a fix also helps on other papers.
 | Tuning papers, after | 0.792 | 12 of 25 | 0.600 | **0.533** |
 | Check papers, before | 0.929 | 2 of 16 | 1.000 | 0.222 |
 | Check papers, after | 1.000 | 13 of 16 | 0.938 | **0.870** |
+
+## Change to the frozen prompt: `concepts-v4`
+
+`app/concepts/prompt.py` is in Rana's Week 6 freeze (#27). It was changed after the freeze
+with Rana's agreement. In `evaluation/week6-rag/freeze.json` only the fingerprint of this
+file was updated; every other frozen file and setting is unchanged.
+
+| | Before | After |
+|---|---|---|
+| Prompt | `concepts-v3` | `concepts-v4`, with the second question `concept-links-v1` |
+| SHA-256 | `d4eb03db4937...` | `f43520a6e6e3...` |
+| Required links found, tuning papers | 3 of 25 | 12 of 25 |
+| Required links found, check papers | 2 of 16 | 13 of 16 |
+| Overall link precision, tuning papers | 0.800 | **0.600** (0.600 to 0.696 between runs) |
+| Overall link precision, check papers | 1.000 | 0.938 (0.938 to 1.000 between runs) |
+
+**The trade-off: link precision fell from 0.80 to about 0.60 on the tuning papers.** Before,
+8 of 10 links were right. In the lowest run after the change, 15 of 25 are right, 8 are wrong
+and 2 are the wrong way round. So the map gains 7 right links and 8 bad ones. The change was
+accepted because the map now shows 12 of the 25 links that a student needs instead of 3, and
+overall link F1 rose from 0.209 to 0.533. Links should be read as suggestions.
+
+The "after" scores in the tables were measured first. With the frozen settings and
+the same prompt, two later runs gave concept F1 0.840, link precision 0.696 and link F1
+0.568 on the tuning papers, and 1.000, 1.000 and 0.896 on the check papers. One other run
+gave 0.766, 0.636 and 0.520 on the tuning papers. The cause of these differences was not
+investigated.
+
+The freeze does not cover `app/concepts/builder.py` and `app/concepts/links.py`, which
+also affect the links and also changed in this work.
+
+## Change outside the freeze: `extraction-v6`
+
+`app/extraction/prompt.py` is not in the freeze inventory, so no fingerprint belongs to it.
+
+| | `extraction-v3` (before) | `extraction-v5` | `extraction-v6` (now) |
+|---|---|---|---|
+| F1, tuning papers | 0.808 | 0.945 | 0.945 |
+| F1, check papers | 0.625 | 0.872 | 1.000 |
+| Precision, tuning and check papers | 0.913, 1.000 | 1.000, 1.000 | 1.000, 1.000 |
+| Recall, generated load-test papers | 0.954 to 0.98 | 0.875 | 0.914 |
+
+The trade-off: recall on the very simple load-test papers is lower than with
+`extraction-v3`, because Qwen still misses the optimizer in some of them.
 
 ## What changed in extraction
 
@@ -71,7 +115,7 @@ From `services/api` (`run` needs Ollama):
 - **Small and synthetic.** 9 short papers in total. The answer keys are drafts and still
   need to be checked by a person.
 - **More links also means more wrong links** on the tuning papers: overall link precision
-  fell from 0.80 to 0.60. The machine-learning paper is the weakest (2 of 9 links right).
+  fell from 0.80 to about 0.60. The machine-learning paper is the weakest (2 of 9 links right).
 - **Qwen 3B still leaves out a result row** (1 of 15), and it still answers "not reported"
   for the optimizer in some papers (see `batch-load-test.md`).
 - **Small prompt changes have large effects.** Other versions of the example scored

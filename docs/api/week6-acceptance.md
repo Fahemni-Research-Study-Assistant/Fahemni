@@ -64,8 +64,9 @@ command accepts a working system and rejects one without Redis).
 
 - **The limits are not a quality goal.** They were set a little below the scores measured
   in Week 6. They show when a change makes results worse, not that every paper works.
-- **Concept scores vary a little between runs** (concept F1 0.766 here, 0.792 before). A
-  result just below a limit should be measured again before looking for a cause.
+- **Concept scores vary a little between runs** (concept F1 on the tuning papers: 0.766
+  here, 0.792 and 0.840 in other runs). A result just below a limit
+  should be measured again before looking for a cause.
 - **Small, synthetic papers**, and the answer keys still need to be checked by a person.
   Unseen papers follow in the final evaluation (#33).
 - **Not covered:** the web pages, audio, and the Docker containers. CI builds and starts
