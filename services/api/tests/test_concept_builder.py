@@ -7,7 +7,7 @@ import pytest
 
 from app.concepts.builder import ExtractionError, build_concept_graph
 from app.concepts.contract import ConceptGraph
-from app.concepts.prompt import REPLY_SCHEMA, prompt_char_budget
+from app.concepts.prompt import LINKS_SYSTEM_PROMPT, REPLY_SCHEMA, prompt_char_budget
 from app.llm.ollama import LLMError, LLMUnavailableError, OllamaClient
 
 PAPER = {
@@ -52,6 +52,8 @@ class FakeModel:
 
     def chat_json(self, system, user, schema):
         self.prompts.append(user)
+        if system == LINKS_SYSTEM_PROMPT:  # second question: no extra links
+            return {name: [] for name in schema["required"]}
         return self.answer
 
 
@@ -78,7 +80,7 @@ def test_ungrounded_output_is_dropped():
     answer["prerequisites"] += [
         {"prerequisite": "Invented", "dependent": "Attention"},
         {"prerequisite": "Attention", "dependent": "Attention"},
-        {"prerequisite": "Gradient descent", "dependent": "Derivatives"},  # cycle
+        {"prerequisite": "Gradient descent", "dependent": "Derivatives"},  # backwards
     ]
     graph = build_concept_graph(PAPER, FakeModel(answer))
 
@@ -86,7 +88,7 @@ def test_ungrounded_output_is_dropped():
     assert len(graph["concepts"]) == 4
     warnings = " ".join(graph["warnings"])
     for text in ["quote not found in the paper", "unknown concept", "self-link",
-                 "break a cycle"]:
+                 "the paper explains it the other way"]:
         assert text in warnings
 
 

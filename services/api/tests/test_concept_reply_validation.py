@@ -79,7 +79,7 @@ def test_previous_bad_real_model_output_is_now_rejected():
 
 
 def test_prompt_explains_the_explanation_field():
-    assert PROMPT_VERSION == "concepts-v3"
+    assert PROMPT_VERSION == "concepts-v4"
     assert "Never put passage labels" in SYSTEM_PROMPT
     assert '"explanation": "Photosynthesis is' in SYSTEM_PROMPT  # worked example
 

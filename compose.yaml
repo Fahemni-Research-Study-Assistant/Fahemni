@@ -66,6 +66,22 @@ services:
         condition: service_healthy
     restart: unless-stopped
 
+  # Puts interrupted papers and audio jobs back on the queue (#28).
+  recovery:
+    build:
+      context: ./services/api
+      dockerfile: Dockerfile
+    command: python -m app.recovery
+    environment:
+      DATABASE_URL: postgresql+psycopg://fahemni:${POSTGRES_PASSWORD:?Set POSTGRES_PASSWORD in .env}@postgres:5432/fahemni
+      REDIS_URL: redis://redis:6379/0
+    depends_on:
+      redis:
+        condition: service_healthy
+      postgres:
+        condition: service_healthy
+    restart: unless-stopped
+
   postgres:
     image: postgres:17-alpine
     environment:

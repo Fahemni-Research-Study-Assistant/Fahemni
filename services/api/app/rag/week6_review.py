@@ -46,6 +46,8 @@ FROZEN_FILES = (
     "services/api/app/routers/podcast.py",
     "services/api/app/audio_podcast.py",
     "services/api/app/concepts/prompt.py",
+    "services/api/app/concepts/builder.py",
+    "services/api/app/concepts/links.py",
 )
 
 

@@ -3,8 +3,8 @@
 The user's requested fields (field_id + description) come from the batch. The
 model answers like a comparison table:
 
-    {"paper":       {field_id: answer, ...},     # values that describe the whole paper
-     "experiments": [{field_id: answer, ...}, ...]}   # one row per reported result
+    {"experiments": [{field_id: answer, ...}, ...],   # one row per reported result
+     "paper":       {field_id: answer, ...}}     # values that describe the whole paper
 
 The JSON schema sent to Ollama is built from the batch's own field IDs, so the
 model can only use requested fields and is pushed to fill one row per result.
@@ -15,23 +15,30 @@ from typing import Any, Literal
 
 from pydantic import BaseModel, ConfigDict, Field, ValidationError
 
-PROMPT_VERSION = "extraction-v3"
+PROMPT_VERSION = "extraction-v6"
 
+# Do not put a "not_reported" answer in the example. Qwen 3B copies it: with "optimizer:
+# not_reported" there, it missed the optimizer in every paper of a 50-paper batch, and with
+# another field it left out whole results.
 SYSTEM_PROMPT = """You extract information from ONE research paper for a comparison table.
 You receive passages labelled like [passage_id=P1 page=1] and a list of fields.
 
-Reply with two parts:
-- "paper": fields that have ONE value for the whole paper (for example the task).
+Reply with two parts, in this order:
 - "experiments": one row per result the paper reports. If the paper reports three
   results (for example three accuracies), return three rows. Each row repeats its own
   model, dataset and result, so every result stays linked to its own model and dataset.
-Put each field either in "paper" or in the experiment rows, not both. If the paper
-reports no results, return an empty experiments list.
+  A paper may word a result in its own way; look for the numbers it reports.
+  If the paper reports no results, return an empty experiments list.
+- "paper": fields that have ONE value for the whole paper (for example the task).
+Put each field either in the experiment rows or in "paper", not both. Every field in
+the list that is not in the rows must be answered in "paper".
 
 Each answer has a status:
-- "reported": the paper states it. Give value (short, exactly as written in the paper)
-  and evidence: passage_id (P1, P2, ...) plus a quote copied EXACTLY from that passage
-  (at most 30 words) that contains the value.
+- "reported": the paper states it. Give value and evidence. The value is only the name
+  or number, exactly as written in the paper and without settings or explanations:
+  "AdamW", not "AdamW with weight decay 0.01". Evidence is a passage_id (P1, P2, ...)
+  plus a quote copied EXACTLY from that passage (at most 30 words). The quote must
+  contain the value. In an experiment row, quote the sentence that reports the result.
 - "not_reported": the paper does not state it. Give a short reason, no value.
 - "not_applicable": the field does not apply to this paper. Give a reason.
 - "needs_review": the paper is unclear or contradicts itself. Give a reason.
@@ -40,12 +47,8 @@ ONE value per answer: never join several models, datasets or numbers with "and" 
 commas; use separate experiment rows instead. Never invent values or quotes.
 Reply with JSON only.
 
-Example reply for a DIFFERENT paper that reports two results (format only; do not copy):
-{"paper": {
-   "task": {"status": "reported", "value": "Image classification",
-            "evidence": [{"passage_id": "P1", "quote": "We study image classification"}]},
-   "optimizer": {"status": "not_reported", "reason": "No optimizer is named."}},
- "experiments": [
+Example reply for a DIFFERENT paper that reports three results (format only; do not copy):
+{"experiments": [
    {"model": {"status": "reported", "value": "ResNet-18",
               "evidence": [{"passage_id": "P3", "quote": "ResNet-18 reaches 91.2% on CIFAR-10"}]},
     "dataset": {"status": "reported", "value": "CIFAR-10",
@@ -57,7 +60,18 @@ Example reply for a DIFFERENT paper that reports two results (format only; do no
     "dataset": {"status": "reported", "value": "CIFAR-10",
                 "evidence": [{"passage_id": "P3", "quote": "ViT-Tiny reaches 88.4% on CIFAR-10"}]},
     "accuracy": {"status": "reported", "value": "88.4%",
-                 "evidence": [{"passage_id": "P3", "quote": "ViT-Tiny reaches 88.4% on CIFAR-10"}]}}]}"""
+                 "evidence": [{"passage_id": "P3", "quote": "ViT-Tiny reaches 88.4% on CIFAR-10"}]}},
+   {"model": {"status": "reported", "value": "ViT-Tiny",
+              "evidence": [{"passage_id": "P4", "quote": "On SVHN, ViT-Tiny reaches 93.7%"}]},
+    "dataset": {"status": "reported", "value": "SVHN",
+                "evidence": [{"passage_id": "P4", "quote": "On SVHN, ViT-Tiny reaches 93.7%"}]},
+    "accuracy": {"status": "reported", "value": "93.7%",
+                 "evidence": [{"passage_id": "P4", "quote": "On SVHN, ViT-Tiny reaches 93.7%"}]}}],
+ "paper": {
+   "task": {"status": "reported", "value": "Image classification",
+            "evidence": [{"passage_id": "P1", "quote": "We study image classification"}]},
+   "optimizer": {"status": "reported", "value": "LAMB",
+                 "evidence": [{"passage_id": "P2", "quote": "Both networks are trained with LAMB"}]}}}"""
 
 Status = Literal["reported", "not_reported", "not_applicable", "needs_review"]
 
@@ -94,8 +108,11 @@ def reply_schema(field_ids: list[str]) -> dict:
     }
     return {
         "type": "object",
-        "properties": {"paper": row, "experiments": {"type": "array", "items": row}},
-        "required": ["paper", "experiments"],
+        # The model writes the parts in this order. Rows come first: asked for the paper
+        # part first, Qwen 3B may write "accuracy: not_reported" there and repeat it in
+        # every row, although the results are in the text.
+        "properties": {"experiments": {"type": "array", "items": row}, "paper": row},
+        "required": ["experiments", "paper"],
         "$defs": {**definitions, "Answer": answer},
     }
 

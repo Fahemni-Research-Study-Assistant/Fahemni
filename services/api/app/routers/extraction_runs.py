@@ -17,6 +17,7 @@ from app.extraction.builder import field_limit_problem
 from app.models import Job
 from app.routers.study import StudyDB
 from app.services import workflow_store as store
+from app.services.submission import mark_submitted
 from app.workflow_models import BatchRun, WorkflowJob
 from app.workflow_schemas import RetryWrite
 
@@ -72,7 +73,8 @@ def run_batch(collection_id: UUID, batch_id: UUID, db: StudyDB):
     instant = store.now(db)
     todo = [(job.job_id, wf.revision) for job, wf in _pairs(db, batch)
             if _runnable(job, wf, instant)]
-    db.commit()  # nothing changed; end the transaction before talking to Redis
+    mark_submitted(db, [job_id for job_id, _ in todo])
+    db.commit()  # before talking to Redis: a lost queue can then be restored
     rq_ids = _enqueue(todo)
     return {"batch_id": str(batch_id), "enqueued": [str(j) for j, _ in todo],
             "rq_job_ids": rq_ids}

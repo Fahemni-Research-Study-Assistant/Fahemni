@@ -11,6 +11,7 @@ from pydantic import ValidationError
 
 FIXTURES = Path(__file__).parent / "fixtures"
 GOLD_FILES = sorted((FIXTURES / "concept_eval").glob("*.gold.json"))
+CHECK_FILES = sorted((FIXTURES / "concept_eval" / "check").glob("*.gold.json"))  # Week 6, #28
 WEEK2_GRAPH = Path(__file__).parents[3] / "docs/api/concept-graph-e2e/sample_concept_paper.graph.json"
 
 
@@ -42,7 +43,7 @@ def graph(labels, edges=(), order=None):
 
 # --- answer keys -----------------------------------------------------------
 
-@pytest.mark.parametrize("path", GOLD_FILES, ids=lambda p: p.name)
+@pytest.mark.parametrize("path", GOLD_FILES + CHECK_FILES, ids=lambda p: p.name)
 def test_answer_key_quotes_are_in_the_paper(path):
     """Every concept and required link is backed by text that really is in the PDF."""
     gold = load_gold(path)

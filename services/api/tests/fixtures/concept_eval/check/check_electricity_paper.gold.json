@@ -1,0 +1,177 @@
+{
+  "schema_version": "1.0",
+  "labelled_by": "draft, not yet checked by a person",
+  "labelled_on": "2026-12-26",
+  "paper": "check_electricity_paper.pdf",
+  "title": "From Charge to Power: Electricity Step by Step",
+  "concepts": [
+    {
+      "id": "electric-charge",
+      "label": "electric charge",
+      "aliases": [
+        "charge"
+      ],
+      "required": true,
+      "page": 1,
+      "evidence": "Electric charge is a property of particles"
+    },
+    {
+      "id": "electric-current",
+      "label": "electric current",
+      "aliases": [
+        "current"
+      ],
+      "required": true,
+      "page": 1,
+      "evidence": "is the flow of electric charge through a wire"
+    },
+    {
+      "id": "voltage",
+      "label": "voltage",
+      "aliases": [],
+      "required": true,
+      "page": 1,
+      "evidence": "Voltage is the energy given to each unit of electric charge"
+    },
+    {
+      "id": "resistance",
+      "label": "resistance",
+      "aliases": [
+        "electrical resistance",
+        "electric resistance"
+      ],
+      "required": true,
+      "page": 2,
+      "evidence": "Resistance describes how strongly a material opposes"
+    },
+    {
+      "id": "ohms-law",
+      "label": "ohms law",
+      "aliases": [
+        "Ohm's law"
+      ],
+      "required": true,
+      "page": 2,
+      "evidence": "Ohm's law states that the voltage equals the current"
+    },
+    {
+      "id": "electric-power",
+      "label": "electric power",
+      "aliases": [
+        "power"
+      ],
+      "required": true,
+      "page": 2,
+      "evidence": "Electric power is the voltage multiplied by the current"
+    },
+    {
+      "id": "fuse",
+      "label": "fuse",
+      "aliases": [
+        "fuses"
+      ],
+      "required": true,
+      "page": 3,
+      "evidence": "A fuse is a thin wire that melts"
+    },
+    {
+      "id": "circuit",
+      "label": "circuit",
+      "aliases": [
+        "electric circuit"
+      ],
+      "required": false,
+      "page": 1,
+      "evidence": "pushes\ncharge around a circuit"
+    }
+  ],
+  "links": [
+    {
+      "prerequisite": "electric-charge",
+      "dependent": "electric-current",
+      "why": "Current is moving charge.",
+      "evidence": "is the flow of electric charge through a wire"
+    },
+    {
+      "prerequisite": "electric-charge",
+      "dependent": "voltage",
+      "why": "Voltage is energy per unit of charge.",
+      "evidence": "Voltage is the energy given to each unit of electric charge"
+    },
+    {
+      "prerequisite": "electric-current",
+      "dependent": "resistance",
+      "why": "Resistance opposes the current.",
+      "evidence": "how strongly a material opposes the electric current"
+    },
+    {
+      "prerequisite": "voltage",
+      "dependent": "ohms-law",
+      "why": "The law is about voltage.",
+      "evidence": "the voltage equals the current multiplied by the resistance"
+    },
+    {
+      "prerequisite": "electric-current",
+      "dependent": "ohms-law",
+      "why": "The law is about current.",
+      "evidence": "the voltage equals the current multiplied by the resistance"
+    },
+    {
+      "prerequisite": "resistance",
+      "dependent": "ohms-law",
+      "why": "The law is about resistance.",
+      "evidence": "the voltage equals the current multiplied by the resistance"
+    },
+    {
+      "prerequisite": "voltage",
+      "dependent": "electric-power",
+      "why": "Power is voltage times current.",
+      "evidence": "Electric power is the voltage multiplied by the current"
+    },
+    {
+      "prerequisite": "electric-current",
+      "dependent": "electric-power",
+      "why": "Power is voltage times current.",
+      "evidence": "Electric power is the voltage multiplied by the current"
+    },
+    {
+      "prerequisite": "electric-current",
+      "dependent": "fuse",
+      "why": "A fuse reacts to the current.",
+      "evidence": "melts when the current becomes too large"
+    },
+    {
+      "prerequisite": "electric-power",
+      "dependent": "fuse",
+      "why": "The power decides which fuse is needed.",
+      "evidence": "divide the electric power of the device by the voltage"
+    }
+  ],
+  "acceptable_links": [
+    {
+      "prerequisite": "voltage",
+      "dependent": "fuse",
+      "why": "The voltage is used to choose a fuse."
+    },
+    {
+      "prerequisite": "voltage",
+      "dependent": "electric-current",
+      "why": "Voltage pushes the charge that flows."
+    },
+    {
+      "prerequisite": "voltage",
+      "dependent": "resistance",
+      "why": "Often taught together before Ohm's law."
+    },
+    {
+      "prerequisite": "electric-current",
+      "dependent": "circuit",
+      "why": "Current flows in a circuit."
+    },
+    {
+      "prerequisite": "voltage",
+      "dependent": "circuit",
+      "why": "Voltage pushes charge around a circuit."
+    }
+  ]
+}

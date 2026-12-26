@@ -1,0 +1,119 @@
+{
+  "schema_version": "1.0",
+  "labelled_by": "draft, not yet checked by a person",
+  "labelled_on": "2026-12-26",
+  "paper": "check_signs_paper.pdf",
+  "title": "Reading Road Signs by Day and by Night",
+  "paper_answers": {
+    "task": {
+      "value": "traffic sign recognition",
+      "aliases": [
+        "sign recognition"
+      ],
+      "match": "contains",
+      "page": 1,
+      "evidence": "We address traffic sign recognition"
+    },
+    "optimizer": {
+      "value": "RMSprop",
+      "aliases": [],
+      "match": "equal",
+      "page": 2,
+      "evidence": "Both networks were optimised with RMSprop"
+    }
+  },
+  "experiments": [
+    {
+      "model": {
+        "value": "TinyConv",
+        "aliases": [],
+        "match": "equal",
+        "page": 3,
+        "evidence": "On RoadSigns, TinyConv scores 91.7%, while DeepConv scores 94.3%."
+      },
+      "dataset": {
+        "value": "RoadSigns",
+        "aliases": [],
+        "match": "equal",
+        "page": 3,
+        "evidence": "On RoadSigns, TinyConv scores 91.7%, while DeepConv scores 94.3%."
+      },
+      "accuracy": {
+        "value": "91.7%",
+        "aliases": [],
+        "match": "equal",
+        "page": 3,
+        "evidence": "On RoadSigns, TinyConv scores 91.7%, while DeepConv scores 94.3%."
+      }
+    },
+    {
+      "model": {
+        "value": "DeepConv",
+        "aliases": [],
+        "match": "equal",
+        "page": 3,
+        "evidence": "On RoadSigns, TinyConv scores 91.7%, while DeepConv scores 94.3%."
+      },
+      "dataset": {
+        "value": "RoadSigns",
+        "aliases": [],
+        "match": "equal",
+        "page": 3,
+        "evidence": "On RoadSigns, TinyConv scores 91.7%, while DeepConv scores 94.3%."
+      },
+      "accuracy": {
+        "value": "94.3%",
+        "aliases": [],
+        "match": "equal",
+        "page": 3,
+        "evidence": "On RoadSigns, TinyConv scores 91.7%, while DeepConv scores 94.3%."
+      }
+    },
+    {
+      "model": {
+        "value": "TinyConv",
+        "aliases": [],
+        "match": "equal",
+        "page": 3,
+        "evidence": "On NightSigns, TinyConv scores 72.5%, while DeepConv scores 80.1%."
+      },
+      "dataset": {
+        "value": "NightSigns",
+        "aliases": [],
+        "match": "equal",
+        "page": 3,
+        "evidence": "On NightSigns, TinyConv scores 72.5%, while DeepConv scores 80.1%."
+      },
+      "accuracy": {
+        "value": "72.5%",
+        "aliases": [],
+        "match": "equal",
+        "page": 3,
+        "evidence": "On NightSigns, TinyConv scores 72.5%, while DeepConv scores 80.1%."
+      }
+    },
+    {
+      "model": {
+        "value": "DeepConv",
+        "aliases": [],
+        "match": "equal",
+        "page": 3,
+        "evidence": "On NightSigns, TinyConv scores 72.5%, while DeepConv scores 80.1%."
+      },
+      "dataset": {
+        "value": "NightSigns",
+        "aliases": [],
+        "match": "equal",
+        "page": 3,
+        "evidence": "On NightSigns, TinyConv scores 72.5%, while DeepConv scores 80.1%."
+      },
+      "accuracy": {
+        "value": "80.1%",
+        "aliases": [],
+        "match": "equal",
+        "page": 3,
+        "evidence": "On NightSigns, TinyConv scores 72.5%, while DeepConv scores 80.1%."
+      }
+    }
+  ]
+}

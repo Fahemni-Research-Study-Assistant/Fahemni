@@ -29,7 +29,9 @@
     "services/api/app/routers/rag.py": "82856a05067634c03839d3f17d32dedd283b77c24974f5275ac989b3f44769fc",
     "services/api/app/routers/podcast.py": "835f77646130f63d260d3ba35778bfec954582ded73ba3ed3d6566ae985be833",
     "services/api/app/audio_podcast.py": "83970323a2997bb6d071fec46167f2a2b76d11f2acee56e9eb1129de7765d21e",
-    "services/api/app/concepts/prompt.py": "d4eb03db493703a6ae9a54587cc3beae8f80145c3da705549008da40963607aa"
+    "services/api/app/concepts/prompt.py": "f43520a6e6e32789aebeeb6ed2aaf0a375c334d3876b22b1d35ac66ee0d0c640",
+    "services/api/app/concepts/builder.py": "6d180389769730e02350ca5b8f2621498264d3bd462f7300d1dd492c9c16690b",
+    "services/api/app/concepts/links.py": "c2956d4c5b8c0d5635b8579dbe3e4db50661db60e9e048fc180ef0c329ec4a87"
   },
   "model_identities": {
     "ollama_digest": "357c53fb659c5076de1d65ccb0b397446227b71a42be9d1603d46168015c9e4b",
