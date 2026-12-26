@@ -255,3 +255,62 @@ model identities match the freeze manifest. All 41 focused tests and 260
 unit tests passed, with 11 additional tests relative to the integrated baseline.
 The unrelated exact-evidence regression passed. All six live automated cases
 passed; audible audio and staging acceptance remain outstanding.
+
+## Final CI lint correction and verification
+
+The IM905 and C405 Ruff violations were resolved by replacing
+the stop-word construction with a set literal. No functional
+change to citation recovery was intended.
+
+Final verification supersedes earlier evaluation results:
+
+- Dependency check: passed.
+- Ruff linting: passed.
+- Focused regression tests: 41/41 passed.
+- Full unit tests: 260/260 passed.
+- Frozen source inventory: verified.
+- Recorded and observed retrieval settings: identical.
+- Ollama digest and BGE revision: verified.
+- Q&A: 2/2 passed.
+- Summary: 1/1 passed, covering all three reference points.
+- Podcast modes: 3/3 passed.
+- Podcast evidence references: 98/98 valid.
+- MLflow status: FINISHED.
+
+Final MLflow run:
+fbd9d7f65c8040bc8f9b2d9cee59a5fd
+
+Updated pipeline SHA-256:
+80d6f69f6a8275422f2110f42a36915234d120a21a0ddb1f5a9f931238258df1
+
+### Final podcast results
+
+| Mode | Strategy | Evidence | Words | Latency |
+|---|---|---|---:|---:|
+| Lecture | Extractive fallback | 24/24 | 350 | 9.3615 s |
+| Interview | Extractive fallback | 30/30 | 390 | 11.1769 s |
+| Two-host | LLM | 44/44 | 432 | 6.7839 s |
+
+Mean generation latency: 9.1074 seconds.
+
+All three modes passed automated duration, speaker role,
+transcript and evidence validation checks. All available
+source passages were included without truncation.
+
+### Remaining limitations
+
+Manual review identified mathematical imprecision in the
+two-host explanation of mean squared error, additional
+illustrations not present in the source, and an overstated
+claim about preventing overfitting.
+
+Citation validity does not establish semantic entailment.
+Citation recovery uses a conservative lexical relevance
+gate rather than a semantic verification model.
+
+Audio listening and staging acceptance remain pending.
+Latency measurements describe this run only and do not
+establish a performance improvement.
+
+The frozen configuration is retained for independent
+Week 7 held-out evaluation without further tuning.

@@ -20,14 +20,50 @@ from app.rag.rag_schemas import (
 from app.rag.retrieval_prototype import Passage, SemanticRetriever
 from app.rag.study_features import CITATION_PATTERN, StudyFeatureService
 
-INSUFFICIENT_EVIDENCE = (
-    "The available evidence is insufficient to answer this question."
-)
+INSUFFICIENT_EVIDENCE = "The available evidence is insufficient to answer this question."
 
 
 def _recovery_relevant(question: str, answer: str) -> bool:
     """Conservative lexical gate for citation recovery, not entailment."""
-    stop = set("what which who when where why how many much is are was were does do did the a an of in to for on and by with this that it they their study paper research reported evaluated".split())
+    stop = {
+        "what",
+        "which",
+        "who",
+        "when",
+        "where",
+        "why",
+        "how",
+        "many",
+        "much",
+        "is",
+        "are",
+        "was",
+        "were",
+        "does",
+        "do",
+        "did",
+        "the",
+        "a",
+        "an",
+        "of",
+        "in",
+        "to",
+        "for",
+        "on",
+        "and",
+        "by",
+        "with",
+        "this",
+        "that",
+        "it",
+        "they",
+        "their",
+        "study",
+        "paper",
+        "research",
+        "reported",
+        "evaluated",
+    }
     terms = set(re.findall(r"\b\w+\b", question.casefold())) - stop
     words = set(re.findall(r"\b\w+\b", answer.casefold()))
     return bool(terms) and terms <= words
@@ -42,9 +78,7 @@ class RAGPipeline:
         model_name: str,
         retriever: SemanticRetriever | None = None,
         max_context_chars: int = 6000,
-        structured_generate: Callable[
-            [str, list[str]], GroundedResponse
-        ] | None = None,
+        structured_generate: Callable[[str, list[str]], GroundedResponse] | None = None,
     ):
         if max_context_chars < 1:
             raise ValueError("Context budget must be positive.")
@@ -91,12 +125,7 @@ class RAGPipeline:
         used = 0
 
         for passage in passages:
-            cost = (
-                len(passage.text)
-                + len(passage.paper_id)
-                + len(passage.passage_id)
-                + 10
-            )
+            cost = len(passage.text) + len(passage.paper_id) + len(passage.passage_id) + 10
 
             if used + cost > self.max_context_chars:
                 continue
@@ -128,10 +157,7 @@ class RAGPipeline:
             paper_id=paper_id,
         )
 
-        passages = [
-            RetrievedPassage.model_validate(result)
-            for result in results
-        ]
+        passages = [RetrievedPassage.model_validate(result) for result in results]
 
         if any(p.paper_id != paper_id for p in passages):
             raise RuntimeError("Retriever returned a different paper.")
@@ -189,15 +215,14 @@ class RAGPipeline:
         if answer == INSUFFICIENT_EVIDENCE:
             return insufficient_response()
 
-        references = list(
-            dict.fromkeys(CITATION_PATTERN.findall(answer))
-        )
+        references = list(dict.fromkeys(CITATION_PATTERN.findall(answer)))
 
         if not references:
             # Recover only a complete, verbatim sentence from the supplied context.
             # Never infer a citation from retrieval rank or a partial text match.
             matches = [
-                passage for passage in passages
+                passage
+                for passage in passages
                 if answer in re.split(r"(?<=[.!?])\s+|\n+", passage.text.strip())
             ]
             if len(matches) == 1 and not _recovery_relevant(request.question, answer):
@@ -220,8 +245,11 @@ class RAGPipeline:
                 # Retry must not turn an unrelated verbatim sentence into a cited answer.
                 if not _recovery_relevant(request.question, plain):
                     # Preserve invalid-citation rejection even on the retry path.
-                    validate_citations([Citation(paper_id=a, passage_id=b)
-                                        for a, b in references], passages, paper_id)
+                    validate_citations(
+                        [Citation(paper_id=a, passage_id=b) for a, b in references],
+                        passages,
+                        paper_id,
+                    )
                     return insufficient_response()
 
         citations = [
@@ -267,8 +295,7 @@ class RAGPipeline:
             passage
             for passage in self._prepared_passages()
             if passage.section_title
-            and passage.section_title.casefold()
-            == section_title.strip().casefold()
+            and passage.section_title.casefold() == section_title.strip().casefold()
         ]
 
         if not passages:
@@ -280,9 +307,7 @@ class RAGPipeline:
         )
 
     def summarize_paper(self) -> dict:
-        return self._summarize_batches(
-            self._prepared_passages()
-        )
+        return self._summarize_batches(self._prepared_passages())
 
     def _summarize_batches(
         self,
@@ -296,12 +321,7 @@ class RAGPipeline:
         used = 0
 
         for passage in passages:
-            cost = (
-                len(passage.text)
-                + len(passage.paper_id)
-                + len(passage.passage_id)
-                + 10
-            )
+            cost = len(passage.text) + len(passage.paper_id) + len(passage.passage_id) + 10
 
             if cost > self.max_context_chars:
                 raise ValueError("Passage exceeds context budget.")
@@ -312,10 +332,7 @@ class RAGPipeline:
                 and passage.section_title != batch[-1].section_title
             )
 
-            if batch and (
-                used + cost > self.max_context_chars
-                or section_changed
-            ):
+            if batch and (used + cost > self.max_context_chars or section_changed):
                 batches.append(batch)
                 batch = []
                 used = 0
@@ -330,9 +347,7 @@ class RAGPipeline:
         citations = {}
 
         for batch in batches:
-            batch_section = (
-                section_title or batch[0].section_title
-            )
+            batch_section = section_title or batch[0].section_title
 
             if batch_section:
                 result = self.study.summarize_section(
@@ -343,9 +358,7 @@ class RAGPipeline:
                 result = self.study.summarize_paper(batch)
 
             if not result["citations"]:
-                raise CitationValidationError(
-                    "Summary batch contains no supporting citations."
-                )
+                raise CitationValidationError("Summary batch contains no supporting citations.")
 
             summaries.append(result["content"])
 
@@ -378,7 +391,7 @@ class RAGPipeline:
             term,
             self._limit_context(passages),
         )
-    
+
     def explain_background(
         self,
         term: str,
