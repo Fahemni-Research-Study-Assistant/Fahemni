@@ -1209,3 +1209,24 @@ body {
     transition: opacity 150ms ease, visibility 0s 150ms;
   }
 }
+/* Week 4 - React Flow concept map */
+
+.fa-concept-flow .react-flow {
+  background-color: #f8f5ef !important;
+}
+
+.fa-concept-flow .react-flow__background {
+  background-color: #f8f5ef !important;
+}
+
+.fa-concept-flow .react-flow__controls-button {
+  background: #fffdf8 !important;
+  color: #29445f !important;
+  border-bottom: 1px solid #d8cde8;
+  fill: #29445f;
+}
+
+.fa-concept-flow .react-flow__attribution {
+  background: rgba(255, 253, 248, 0.85);
+  color: #665185;
+}

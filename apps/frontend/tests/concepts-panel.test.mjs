@@ -61,6 +61,7 @@ function mount(paperId, fetch) {
   const api = load('conceptsApi.ts', {}, { fetch });
   const Panel = load('components/ConceptsPanel.tsx', {
     react, 'lucide-react': { Network: 'svg' }, '../conceptsApi': api,
+    './ConceptFlow': { default: 'concept-flow' },
     'react/jsx-runtime': { jsx, jsxs: jsx, Fragment: 'fragment' },
   }, {}).default;
 
@@ -84,7 +85,10 @@ function mount(paperId, fetch) {
   return {
     text: () => text(render()),
     alert: () => text(nodes().find(n => n.props.role === 'alert')),
-    arrows: () => nodes().filter(n => n.type === 'path' && n.props.markerEnd).length,
+    arrows: () => nodes().filter(n => n.type === 'path' && n.props.markerEnd).length,arrows: () => {
+  const flow = nodes().find(n => n.type === 'concept-flow');
+  return flow?.props.graph.edges.length ?? 0;
+},
     items: () => nodes().filter(n => n.type === 'li').map(text),
     button,
     click: async label => {
