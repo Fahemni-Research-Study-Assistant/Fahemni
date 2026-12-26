@@ -64,7 +64,10 @@ def lease_seconds(synthesizer) -> int:
 
 
 def heartbeat_seconds(lease: int) -> float:
-    return float(os.getenv("AUDIO_HEARTBEAT_SECONDS", lease / 3))
+    """Persist audio progress frequently while renewing the job lease."""
+    return float(
+        os.getenv("AUDIO_HEARTBEAT_SECONDS", min(lease / 3, 2.0))
+    )
 
 
 class _Lost(Exception):
