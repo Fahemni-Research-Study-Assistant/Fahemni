@@ -131,6 +131,29 @@ The independent PR #80 review reported:
 - PostgreSQL migrations passed.
 - Production dependency audit: zero vulnerabilities.
 
+## Saved-recording persistence verification
+
+Verified: December 26, 2026.
+
+A completed recording was successfully retrieved
+through both paper-scoped and individual audio APIs.
+
+- Paper-scoped recording listing: PASS.
+- Individual recording retrieval: PASS.
+- RQ job status: finished.
+- Browser refresh persistence: PASS.
+- Recording remained available after refreshing
+  the browser and reopening the same paper.
+- Browser playback after refresh: PASS.
+- Media type: audio/mpeg.
+- Encoded size: 705,767 bytes.
+- Transcript segments: 3.
+
+Paper ID:
+020f75a6-b5eb-48e7-8504-d4e73012c9f7
+
+Audio ID:
+4b97519b-8209-4df2-87dc-f30819cce38c
 ## Outstanding verification
 
 The following items require additional evidence
@@ -145,12 +168,3 @@ before the review can be considered fully addressed:
 The current Piper adapter implements read-aloud
 synthesis. Real podcast synthesis compatibility
 has not yet been established.
-
-- Saved recording persistence after browser refresh.
-
-Two earlier RQ jobs completed successfully, but their
-recording IDs returned 404 when queried through the
-current API. Therefore, successful worker execution
-must not be treated as proof of persistent retrieval.
-
-A fresh end-to-end persistence test is required.
