@@ -46,6 +46,8 @@ jobs:
 
       - name: Check TypeScript
         run: npx tsc --noEmit
+      - name: Run frontend tests
+        run: npm test
 
       - name: Build Next.js application
         run: npm run build
@@ -138,6 +140,22 @@ jobs:
 
       - name: Validate Docker Compose
         run: docker compose config --quiet
+      - name: Validate monitoring configuration
+        env:
+          GRAFANA_ADMIN_PASSWORD: ci_test_only_password
+        run: |
+          docker compose \
+            -f compose.yaml \
+            -f compose.monitoring.yaml \
+            config --quiet
+
+      - name: Validate Prometheus configuration
+        run: |
+          docker run --rm \
+            --entrypoint /bin/promtool \
+            -v "${{ github.workspace }}/infrastructure/monitoring/prometheus/prometheus.yml:/etc/prometheus/prometheus.yml:ro" \
+            prom/prometheus:v3.5.0 \
+            check config /etc/prometheus/prometheus.yml
 
       - name: Build Docker images
         run: docker compose build
@@ -155,6 +173,19 @@ jobs:
         run: |
           curl --fail --silent --show-error \
             http://localhost:8000/health
+      - name: Check API readiness
+        run: |
+          curl --fail --silent --show-error \
+            http://localhost:8000/ready
+
+      - name: Check Prometheus metrics endpoint
+        run: |
+          curl --silent --output /dev/null \
+            http://localhost:8000/monitoring-ci-probe
+
+          curl --fail --silent --show-error \
+            http://localhost:8000/metrics \
+            | grep fahemni_http_requests_total
 
       - name: Check Next.js frontend
         run: |

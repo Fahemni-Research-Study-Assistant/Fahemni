@@ -1,5 +1,8 @@
 from fastapi import FastAPI
 from fastapi.middleware.cors import CORSMiddleware
+from fastapi.responses import JSONResponse
+
+from app.readiness import readiness_status
 
 from app.routers.audio_jobs import router as audio_jobs_router
 from app.routers.audio_records import router as audio_records_router
@@ -13,12 +16,20 @@ from app.routers.podcast import router as podcast_router
 from app.routers.rag import router as rag_router
 from app.routers.study import router as study_router
 from app.routers.workflows import router as workflows_router
+from app.monitoring import (
+    MonitoringMiddleware,
+    configure_request_logging,
+    metrics_response,
+)
 
 app = FastAPI(
     title="Fahemni API",
     version="0.1.0",
     description="Research and study assistant backend",
 )
+configure_request_logging()
+
+app.add_middleware(MonitoringMiddleware)
 
 app.add_middleware(
     CORSMiddleware,
@@ -48,3 +59,14 @@ def health():
         "status": "ok",
         "service": "fahemni-api",
     }
+@app.get("/metrics", include_in_schema=False)
+def metrics():
+    return metrics_response()
+@app.get("/ready", tags=["Health"])
+def ready():
+    payload, status_code = readiness_status()
+
+    return JSONResponse(
+        content=payload,
+        status_code=status_code,
+    )
