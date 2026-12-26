@@ -1,0 +1,303 @@
+{
+  "version": "synthetic-v1",
+  "papers": [
+    {
+      "paper_id": "retrieval",
+      "passages": [
+        {
+          "passage_id": "p1",
+          "text": "BM25 ranks documents using term frequency and inverse document frequency.",
+          "page_number": 1,
+          "source_id": "retrieval:p1"
+        },
+        {
+          "passage_id": "p2",
+          "text": "BGE represents text as dense numerical vectors.",
+          "page_number": 2,
+          "source_id": "retrieval:p2"
+        },
+        {
+          "passage_id": "p3",
+          "text": "FAISS searches vectors by similarity.",
+          "page_number": 3,
+          "source_id": "retrieval:p3"
+        },
+        {
+          "passage_id": "p4",
+          "text": "Recall measures the fraction of relevant documents retrieved.",
+          "page_number": 4,
+          "source_id": "retrieval:p4"
+        },
+        {
+          "passage_id": "p5",
+          "text": "The experiment used 120 questions.",
+          "page_number": 5,
+          "source_id": "retrieval:p5"
+        },
+        {
+          "passage_id": "p6",
+          "text": "The study used a single dataset.",
+          "page_number": 6,
+          "source_id": "retrieval:p6"
+        },
+        {
+          "passage_id": "p7",
+          "text": "The baseline took 42 milliseconds.",
+          "page_number": 7,
+          "source_id": "retrieval:p7"
+        },
+        {
+          "passage_id": "p8",
+          "text": "The authors used a fixed random seed.",
+          "page_number": 8,
+          "source_id": "retrieval:p8"
+        }
+      ]
+    },
+    {
+      "paper_id": "biology",
+      "passages": [
+        {
+          "passage_id": "p1",
+          "text": "Mitochondria produce ATP through oxidative phosphorylation.",
+          "page_number": 1,
+          "source_id": "biology:p1"
+        },
+        {
+          "passage_id": "p2",
+          "text": "DNA stores hereditary information.",
+          "page_number": 2,
+          "source_id": "biology:p2"
+        },
+        {
+          "passage_id": "p3",
+          "text": "Ribosomes synthesize proteins.",
+          "page_number": 3,
+          "source_id": "biology:p3"
+        },
+        {
+          "passage_id": "p4",
+          "text": "The experiment used 60 cells.",
+          "page_number": 4,
+          "source_id": "biology:p4"
+        },
+        {
+          "passage_id": "p5",
+          "text": "Samples were incubated at 37 degrees Celsius.",
+          "page_number": 5,
+          "source_id": "biology:p5"
+        },
+        {
+          "passage_id": "p6",
+          "text": "The control received saline.",
+          "page_number": 6,
+          "source_id": "biology:p6"
+        },
+        {
+          "passage_id": "p7",
+          "text": "Measurements were repeated three times.",
+          "page_number": 7,
+          "source_id": "biology:p7"
+        },
+        {
+          "passage_id": "p8",
+          "text": "The study did not assess long-term outcomes.",
+          "page_number": 8,
+          "source_id": "biology:p8"
+        }
+      ]
+    }
+  ],
+  "cases": [
+    {
+      "id": "retrieval-1",
+      "paper_id": "retrieval",
+      "question": "What statistics does BM25 use?",
+      "answers": [
+        "term frequency and inverse document frequency"
+      ],
+      "relevant": [
+        "p1-c1"
+      ]
+    },
+    {
+      "id": "retrieval-2",
+      "paper_id": "retrieval",
+      "question": "How does BGE represent text?",
+      "answers": [
+        "dense numerical vectors"
+      ],
+      "relevant": [
+        "p2-c1"
+      ]
+    },
+    {
+      "id": "retrieval-3",
+      "paper_id": "retrieval",
+      "question": "What does FAISS search by?",
+      "answers": [
+        "similarity"
+      ],
+      "relevant": [
+        "p3-c1"
+      ]
+    },
+    {
+      "id": "retrieval-4",
+      "paper_id": "retrieval",
+      "question": "What fraction does recall measure?",
+      "answers": [
+        "relevant documents retrieved"
+      ],
+      "relevant": [
+        "p4-c1"
+      ]
+    },
+    {
+      "id": "retrieval-5",
+      "paper_id": "retrieval",
+      "question": "How many questions were used?",
+      "answers": [
+        "120 questions"
+      ],
+      "relevant": [
+        "p5-c1"
+      ]
+    },
+    {
+      "id": "retrieval-6",
+      "paper_id": "retrieval",
+      "question": "How many datasets were used?",
+      "answers": [
+        "single dataset"
+      ],
+      "relevant": [
+        "p6-c1"
+      ]
+    },
+    {
+      "id": "retrieval-7",
+      "paper_id": "retrieval",
+      "question": "How long did the baseline take?",
+      "answers": [
+        "42 milliseconds"
+      ],
+      "relevant": [
+        "p7-c1"
+      ]
+    },
+    {
+      "id": "retrieval-8",
+      "paper_id": "retrieval",
+      "question": "How was randomness controlled?",
+      "answers": [
+        "fixed random seed"
+      ],
+      "relevant": [
+        "p8-c1"
+      ]
+    },
+    {
+      "id": "retrieval-unknown",
+      "paper_id": "retrieval",
+      "question": "What was the funding amount?",
+      "answers": [],
+      "relevant": []
+    },
+    {
+      "id": "biology-1",
+      "paper_id": "biology",
+      "question": "How is ATP produced in mitochondria?",
+      "answers": [
+        "oxidative phosphorylation"
+      ],
+      "relevant": [
+        "p1-c1"
+      ]
+    },
+    {
+      "id": "biology-2",
+      "paper_id": "biology",
+      "question": "What information does DNA store?",
+      "answers": [
+        "hereditary information"
+      ],
+      "relevant": [
+        "p2-c1"
+      ]
+    },
+    {
+      "id": "biology-3",
+      "paper_id": "biology",
+      "question": "What do ribosomes synthesize?",
+      "answers": [
+        "proteins"
+      ],
+      "relevant": [
+        "p3-c1"
+      ]
+    },
+    {
+      "id": "biology-4",
+      "paper_id": "biology",
+      "question": "How many cells were used?",
+      "answers": [
+        "60 cells"
+      ],
+      "relevant": [
+        "p4-c1"
+      ]
+    },
+    {
+      "id": "biology-5",
+      "paper_id": "biology",
+      "question": "At what temperature were samples incubated?",
+      "answers": [
+        "37 degrees Celsius"
+      ],
+      "relevant": [
+        "p5-c1"
+      ]
+    },
+    {
+      "id": "biology-6",
+      "paper_id": "biology",
+      "question": "What did the control receive?",
+      "answers": [
+        "saline"
+      ],
+      "relevant": [
+        "p6-c1"
+      ]
+    },
+    {
+      "id": "biology-7",
+      "paper_id": "biology",
+      "question": "How often were measurements repeated?",
+      "answers": [
+        "three times"
+      ],
+      "relevant": [
+        "p7-c1"
+      ]
+    },
+    {
+      "id": "biology-8",
+      "paper_id": "biology",
+      "question": "Which outcomes were not assessed?",
+      "answers": [
+        "long-term outcomes"
+      ],
+      "relevant": [
+        "p8-c1"
+      ]
+    },
+    {
+      "id": "biology-unknown",
+      "paper_id": "biology",
+      "question": "What was the funding amount?",
+      "answers": [],
+      "relevant": []
+    }
+  ]
+}

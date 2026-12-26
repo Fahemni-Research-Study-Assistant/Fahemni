@@ -356,3 +356,47 @@ def test_full_summary_rejects_uncited_batch(pipeline):
         match="Summary batch contains no supporting citations",
     ):
         pipeline.summarize_paper()
+
+def test_recovers_verbatim_sentence_citation(pipeline):
+    pipeline.generate.return_value = "Retrieval grounds generated answers."
+    result = pipeline.ask("What does retrieval do?")
+    assert result.answer == "Retrieval grounds generated answers. [paper_001:p1-c1]"
+    assert result.citations[0].source_id == "paper_001:p1"
+    pipeline.generate.assert_called_once()
+
+
+def test_missing_citation_retry(pipeline):
+    pipeline.generate.side_effect = [
+        "Retrieval grounds answers.",
+        "Retrieval grounds answers [paper_001:p1-c1].",
+    ]
+    result = pipeline.ask("What does retrieval do?")
+    assert len(result.citations) == 1
+    assert pipeline.generate.call_count == 2
+
+
+def test_missing_citation_partial_match_rejected(pipeline):
+    pipeline.generate.return_value = "grounds generated answers."
+    result = pipeline.ask("What does retrieval do?")
+    assert result.answer == INSUFFICIENT_EVIDENCE
+    assert pipeline.generate.call_count == 2
+
+
+def test_retry_rejects_foreign_citation(pipeline):
+    pipeline.generate.side_effect = ["Unsupported.", "Unsupported [other:p1]."]
+    with pytest.raises(CitationValidationError):
+        pipeline.ask("What does retrieval do?")
+
+
+def test_unrelated_exact_evidence_does_not_recover_citation(pipeline):
+    pipeline.generate.return_value = "Retrieval grounds generated answers."
+    result = pipeline.ask("What was the funding amount?")
+    assert result.answer == INSUFFICIENT_EVIDENCE
+    assert not result.citations
+
+
+def test_unrelated_retry_with_citation_abstains(pipeline):
+    pipeline.generate.side_effect = ["Unknown.", "Retrieval grounds generated answers. [paper_001:p1-c1]"]
+    result = pipeline.ask("What was the funding amount?")
+    assert result.answer == INSUFFICIENT_EVIDENCE
+    assert not result.citations

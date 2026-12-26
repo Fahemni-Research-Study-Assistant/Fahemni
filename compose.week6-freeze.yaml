@@ -1,0 +1,16 @@
+# Apply with: docker compose -f compose.yaml -f compose.week6-freeze.yaml up -d
+services:
+  api:
+    environment:
+      OLLAMA_MODEL: 'qwen2.5:3b'
+      OLLAMA_NUM_CTX: '16384'
+      OLLAMA_TEMPERATURE: '0'
+      OLLAMA_TIMEOUT: '600'
+      PODCAST_TEMPERATURE: '0.2'
+  worker:
+    environment:
+      OLLAMA_MODEL: 'qwen2.5:3b'
+      OLLAMA_NUM_CTX: '16384'
+      OLLAMA_TEMPERATURE: '0'
+      OLLAMA_TIMEOUT: '600'
+      PODCAST_TEMPERATURE: '0.2'
