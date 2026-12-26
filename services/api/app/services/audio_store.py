@@ -8,6 +8,7 @@ from fastapi import HTTPException
 from sqlalchemy import func, select
 
 from app.audio_models import AudioRecord, AudioSource
+from app.concepts.grounding import locate_quote
 from app.models import Job, Paper, Passage
 from app.services import workflow_store as workflow
 from app.workflow_models import WorkflowJob
@@ -140,6 +141,34 @@ def validate_audio(data, media_type):
         raise HTTPException(415, "Supported audio types: audio/wav, audio/mpeg, audio/ogg.")
 
 
+def validate_transcript_evidence(kind, segments, sources):
+    """Require each podcast transcript segment to cite its immutable source snapshot."""
+    for segment in segments:
+        for position in segment.source_positions:
+            if position >= len(sources):
+                raise HTTPException(422, "Transcript references an unknown source position.")
+        if kind != "podcast":
+            continue
+        if not segment.evidence:
+            raise HTTPException(422, "Every podcast transcript segment requires source evidence.")
+        for evidence in segment.evidence:
+            position = evidence.source_position
+            if position not in segment.source_positions or position >= len(sources):
+                raise HTTPException(
+                    422, "Transcript evidence references an unrelated source position."
+                )
+            source = sources[position]
+            candidate = {
+                "passage_id": str(source.passage_id),
+                "page_number": source.page_number,
+                "text": source.text,
+            }
+            if locate_quote(evidence.quote, [candidate], preferred=candidate) is None:
+                raise HTTPException(
+                    422, "Transcript evidence quote is not present in its source snapshot."
+                )
+
+
 def complete_record(db, audio_id, payload, data, media_type):
     record = workflow.require(db, AudioRecord, audio_id)
     job, state = workflow.job_pair(db, record.job_id)
@@ -161,12 +190,7 @@ def complete_record(db, audio_id, payload, data, media_type):
     sources = db.scalars(
         select(AudioSource).where(AudioSource.audio_id == audio_id).order_by(AudioSource.position)
     ).all()
-    if any(
-        position >= len(sources)
-        for segment in payload.segments
-        for position in segment.source_positions
-    ):
-        raise HTTPException(422, "Transcript references an unknown source position.")
+    validate_transcript_evidence(record.kind, payload.segments, sources)
     for source in sources:
         page = workflow.require(db, Passage, source.passage_id)
         if (

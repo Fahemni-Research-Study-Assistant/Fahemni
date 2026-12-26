@@ -1,0 +1,1108 @@
+{
+  "pdf": "sample_concept_paper.pdf",
+  "pdf_sha256": "20bdf653c08a908947202707570ccc32c29592cbc89870897717615428f910d1",
+  "runs": [
+    {
+      "mode": "lecture",
+      "evidence_valid": 24,
+      "evidence_total": 24,
+      "duration_pass": true,
+      "human_quality_review": "pending",
+      "result": {
+        "schema_version": "1.0",
+        "paper_id": "dd4cea7f-fd49-53d7-894f-d06cb04e2366",
+        "mode": "lecture",
+        "title": "sample_concept_paper",
+        "segments": [
+          {
+            "speaker_role": "narrator",
+            "text": "Let us start with the paper's central observations.",
+            "source_positions": [
+              0
+            ],
+            "evidence": [
+              {
+                "paper_id": "dd4cea7f-fd49-53d7-894f-d06cb04e2366",
+                "passage_id": "dc2bf3c9-2659-5cf3-a269-196d61033946",
+                "page_number": 1,
+                "source_id": "dd4cea7f-fd49-53d7-894f-d06cb04e2366:p1",
+                "quote": "This short paper explains how a neural network learns from data.",
+                "source_position": 0
+              }
+            ]
+          },
+          {
+            "speaker_role": "narrator",
+            "text": "This short paper explains how a neural network learns from data. We describe the loss function, derivatives, gradient descent and backpropagation, and show why the learning rate matters. It is written for students who are new to machine learning.",
+            "source_positions": [
+              0
+            ],
+            "evidence": [
+              {
+                "paper_id": "dd4cea7f-fd49-53d7-894f-d06cb04e2366",
+                "passage_id": "dc2bf3c9-2659-5cf3-a269-196d61033946",
+                "page_number": 1,
+                "source_id": "dd4cea7f-fd49-53d7-894f-d06cb04e2366:p1",
+                "quote": "This short paper explains how a neural network learns from data.",
+                "source_position": 0
+              },
+              {
+                "paper_id": "dd4cea7f-fd49-53d7-894f-d06cb04e2366",
+                "passage_id": "dc2bf3c9-2659-5cf3-a269-196d61033946",
+                "page_number": 1,
+                "source_id": "dd4cea7f-fd49-53d7-894f-d06cb04e2366:p1",
+                "quote": "We describe the loss function, derivatives, gradient descent and backpropagation, and show why the learning rate matters.",
+                "source_position": 0
+              },
+              {
+                "paper_id": "dd4cea7f-fd49-53d7-894f-d06cb04e2366",
+                "passage_id": "dc2bf3c9-2659-5cf3-a269-196d61033946",
+                "page_number": 1,
+                "source_id": "dd4cea7f-fd49-53d7-894f-d06cb04e2366:p1",
+                "quote": "It is written for students who are new to machine learning.",
+                "source_position": 0
+              }
+            ]
+          },
+          {
+            "speaker_role": "narrator",
+            "text": "A neural network is a function with many adjustable numbers called weights. Learning means finding weights that make the network's predictions match the training data. To measure how wrong the predictions are, we use a loss function. A common loss function for regression is the mean squared error, which averages the squared differences between predictions and true values.",
+            "source_positions": [
+              0
+            ],
+            "evidence": [
+              {
+                "paper_id": "dd4cea7f-fd49-53d7-894f-d06cb04e2366",
+                "passage_id": "dc2bf3c9-2659-5cf3-a269-196d61033946",
+                "page_number": 1,
+                "source_id": "dd4cea7f-fd49-53d7-894f-d06cb04e2366:p1",
+                "quote": "A neural network is a function with many adjustable numbers called weights.",
+                "source_position": 0
+              },
+              {
+                "paper_id": "dd4cea7f-fd49-53d7-894f-d06cb04e2366",
+                "passage_id": "dc2bf3c9-2659-5cf3-a269-196d61033946",
+                "page_number": 1,
+                "source_id": "dd4cea7f-fd49-53d7-894f-d06cb04e2366:p1",
+                "quote": "Learning means finding weights that make the network's predictions match the training data.",
+                "source_position": 0
+              },
+              {
+                "paper_id": "dd4cea7f-fd49-53d7-894f-d06cb04e2366",
+                "passage_id": "dc2bf3c9-2659-5cf3-a269-196d61033946",
+                "page_number": 1,
+                "source_id": "dd4cea7f-fd49-53d7-894f-d06cb04e2366:p1",
+                "quote": "To measure how wrong the predictions are, we use a loss function.",
+                "source_position": 0
+              },
+              {
+                "paper_id": "dd4cea7f-fd49-53d7-894f-d06cb04e2366",
+                "passage_id": "dc2bf3c9-2659-5cf3-a269-196d61033946",
+                "page_number": 1,
+                "source_id": "dd4cea7f-fd49-53d7-894f-d06cb04e2366:p1",
+                "quote": "A common loss function for regression is the mean squared error, which averages the squared differences between predictions and true values.",
+                "source_position": 0
+              }
+            ]
+          },
+          {
+            "speaker_role": "narrator",
+            "text": "A derivative describes how much a function's output changes when its input changes slightly. For a function of many weights, the gradient is the vector of all partial derivatives. The gradient points in the direction in which the loss increases fastest, so moving the weights in the opposite direction reduces the loss. Gradient descent repeatedly updates every weight by subtracting the gradient multiplied by a small number called the learning rate.",
+            "source_positions": [
+              1
+            ],
+            "evidence": [
+              {
+                "paper_id": "dd4cea7f-fd49-53d7-894f-d06cb04e2366",
+                "passage_id": "74e2a206-26f2-520f-b1ad-882e7d0f4595",
+                "page_number": 2,
+                "source_id": "dd4cea7f-fd49-53d7-894f-d06cb04e2366:p2",
+                "quote": "A derivative describes how much a function's output changes when its input changes slightly.",
+                "source_position": 1
+              },
+              {
+                "paper_id": "dd4cea7f-fd49-53d7-894f-d06cb04e2366",
+                "passage_id": "74e2a206-26f2-520f-b1ad-882e7d0f4595",
+                "page_number": 2,
+                "source_id": "dd4cea7f-fd49-53d7-894f-d06cb04e2366:p2",
+                "quote": "For a function of many weights, the gradient is the vector of all partial derivatives.",
+                "source_position": 1
+              },
+              {
+                "paper_id": "dd4cea7f-fd49-53d7-894f-d06cb04e2366",
+                "passage_id": "74e2a206-26f2-520f-b1ad-882e7d0f4595",
+                "page_number": 2,
+                "source_id": "dd4cea7f-fd49-53d7-894f-d06cb04e2366:p2",
+                "quote": "The gradient points in the direction in which the loss increases fastest, so moving the weights in the opposite direction reduces the loss.",
+                "source_position": 1
+              },
+              {
+                "paper_id": "dd4cea7f-fd49-53d7-894f-d06cb04e2366",
+                "passage_id": "74e2a206-26f2-520f-b1ad-882e7d0f4595",
+                "page_number": 2,
+                "source_id": "dd4cea7f-fd49-53d7-894f-d06cb04e2366:p2",
+                "quote": "Gradient descent repeatedly updates every weight by subtracting the gradient multiplied by a small number called the learning rate.",
+                "source_position": 1
+              }
+            ]
+          },
+          {
+            "speaker_role": "narrator",
+            "text": "If the learning rate is too large, the loss can jump around and never settle. If it is too small, training becomes very slow. Stochastic gradient descent computes the gradient on a small random batch of examples instead of the whole dataset, which makes each step much cheaper.",
+            "source_positions": [
+              1
+            ],
+            "evidence": [
+              {
+                "paper_id": "dd4cea7f-fd49-53d7-894f-d06cb04e2366",
+                "passage_id": "74e2a206-26f2-520f-b1ad-882e7d0f4595",
+                "page_number": 2,
+                "source_id": "dd4cea7f-fd49-53d7-894f-d06cb04e2366:p2",
+                "quote": "If the learning rate is too large, the loss can jump around and never settle.",
+                "source_position": 1
+              },
+              {
+                "paper_id": "dd4cea7f-fd49-53d7-894f-d06cb04e2366",
+                "passage_id": "74e2a206-26f2-520f-b1ad-882e7d0f4595",
+                "page_number": 2,
+                "source_id": "dd4cea7f-fd49-53d7-894f-d06cb04e2366:p2",
+                "quote": "If it is too small, training becomes very slow.",
+                "source_position": 1
+              },
+              {
+                "paper_id": "dd4cea7f-fd49-53d7-894f-d06cb04e2366",
+                "passage_id": "74e2a206-26f2-520f-b1ad-882e7d0f4595",
+                "page_number": 2,
+                "source_id": "dd4cea7f-fd49-53d7-894f-d06cb04e2366:p2",
+                "quote": "Stochastic gradient descent computes the gradient on a small random batch of examples instead of the whole dataset, which makes each step much cheaper.",
+                "source_position": 1
+              }
+            ]
+          },
+          {
+            "speaker_role": "narrator",
+            "text": "Backpropagation is the algorithm that computes the gradient efficiently. It applies the chain rule of calculus layer by layer, starting from the loss and moving backwards through the network. Without backpropagation, computing the gradient of a large network would be far too slow. A network that fits the training data too closely may perform poorly on new data.",
+            "source_positions": [
+              2
+            ],
+            "evidence": [
+              {
+                "paper_id": "dd4cea7f-fd49-53d7-894f-d06cb04e2366",
+                "passage_id": "7b23b511-5b72-5a2c-a687-b97fbd699716",
+                "page_number": 3,
+                "source_id": "dd4cea7f-fd49-53d7-894f-d06cb04e2366:p3",
+                "quote": "Backpropagation is the algorithm that computes the gradient efficiently.",
+                "source_position": 2
+              },
+              {
+                "paper_id": "dd4cea7f-fd49-53d7-894f-d06cb04e2366",
+                "passage_id": "7b23b511-5b72-5a2c-a687-b97fbd699716",
+                "page_number": 3,
+                "source_id": "dd4cea7f-fd49-53d7-894f-d06cb04e2366:p3",
+                "quote": "It applies the chain rule of calculus layer by layer, starting from the loss and moving backwards through the network.",
+                "source_position": 2
+              },
+              {
+                "paper_id": "dd4cea7f-fd49-53d7-894f-d06cb04e2366",
+                "passage_id": "7b23b511-5b72-5a2c-a687-b97fbd699716",
+                "page_number": 3,
+                "source_id": "dd4cea7f-fd49-53d7-894f-d06cb04e2366:p3",
+                "quote": "Without backpropagation, computing the gradient of a large network would be far too slow.",
+                "source_position": 2
+              },
+              {
+                "paper_id": "dd4cea7f-fd49-53d7-894f-d06cb04e2366",
+                "passage_id": "7b23b511-5b72-5a2c-a687-b97fbd699716",
+                "page_number": 3,
+                "source_id": "dd4cea7f-fd49-53d7-894f-d06cb04e2366:p3",
+                "quote": "A network that fits the training data too closely may perform poorly on new data.",
+                "source_position": 2
+              }
+            ]
+          },
+          {
+            "speaker_role": "narrator",
+            "text": "This problem is called overfitting. Holding out a validation set and stopping training when the validation loss starts to rise is a simple way to reduce overfitting. Gradient descent, guided by derivatives computed through backpropagation, is the core of how neural networks learn. Choosing a sensible learning rate and watching the validation loss are the first practical skills a student needs.",
+            "source_positions": [
+              2
+            ],
+            "evidence": [
+              {
+                "paper_id": "dd4cea7f-fd49-53d7-894f-d06cb04e2366",
+                "passage_id": "7b23b511-5b72-5a2c-a687-b97fbd699716",
+                "page_number": 3,
+                "source_id": "dd4cea7f-fd49-53d7-894f-d06cb04e2366:p3",
+                "quote": "This problem is called overfitting.",
+                "source_position": 2
+              },
+              {
+                "paper_id": "dd4cea7f-fd49-53d7-894f-d06cb04e2366",
+                "passage_id": "7b23b511-5b72-5a2c-a687-b97fbd699716",
+                "page_number": 3,
+                "source_id": "dd4cea7f-fd49-53d7-894f-d06cb04e2366:p3",
+                "quote": "Holding out a validation set and stopping training when the validation loss starts to rise is a simple way to reduce overfitting.",
+                "source_position": 2
+              },
+              {
+                "paper_id": "dd4cea7f-fd49-53d7-894f-d06cb04e2366",
+                "passage_id": "7b23b511-5b72-5a2c-a687-b97fbd699716",
+                "page_number": 3,
+                "source_id": "dd4cea7f-fd49-53d7-894f-d06cb04e2366:p3",
+                "quote": "Gradient descent, guided by derivatives computed through backpropagation, is the core of how neural networks learn.",
+                "source_position": 2
+              },
+              {
+                "paper_id": "dd4cea7f-fd49-53d7-894f-d06cb04e2366",
+                "passage_id": "7b23b511-5b72-5a2c-a687-b97fbd699716",
+                "page_number": 3,
+                "source_id": "dd4cea7f-fd49-53d7-894f-d06cb04e2366:p3",
+                "quote": "Choosing a sensible learning rate and watching the validation loss are the first practical skills a student needs.",
+                "source_position": 2
+              }
+            ]
+          },
+          {
+            "speaker_role": "narrator",
+            "text": "That concludes our review of the paper.",
+            "source_positions": [
+              2
+            ],
+            "evidence": [
+              {
+                "paper_id": "dd4cea7f-fd49-53d7-894f-d06cb04e2366",
+                "passage_id": "7b23b511-5b72-5a2c-a687-b97fbd699716",
+                "page_number": 3,
+                "source_id": "dd4cea7f-fd49-53d7-894f-d06cb04e2366:p3",
+                "quote": "Choosing a sensible learning rate and watching the validation loss are the first practical skills a student needs.",
+                "source_position": 2
+              }
+            ]
+          }
+        ],
+        "transcript": "Let us start with the paper's central observations.\nThis short paper explains how a neural network learns from data. We describe the loss function, derivatives, gradient descent and backpropagation, and show why the learning rate matters. It is written for students who are new to machine learning.\nA neural network is a function with many adjustable numbers called weights. Learning means finding weights that make the network's predictions match the training data. To measure how wrong the predictions are, we use a loss function. A common loss function for regression is the mean squared error, which averages the squared differences between predictions and true values.\nA derivative describes how much a function's output changes when its input changes slightly. For a function of many weights, the gradient is the vector of all partial derivatives. The gradient points in the direction in which the loss increases fastest, so moving the weights in the opposite direction reduces the loss. Gradient descent repeatedly updates every weight by subtracting the gradient multiplied by a small number called the learning rate.\nIf the learning rate is too large, the loss can jump around and never settle. If it is too small, training becomes very slow. Stochastic gradient descent computes the gradient on a small random batch of examples instead of the whole dataset, which makes each step much cheaper.\nBackpropagation is the algorithm that computes the gradient efficiently. It applies the chain rule of calculus layer by layer, starting from the loss and moving backwards through the network. Without backpropagation, computing the gradient of a large network would be far too slow. A network that fits the training data too closely may perform poorly on new data.\nThis problem is called overfitting. Holding out a validation set and stopping training when the validation loss starts to rise is a simple way to reduce overfitting. Gradient descent, guided by derivatives computed through backpropagation, is the core of how neural networks learn. Choosing a sensible learning rate and watching the validation loss are the first practical skills a student needs.\nThat concludes our review of the paper.",
+        "sources": [
+          {
+            "position": 0,
+            "passage_id": "dc2bf3c9-2659-5cf3-a269-196d61033946",
+            "page_number": 1,
+            "source_id": "dd4cea7f-fd49-53d7-894f-d06cb04e2366:p1",
+            "start_offset": 0,
+            "end_offset": 711
+          },
+          {
+            "position": 1,
+            "passage_id": "74e2a206-26f2-520f-b1ad-882e7d0f4595",
+            "page_number": 2,
+            "source_id": "dd4cea7f-fd49-53d7-894f-d06cb04e2366:p2",
+            "start_offset": 0,
+            "end_offset": 782
+          },
+          {
+            "position": 2,
+            "passage_id": "7b23b511-5b72-5a2c-a687-b97fbd699716",
+            "page_number": 3,
+            "source_id": "dd4cea7f-fd49-53d7-894f-d06cb04e2366:p3",
+            "start_offset": 0,
+            "end_offset": 809
+          }
+        ],
+        "warnings": [
+          "LLM output was not accepted or the prompt exceeded its budget; returned an extractive source overview, not an LLM-written script.",
+          "Section 6, attempt 1 rejected: Unsupported comparison or claim (better). Use only the wording in the evidence.",
+          "Section 6, attempt 2 rejected: A segment has an unfinished sentence.",
+          "Evidence quotes are checked against their cited passages; this does not prove every paraphrased sentence is semantically entailed."
+        ],
+        "generation": {
+          "provider": "ollama",
+          "model": "qwen2.5:3b",
+          "temperature": 0.2,
+          "num_ctx": 4096,
+          "prompt_version": "podcast-script-v6",
+          "prompt_sha256": "7c9d73f72a852c9f8a8c9e814aaefcb0b0064c09e1c315e94d1f46686ac6d258",
+          "input_sha256": "d0b9852a29bbf90165c2eaef72c04e4ec9d36903cecc7a33f0b3cf3ad244ffae",
+          "duration_minutes_requested": 3,
+          "passages_available": 3,
+          "passages_sent": 3,
+          "passages_skipped": 0,
+          "passages_truncated": 0,
+          "prompt_characters": 5221,
+          "generation_seconds": 16.1333,
+          "word_count": 350,
+          "estimated_duration_minutes": 2.3333,
+          "generation_attempts": 2,
+          "generation_strategy": "extractive_fallback"
+        }
+      }
+    },
+    {
+      "mode": "interview",
+      "evidence_valid": 30,
+      "evidence_total": 30,
+      "duration_pass": true,
+      "human_quality_review": "pending",
+      "result": {
+        "schema_version": "1.0",
+        "paper_id": "dd4cea7f-fd49-53d7-894f-d06cb04e2366",
+        "mode": "interview",
+        "title": "sample_concept_paper",
+        "segments": [
+          {
+            "speaker_role": "host",
+            "text": "Welcome to our conversation about the paper.",
+            "source_positions": [
+              0
+            ],
+            "evidence": [
+              {
+                "paper_id": "dd4cea7f-fd49-53d7-894f-d06cb04e2366",
+                "passage_id": "dc2bf3c9-2659-5cf3-a269-196d61033946",
+                "page_number": 1,
+                "source_id": "dd4cea7f-fd49-53d7-894f-d06cb04e2366:p1",
+                "quote": "This short paper explains how a neural network learns from data.",
+                "source_position": 0
+              }
+            ]
+          },
+          {
+            "speaker_role": "host",
+            "text": "What question does the paper explore?",
+            "source_positions": [
+              0
+            ],
+            "evidence": [
+              {
+                "paper_id": "dd4cea7f-fd49-53d7-894f-d06cb04e2366",
+                "passage_id": "dc2bf3c9-2659-5cf3-a269-196d61033946",
+                "page_number": 1,
+                "source_id": "dd4cea7f-fd49-53d7-894f-d06cb04e2366:p1",
+                "quote": "This short paper explains how a neural network learns from data.",
+                "source_position": 0
+              }
+            ]
+          },
+          {
+            "speaker_role": "guest",
+            "text": "This short paper explains how a neural network learns from data. We describe the loss function, derivatives, gradient descent and backpropagation, and show why the learning rate matters. It is written for students who are new to machine learning.",
+            "source_positions": [
+              0
+            ],
+            "evidence": [
+              {
+                "paper_id": "dd4cea7f-fd49-53d7-894f-d06cb04e2366",
+                "passage_id": "dc2bf3c9-2659-5cf3-a269-196d61033946",
+                "page_number": 1,
+                "source_id": "dd4cea7f-fd49-53d7-894f-d06cb04e2366:p1",
+                "quote": "This short paper explains how a neural network learns from data.",
+                "source_position": 0
+              },
+              {
+                "paper_id": "dd4cea7f-fd49-53d7-894f-d06cb04e2366",
+                "passage_id": "dc2bf3c9-2659-5cf3-a269-196d61033946",
+                "page_number": 1,
+                "source_id": "dd4cea7f-fd49-53d7-894f-d06cb04e2366:p1",
+                "quote": "We describe the loss function, derivatives, gradient descent and backpropagation, and show why the learning rate matters.",
+                "source_position": 0
+              },
+              {
+                "paper_id": "dd4cea7f-fd49-53d7-894f-d06cb04e2366",
+                "passage_id": "dc2bf3c9-2659-5cf3-a269-196d61033946",
+                "page_number": 1,
+                "source_id": "dd4cea7f-fd49-53d7-894f-d06cb04e2366:p1",
+                "quote": "It is written for students who are new to machine learning.",
+                "source_position": 0
+              }
+            ]
+          },
+          {
+            "speaker_role": "host",
+            "text": "How do the authors develop that idea?",
+            "source_positions": [
+              0
+            ],
+            "evidence": [
+              {
+                "paper_id": "dd4cea7f-fd49-53d7-894f-d06cb04e2366",
+                "passage_id": "dc2bf3c9-2659-5cf3-a269-196d61033946",
+                "page_number": 1,
+                "source_id": "dd4cea7f-fd49-53d7-894f-d06cb04e2366:p1",
+                "quote": "A neural network is a function with many adjustable numbers called weights.",
+                "source_position": 0
+              }
+            ]
+          },
+          {
+            "speaker_role": "guest",
+            "text": "A neural network is a function with many adjustable numbers called weights. Learning means finding weights that make the network's predictions match the training data. To measure how wrong the predictions are, we use a loss function. A common loss function for regression is the mean squared error, which averages the squared differences between predictions and true values.",
+            "source_positions": [
+              0
+            ],
+            "evidence": [
+              {
+                "paper_id": "dd4cea7f-fd49-53d7-894f-d06cb04e2366",
+                "passage_id": "dc2bf3c9-2659-5cf3-a269-196d61033946",
+                "page_number": 1,
+                "source_id": "dd4cea7f-fd49-53d7-894f-d06cb04e2366:p1",
+                "quote": "A neural network is a function with many adjustable numbers called weights.",
+                "source_position": 0
+              },
+              {
+                "paper_id": "dd4cea7f-fd49-53d7-894f-d06cb04e2366",
+                "passage_id": "dc2bf3c9-2659-5cf3-a269-196d61033946",
+                "page_number": 1,
+                "source_id": "dd4cea7f-fd49-53d7-894f-d06cb04e2366:p1",
+                "quote": "Learning means finding weights that make the network's predictions match the training data.",
+                "source_position": 0
+              },
+              {
+                "paper_id": "dd4cea7f-fd49-53d7-894f-d06cb04e2366",
+                "passage_id": "dc2bf3c9-2659-5cf3-a269-196d61033946",
+                "page_number": 1,
+                "source_id": "dd4cea7f-fd49-53d7-894f-d06cb04e2366:p1",
+                "quote": "To measure how wrong the predictions are, we use a loss function.",
+                "source_position": 0
+              },
+              {
+                "paper_id": "dd4cea7f-fd49-53d7-894f-d06cb04e2366",
+                "passage_id": "dc2bf3c9-2659-5cf3-a269-196d61033946",
+                "page_number": 1,
+                "source_id": "dd4cea7f-fd49-53d7-894f-d06cb04e2366:p1",
+                "quote": "A common loss function for regression is the mean squared error, which averages the squared differences between predictions and true values.",
+                "source_position": 0
+              }
+            ]
+          },
+          {
+            "speaker_role": "host",
+            "text": "What details help explain the approach?",
+            "source_positions": [
+              1
+            ],
+            "evidence": [
+              {
+                "paper_id": "dd4cea7f-fd49-53d7-894f-d06cb04e2366",
+                "passage_id": "74e2a206-26f2-520f-b1ad-882e7d0f4595",
+                "page_number": 2,
+                "source_id": "dd4cea7f-fd49-53d7-894f-d06cb04e2366:p2",
+                "quote": "A derivative describes how much a function's output changes when its input changes slightly.",
+                "source_position": 1
+              }
+            ]
+          },
+          {
+            "speaker_role": "guest",
+            "text": "A derivative describes how much a function's output changes when its input changes slightly. For a function of many weights, the gradient is the vector of all partial derivatives. The gradient points in the direction in which the loss increases fastest, so moving the weights in the opposite direction reduces the loss. Gradient descent repeatedly updates every weight by subtracting the gradient multiplied by a small number called the learning rate.",
+            "source_positions": [
+              1
+            ],
+            "evidence": [
+              {
+                "paper_id": "dd4cea7f-fd49-53d7-894f-d06cb04e2366",
+                "passage_id": "74e2a206-26f2-520f-b1ad-882e7d0f4595",
+                "page_number": 2,
+                "source_id": "dd4cea7f-fd49-53d7-894f-d06cb04e2366:p2",
+                "quote": "A derivative describes how much a function's output changes when its input changes slightly.",
+                "source_position": 1
+              },
+              {
+                "paper_id": "dd4cea7f-fd49-53d7-894f-d06cb04e2366",
+                "passage_id": "74e2a206-26f2-520f-b1ad-882e7d0f4595",
+                "page_number": 2,
+                "source_id": "dd4cea7f-fd49-53d7-894f-d06cb04e2366:p2",
+                "quote": "For a function of many weights, the gradient is the vector of all partial derivatives.",
+                "source_position": 1
+              },
+              {
+                "paper_id": "dd4cea7f-fd49-53d7-894f-d06cb04e2366",
+                "passage_id": "74e2a206-26f2-520f-b1ad-882e7d0f4595",
+                "page_number": 2,
+                "source_id": "dd4cea7f-fd49-53d7-894f-d06cb04e2366:p2",
+                "quote": "The gradient points in the direction in which the loss increases fastest, so moving the weights in the opposite direction reduces the loss.",
+                "source_position": 1
+              },
+              {
+                "paper_id": "dd4cea7f-fd49-53d7-894f-d06cb04e2366",
+                "passage_id": "74e2a206-26f2-520f-b1ad-882e7d0f4595",
+                "page_number": 2,
+                "source_id": "dd4cea7f-fd49-53d7-894f-d06cb04e2366:p2",
+                "quote": "Gradient descent repeatedly updates every weight by subtracting the gradient multiplied by a small number called the learning rate.",
+                "source_position": 1
+              }
+            ]
+          },
+          {
+            "speaker_role": "host",
+            "text": "What should listeners pay attention to here?",
+            "source_positions": [
+              1
+            ],
+            "evidence": [
+              {
+                "paper_id": "dd4cea7f-fd49-53d7-894f-d06cb04e2366",
+                "passage_id": "74e2a206-26f2-520f-b1ad-882e7d0f4595",
+                "page_number": 2,
+                "source_id": "dd4cea7f-fd49-53d7-894f-d06cb04e2366:p2",
+                "quote": "If the learning rate is too large, the loss can jump around and never settle.",
+                "source_position": 1
+              }
+            ]
+          },
+          {
+            "speaker_role": "guest",
+            "text": "If the learning rate is too large, the loss can jump around and never settle. If it is too small, training becomes very slow. Stochastic gradient descent computes the gradient on a small random batch of examples instead of the whole dataset, which makes each step much cheaper.",
+            "source_positions": [
+              1
+            ],
+            "evidence": [
+              {
+                "paper_id": "dd4cea7f-fd49-53d7-894f-d06cb04e2366",
+                "passage_id": "74e2a206-26f2-520f-b1ad-882e7d0f4595",
+                "page_number": 2,
+                "source_id": "dd4cea7f-fd49-53d7-894f-d06cb04e2366:p2",
+                "quote": "If the learning rate is too large, the loss can jump around and never settle.",
+                "source_position": 1
+              },
+              {
+                "paper_id": "dd4cea7f-fd49-53d7-894f-d06cb04e2366",
+                "passage_id": "74e2a206-26f2-520f-b1ad-882e7d0f4595",
+                "page_number": 2,
+                "source_id": "dd4cea7f-fd49-53d7-894f-d06cb04e2366:p2",
+                "quote": "If it is too small, training becomes very slow.",
+                "source_position": 1
+              },
+              {
+                "paper_id": "dd4cea7f-fd49-53d7-894f-d06cb04e2366",
+                "passage_id": "74e2a206-26f2-520f-b1ad-882e7d0f4595",
+                "page_number": 2,
+                "source_id": "dd4cea7f-fd49-53d7-894f-d06cb04e2366:p2",
+                "quote": "Stochastic gradient descent computes the gradient on a small random batch of examples instead of the whole dataset, which makes each step much cheaper.",
+                "source_position": 1
+              }
+            ]
+          },
+          {
+            "speaker_role": "host",
+            "text": "How do the authors build on that?",
+            "source_positions": [
+              2
+            ],
+            "evidence": [
+              {
+                "paper_id": "dd4cea7f-fd49-53d7-894f-d06cb04e2366",
+                "passage_id": "7b23b511-5b72-5a2c-a687-b97fbd699716",
+                "page_number": 3,
+                "source_id": "dd4cea7f-fd49-53d7-894f-d06cb04e2366:p3",
+                "quote": "Backpropagation is the algorithm that computes the gradient efficiently.",
+                "source_position": 2
+              }
+            ]
+          },
+          {
+            "speaker_role": "guest",
+            "text": "Backpropagation is the algorithm that computes the gradient efficiently. It applies the chain rule of calculus layer by layer, starting from the loss and moving backwards through the network. Without backpropagation, computing the gradient of a large network would be far too slow. A network that fits the training data too closely may perform poorly on new data.",
+            "source_positions": [
+              2
+            ],
+            "evidence": [
+              {
+                "paper_id": "dd4cea7f-fd49-53d7-894f-d06cb04e2366",
+                "passage_id": "7b23b511-5b72-5a2c-a687-b97fbd699716",
+                "page_number": 3,
+                "source_id": "dd4cea7f-fd49-53d7-894f-d06cb04e2366:p3",
+                "quote": "Backpropagation is the algorithm that computes the gradient efficiently.",
+                "source_position": 2
+              },
+              {
+                "paper_id": "dd4cea7f-fd49-53d7-894f-d06cb04e2366",
+                "passage_id": "7b23b511-5b72-5a2c-a687-b97fbd699716",
+                "page_number": 3,
+                "source_id": "dd4cea7f-fd49-53d7-894f-d06cb04e2366:p3",
+                "quote": "It applies the chain rule of calculus layer by layer, starting from the loss and moving backwards through the network.",
+                "source_position": 2
+              },
+              {
+                "paper_id": "dd4cea7f-fd49-53d7-894f-d06cb04e2366",
+                "passage_id": "7b23b511-5b72-5a2c-a687-b97fbd699716",
+                "page_number": 3,
+                "source_id": "dd4cea7f-fd49-53d7-894f-d06cb04e2366:p3",
+                "quote": "Without backpropagation, computing the gradient of a large network would be far too slow.",
+                "source_position": 2
+              },
+              {
+                "paper_id": "dd4cea7f-fd49-53d7-894f-d06cb04e2366",
+                "passage_id": "7b23b511-5b72-5a2c-a687-b97fbd699716",
+                "page_number": 3,
+                "source_id": "dd4cea7f-fd49-53d7-894f-d06cb04e2366:p3",
+                "quote": "A network that fits the training data too closely may perform poorly on new data.",
+                "source_position": 2
+              }
+            ]
+          },
+          {
+            "speaker_role": "host",
+            "text": "What can we take away from the discussion?",
+            "source_positions": [
+              2
+            ],
+            "evidence": [
+              {
+                "paper_id": "dd4cea7f-fd49-53d7-894f-d06cb04e2366",
+                "passage_id": "7b23b511-5b72-5a2c-a687-b97fbd699716",
+                "page_number": 3,
+                "source_id": "dd4cea7f-fd49-53d7-894f-d06cb04e2366:p3",
+                "quote": "This problem is called overfitting.",
+                "source_position": 2
+              }
+            ]
+          },
+          {
+            "speaker_role": "guest",
+            "text": "This problem is called overfitting. Holding out a validation set and stopping training when the validation loss starts to rise is a simple way to reduce overfitting. Gradient descent, guided by derivatives computed through backpropagation, is the core of how neural networks learn. Choosing a sensible learning rate and watching the validation loss are the first practical skills a student needs.",
+            "source_positions": [
+              2
+            ],
+            "evidence": [
+              {
+                "paper_id": "dd4cea7f-fd49-53d7-894f-d06cb04e2366",
+                "passage_id": "7b23b511-5b72-5a2c-a687-b97fbd699716",
+                "page_number": 3,
+                "source_id": "dd4cea7f-fd49-53d7-894f-d06cb04e2366:p3",
+                "quote": "This problem is called overfitting.",
+                "source_position": 2
+              },
+              {
+                "paper_id": "dd4cea7f-fd49-53d7-894f-d06cb04e2366",
+                "passage_id": "7b23b511-5b72-5a2c-a687-b97fbd699716",
+                "page_number": 3,
+                "source_id": "dd4cea7f-fd49-53d7-894f-d06cb04e2366:p3",
+                "quote": "Holding out a validation set and stopping training when the validation loss starts to rise is a simple way to reduce overfitting.",
+                "source_position": 2
+              },
+              {
+                "paper_id": "dd4cea7f-fd49-53d7-894f-d06cb04e2366",
+                "passage_id": "7b23b511-5b72-5a2c-a687-b97fbd699716",
+                "page_number": 3,
+                "source_id": "dd4cea7f-fd49-53d7-894f-d06cb04e2366:p3",
+                "quote": "Gradient descent, guided by derivatives computed through backpropagation, is the core of how neural networks learn.",
+                "source_position": 2
+              },
+              {
+                "paper_id": "dd4cea7f-fd49-53d7-894f-d06cb04e2366",
+                "passage_id": "7b23b511-5b72-5a2c-a687-b97fbd699716",
+                "page_number": 3,
+                "source_id": "dd4cea7f-fd49-53d7-894f-d06cb04e2366:p3",
+                "quote": "Choosing a sensible learning rate and watching the validation loss are the first practical skills a student needs.",
+                "source_position": 2
+              }
+            ]
+          },
+          {
+            "speaker_role": "host",
+            "text": "That concludes our review of the paper.",
+            "source_positions": [
+              2
+            ],
+            "evidence": [
+              {
+                "paper_id": "dd4cea7f-fd49-53d7-894f-d06cb04e2366",
+                "passage_id": "7b23b511-5b72-5a2c-a687-b97fbd699716",
+                "page_number": 3,
+                "source_id": "dd4cea7f-fd49-53d7-894f-d06cb04e2366:p3",
+                "quote": "Choosing a sensible learning rate and watching the validation loss are the first practical skills a student needs.",
+                "source_position": 2
+              }
+            ]
+          }
+        ],
+        "transcript": "Welcome to our conversation about the paper.\nWhat question does the paper explore?\nThis short paper explains how a neural network learns from data. We describe the loss function, derivatives, gradient descent and backpropagation, and show why the learning rate matters. It is written for students who are new to machine learning.\nHow do the authors develop that idea?\nA neural network is a function with many adjustable numbers called weights. Learning means finding weights that make the network's predictions match the training data. To measure how wrong the predictions are, we use a loss function. A common loss function for regression is the mean squared error, which averages the squared differences between predictions and true values.\nWhat details help explain the approach?\nA derivative describes how much a function's output changes when its input changes slightly. For a function of many weights, the gradient is the vector of all partial derivatives. The gradient points in the direction in which the loss increases fastest, so moving the weights in the opposite direction reduces the loss. Gradient descent repeatedly updates every weight by subtracting the gradient multiplied by a small number called the learning rate.\nWhat should listeners pay attention to here?\nIf the learning rate is too large, the loss can jump around and never settle. If it is too small, training becomes very slow. Stochastic gradient descent computes the gradient on a small random batch of examples instead of the whole dataset, which makes each step much cheaper.\nHow do the authors build on that?\nBackpropagation is the algorithm that computes the gradient efficiently. It applies the chain rule of calculus layer by layer, starting from the loss and moving backwards through the network. Without backpropagation, computing the gradient of a large network would be far too slow. A network that fits the training data too closely may perform poorly on new data.\nWhat can we take away from the discussion?\nThis problem is called overfitting. Holding out a validation set and stopping training when the validation loss starts to rise is a simple way to reduce overfitting. Gradient descent, guided by derivatives computed through backpropagation, is the core of how neural networks learn. Choosing a sensible learning rate and watching the validation loss are the first practical skills a student needs.\nThat concludes our review of the paper.",
+        "sources": [
+          {
+            "position": 0,
+            "passage_id": "dc2bf3c9-2659-5cf3-a269-196d61033946",
+            "page_number": 1,
+            "source_id": "dd4cea7f-fd49-53d7-894f-d06cb04e2366:p1",
+            "start_offset": 0,
+            "end_offset": 711
+          },
+          {
+            "position": 1,
+            "passage_id": "74e2a206-26f2-520f-b1ad-882e7d0f4595",
+            "page_number": 2,
+            "source_id": "dd4cea7f-fd49-53d7-894f-d06cb04e2366:p2",
+            "start_offset": 0,
+            "end_offset": 782
+          },
+          {
+            "position": 2,
+            "passage_id": "7b23b511-5b72-5a2c-a687-b97fbd699716",
+            "page_number": 3,
+            "source_id": "dd4cea7f-fd49-53d7-894f-d06cb04e2366:p3",
+            "start_offset": 0,
+            "end_offset": 809
+          }
+        ],
+        "warnings": [
+          "LLM output was not accepted or the prompt exceeded its budget; returned an extractive source overview, not an LLM-written script.",
+          "Section 1, attempt 1 rejected: Use a single host question only in interview mode.",
+          "Section 3, attempt 1 rejected: Missing evidence terms. Use the source terminology.",
+          "Section 4, attempt 1 rejected: Missing evidence terms. Use the source terminology.",
+          "Section 5, attempt 1 rejected: Missing evidence terms. Use the source terminology.",
+          "Section 6, attempt 1 rejected: Use a single host question only in interview mode.",
+          "Section 6, attempt 2 rejected: Potential contradictory result polarity.",
+          "Evidence quotes are checked against their cited passages; this does not prove every paraphrased sentence is semantically entailed."
+        ],
+        "generation": {
+          "provider": "ollama",
+          "model": "qwen2.5:3b",
+          "temperature": 0.2,
+          "num_ctx": 4096,
+          "prompt_version": "podcast-script-v6",
+          "prompt_sha256": "40b43917c27b98f5a2e6149b16f7c369ca236ea1f34af4e71937ab9c5731893d",
+          "input_sha256": "d0b9852a29bbf90165c2eaef72c04e4ec9d36903cecc7a33f0b3cf3ad244ffae",
+          "duration_minutes_requested": 3,
+          "passages_available": 3,
+          "passages_sent": 3,
+          "passages_skipped": 0,
+          "passages_truncated": 0,
+          "prompt_characters": 8468,
+          "generation_seconds": 10.6858,
+          "word_count": 390,
+          "estimated_duration_minutes": 2.6,
+          "generation_attempts": 2,
+          "generation_strategy": "extractive_fallback"
+        }
+      }
+    },
+    {
+      "mode": "two_host",
+      "evidence_valid": 24,
+      "evidence_total": 24,
+      "duration_pass": true,
+      "human_quality_review": "pending",
+      "result": {
+        "schema_version": "1.0",
+        "paper_id": "dd4cea7f-fd49-53d7-894f-d06cb04e2366",
+        "mode": "two_host",
+        "title": "sample_concept_paper",
+        "segments": [
+          {
+            "speaker_role": "host_a",
+            "text": "Let's take a closer look at the study.",
+            "source_positions": [
+              0
+            ],
+            "evidence": [
+              {
+                "paper_id": "dd4cea7f-fd49-53d7-894f-d06cb04e2366",
+                "passage_id": "dc2bf3c9-2659-5cf3-a269-196d61033946",
+                "page_number": 1,
+                "source_id": "dd4cea7f-fd49-53d7-894f-d06cb04e2366:p1",
+                "quote": "This short paper explains how a neural network learns from data.",
+                "source_position": 0
+              }
+            ]
+          },
+          {
+            "speaker_role": "host_b",
+            "text": "This short paper explains how a neural network learns from data. We describe the loss function, derivatives, gradient descent and backpropagation, and show why the learning rate matters. It is written for students who are new to machine learning.",
+            "source_positions": [
+              0
+            ],
+            "evidence": [
+              {
+                "paper_id": "dd4cea7f-fd49-53d7-894f-d06cb04e2366",
+                "passage_id": "dc2bf3c9-2659-5cf3-a269-196d61033946",
+                "page_number": 1,
+                "source_id": "dd4cea7f-fd49-53d7-894f-d06cb04e2366:p1",
+                "quote": "This short paper explains how a neural network learns from data.",
+                "source_position": 0
+              },
+              {
+                "paper_id": "dd4cea7f-fd49-53d7-894f-d06cb04e2366",
+                "passage_id": "dc2bf3c9-2659-5cf3-a269-196d61033946",
+                "page_number": 1,
+                "source_id": "dd4cea7f-fd49-53d7-894f-d06cb04e2366:p1",
+                "quote": "We describe the loss function, derivatives, gradient descent and backpropagation, and show why the learning rate matters.",
+                "source_position": 0
+              },
+              {
+                "paper_id": "dd4cea7f-fd49-53d7-894f-d06cb04e2366",
+                "passage_id": "dc2bf3c9-2659-5cf3-a269-196d61033946",
+                "page_number": 1,
+                "source_id": "dd4cea7f-fd49-53d7-894f-d06cb04e2366:p1",
+                "quote": "It is written for students who are new to machine learning.",
+                "source_position": 0
+              }
+            ]
+          },
+          {
+            "speaker_role": "host_a",
+            "text": "A neural network is a function with many adjustable numbers called weights. Learning means finding weights that make the network's predictions match the training data. To measure how wrong the predictions are, we use a loss function. A common loss function for regression is the mean squared error, which averages the squared differences between predictions and true values.",
+            "source_positions": [
+              0
+            ],
+            "evidence": [
+              {
+                "paper_id": "dd4cea7f-fd49-53d7-894f-d06cb04e2366",
+                "passage_id": "dc2bf3c9-2659-5cf3-a269-196d61033946",
+                "page_number": 1,
+                "source_id": "dd4cea7f-fd49-53d7-894f-d06cb04e2366:p1",
+                "quote": "A neural network is a function with many adjustable numbers called weights.",
+                "source_position": 0
+              },
+              {
+                "paper_id": "dd4cea7f-fd49-53d7-894f-d06cb04e2366",
+                "passage_id": "dc2bf3c9-2659-5cf3-a269-196d61033946",
+                "page_number": 1,
+                "source_id": "dd4cea7f-fd49-53d7-894f-d06cb04e2366:p1",
+                "quote": "Learning means finding weights that make the network's predictions match the training data.",
+                "source_position": 0
+              },
+              {
+                "paper_id": "dd4cea7f-fd49-53d7-894f-d06cb04e2366",
+                "passage_id": "dc2bf3c9-2659-5cf3-a269-196d61033946",
+                "page_number": 1,
+                "source_id": "dd4cea7f-fd49-53d7-894f-d06cb04e2366:p1",
+                "quote": "To measure how wrong the predictions are, we use a loss function.",
+                "source_position": 0
+              },
+              {
+                "paper_id": "dd4cea7f-fd49-53d7-894f-d06cb04e2366",
+                "passage_id": "dc2bf3c9-2659-5cf3-a269-196d61033946",
+                "page_number": 1,
+                "source_id": "dd4cea7f-fd49-53d7-894f-d06cb04e2366:p1",
+                "quote": "A common loss function for regression is the mean squared error, which averages the squared differences between predictions and true values.",
+                "source_position": 0
+              }
+            ]
+          },
+          {
+            "speaker_role": "host_b",
+            "text": "A derivative describes how much a function's output changes when its input changes slightly. For a function of many weights, the gradient is the vector of all partial derivatives. The gradient points in the direction in which the loss increases fastest, so moving the weights in the opposite direction reduces the loss. Gradient descent repeatedly updates every weight by subtracting the gradient multiplied by a small number called the learning rate.",
+            "source_positions": [
+              1
+            ],
+            "evidence": [
+              {
+                "paper_id": "dd4cea7f-fd49-53d7-894f-d06cb04e2366",
+                "passage_id": "74e2a206-26f2-520f-b1ad-882e7d0f4595",
+                "page_number": 2,
+                "source_id": "dd4cea7f-fd49-53d7-894f-d06cb04e2366:p2",
+                "quote": "A derivative describes how much a function's output changes when its input changes slightly.",
+                "source_position": 1
+              },
+              {
+                "paper_id": "dd4cea7f-fd49-53d7-894f-d06cb04e2366",
+                "passage_id": "74e2a206-26f2-520f-b1ad-882e7d0f4595",
+                "page_number": 2,
+                "source_id": "dd4cea7f-fd49-53d7-894f-d06cb04e2366:p2",
+                "quote": "For a function of many weights, the gradient is the vector of all partial derivatives.",
+                "source_position": 1
+              },
+              {
+                "paper_id": "dd4cea7f-fd49-53d7-894f-d06cb04e2366",
+                "passage_id": "74e2a206-26f2-520f-b1ad-882e7d0f4595",
+                "page_number": 2,
+                "source_id": "dd4cea7f-fd49-53d7-894f-d06cb04e2366:p2",
+                "quote": "The gradient points in the direction in which the loss increases fastest, so moving the weights in the opposite direction reduces the loss.",
+                "source_position": 1
+              },
+              {
+                "paper_id": "dd4cea7f-fd49-53d7-894f-d06cb04e2366",
+                "passage_id": "74e2a206-26f2-520f-b1ad-882e7d0f4595",
+                "page_number": 2,
+                "source_id": "dd4cea7f-fd49-53d7-894f-d06cb04e2366:p2",
+                "quote": "Gradient descent repeatedly updates every weight by subtracting the gradient multiplied by a small number called the learning rate.",
+                "source_position": 1
+              }
+            ]
+          },
+          {
+            "speaker_role": "host_a",
+            "text": "If the learning rate is too large, the loss can jump around and never settle. If it is too small, training becomes very slow. Stochastic gradient descent computes the gradient on a small random batch of examples instead of the whole dataset, which makes each step much cheaper.",
+            "source_positions": [
+              1
+            ],
+            "evidence": [
+              {
+                "paper_id": "dd4cea7f-fd49-53d7-894f-d06cb04e2366",
+                "passage_id": "74e2a206-26f2-520f-b1ad-882e7d0f4595",
+                "page_number": 2,
+                "source_id": "dd4cea7f-fd49-53d7-894f-d06cb04e2366:p2",
+                "quote": "If the learning rate is too large, the loss can jump around and never settle.",
+                "source_position": 1
+              },
+              {
+                "paper_id": "dd4cea7f-fd49-53d7-894f-d06cb04e2366",
+                "passage_id": "74e2a206-26f2-520f-b1ad-882e7d0f4595",
+                "page_number": 2,
+                "source_id": "dd4cea7f-fd49-53d7-894f-d06cb04e2366:p2",
+                "quote": "If it is too small, training becomes very slow.",
+                "source_position": 1
+              },
+              {
+                "paper_id": "dd4cea7f-fd49-53d7-894f-d06cb04e2366",
+                "passage_id": "74e2a206-26f2-520f-b1ad-882e7d0f4595",
+                "page_number": 2,
+                "source_id": "dd4cea7f-fd49-53d7-894f-d06cb04e2366:p2",
+                "quote": "Stochastic gradient descent computes the gradient on a small random batch of examples instead of the whole dataset, which makes each step much cheaper.",
+                "source_position": 1
+              }
+            ]
+          },
+          {
+            "speaker_role": "host_b",
+            "text": "Backpropagation is the algorithm that computes the gradient efficiently. It applies the chain rule of calculus layer by layer, starting from the loss and moving backwards through the network. Without backpropagation, computing the gradient of a large network would be far too slow. A network that fits the training data too closely may perform poorly on new data.",
+            "source_positions": [
+              2
+            ],
+            "evidence": [
+              {
+                "paper_id": "dd4cea7f-fd49-53d7-894f-d06cb04e2366",
+                "passage_id": "7b23b511-5b72-5a2c-a687-b97fbd699716",
+                "page_number": 3,
+                "source_id": "dd4cea7f-fd49-53d7-894f-d06cb04e2366:p3",
+                "quote": "Backpropagation is the algorithm that computes the gradient efficiently.",
+                "source_position": 2
+              },
+              {
+                "paper_id": "dd4cea7f-fd49-53d7-894f-d06cb04e2366",
+                "passage_id": "7b23b511-5b72-5a2c-a687-b97fbd699716",
+                "page_number": 3,
+                "source_id": "dd4cea7f-fd49-53d7-894f-d06cb04e2366:p3",
+                "quote": "It applies the chain rule of calculus layer by layer, starting from the loss and moving backwards through the network.",
+                "source_position": 2
+              },
+              {
+                "paper_id": "dd4cea7f-fd49-53d7-894f-d06cb04e2366",
+                "passage_id": "7b23b511-5b72-5a2c-a687-b97fbd699716",
+                "page_number": 3,
+                "source_id": "dd4cea7f-fd49-53d7-894f-d06cb04e2366:p3",
+                "quote": "Without backpropagation, computing the gradient of a large network would be far too slow.",
+                "source_position": 2
+              },
+              {
+                "paper_id": "dd4cea7f-fd49-53d7-894f-d06cb04e2366",
+                "passage_id": "7b23b511-5b72-5a2c-a687-b97fbd699716",
+                "page_number": 3,
+                "source_id": "dd4cea7f-fd49-53d7-894f-d06cb04e2366:p3",
+                "quote": "A network that fits the training data too closely may perform poorly on new data.",
+                "source_position": 2
+              }
+            ]
+          },
+          {
+            "speaker_role": "host_a",
+            "text": "This problem is called overfitting. Holding out a validation set and stopping training when the validation loss starts to rise is a simple way to reduce overfitting. Gradient descent, guided by derivatives computed through backpropagation, is the core of how neural networks learn. Choosing a sensible learning rate and watching the validation loss are the first practical skills a student needs.",
+            "source_positions": [
+              2
+            ],
+            "evidence": [
+              {
+                "paper_id": "dd4cea7f-fd49-53d7-894f-d06cb04e2366",
+                "passage_id": "7b23b511-5b72-5a2c-a687-b97fbd699716",
+                "page_number": 3,
+                "source_id": "dd4cea7f-fd49-53d7-894f-d06cb04e2366:p3",
+                "quote": "This problem is called overfitting.",
+                "source_position": 2
+              },
+              {
+                "paper_id": "dd4cea7f-fd49-53d7-894f-d06cb04e2366",
+                "passage_id": "7b23b511-5b72-5a2c-a687-b97fbd699716",
+                "page_number": 3,
+                "source_id": "dd4cea7f-fd49-53d7-894f-d06cb04e2366:p3",
+                "quote": "Holding out a validation set and stopping training when the validation loss starts to rise is a simple way to reduce overfitting.",
+                "source_position": 2
+              },
+              {
+                "paper_id": "dd4cea7f-fd49-53d7-894f-d06cb04e2366",
+                "passage_id": "7b23b511-5b72-5a2c-a687-b97fbd699716",
+                "page_number": 3,
+                "source_id": "dd4cea7f-fd49-53d7-894f-d06cb04e2366:p3",
+                "quote": "Gradient descent, guided by derivatives computed through backpropagation, is the core of how neural networks learn.",
+                "source_position": 2
+              },
+              {
+                "paper_id": "dd4cea7f-fd49-53d7-894f-d06cb04e2366",
+                "passage_id": "7b23b511-5b72-5a2c-a687-b97fbd699716",
+                "page_number": 3,
+                "source_id": "dd4cea7f-fd49-53d7-894f-d06cb04e2366:p3",
+                "quote": "Choosing a sensible learning rate and watching the validation loss are the first practical skills a student needs.",
+                "source_position": 2
+              }
+            ]
+          },
+          {
+            "speaker_role": "host_a",
+            "text": "That concludes our review of the paper.",
+            "source_positions": [
+              2
+            ],
+            "evidence": [
+              {
+                "paper_id": "dd4cea7f-fd49-53d7-894f-d06cb04e2366",
+                "passage_id": "7b23b511-5b72-5a2c-a687-b97fbd699716",
+                "page_number": 3,
+                "source_id": "dd4cea7f-fd49-53d7-894f-d06cb04e2366:p3",
+                "quote": "Choosing a sensible learning rate and watching the validation loss are the first practical skills a student needs.",
+                "source_position": 2
+              }
+            ]
+          }
+        ],
+        "transcript": "Let's take a closer look at the study.\nThis short paper explains how a neural network learns from data. We describe the loss function, derivatives, gradient descent and backpropagation, and show why the learning rate matters. It is written for students who are new to machine learning.\nA neural network is a function with many adjustable numbers called weights. Learning means finding weights that make the network's predictions match the training data. To measure how wrong the predictions are, we use a loss function. A common loss function for regression is the mean squared error, which averages the squared differences between predictions and true values.\nA derivative describes how much a function's output changes when its input changes slightly. For a function of many weights, the gradient is the vector of all partial derivatives. The gradient points in the direction in which the loss increases fastest, so moving the weights in the opposite direction reduces the loss. Gradient descent repeatedly updates every weight by subtracting the gradient multiplied by a small number called the learning rate.\nIf the learning rate is too large, the loss can jump around and never settle. If it is too small, training becomes very slow. Stochastic gradient descent computes the gradient on a small random batch of examples instead of the whole dataset, which makes each step much cheaper.\nBackpropagation is the algorithm that computes the gradient efficiently. It applies the chain rule of calculus layer by layer, starting from the loss and moving backwards through the network. Without backpropagation, computing the gradient of a large network would be far too slow. A network that fits the training data too closely may perform poorly on new data.\nThis problem is called overfitting. Holding out a validation set and stopping training when the validation loss starts to rise is a simple way to reduce overfitting. Gradient descent, guided by derivatives computed through backpropagation, is the core of how neural networks learn. Choosing a sensible learning rate and watching the validation loss are the first practical skills a student needs.\nThat concludes our review of the paper.",
+        "sources": [
+          {
+            "position": 0,
+            "passage_id": "dc2bf3c9-2659-5cf3-a269-196d61033946",
+            "page_number": 1,
+            "source_id": "dd4cea7f-fd49-53d7-894f-d06cb04e2366:p1",
+            "start_offset": 0,
+            "end_offset": 711
+          },
+          {
+            "position": 1,
+            "passage_id": "74e2a206-26f2-520f-b1ad-882e7d0f4595",
+            "page_number": 2,
+            "source_id": "dd4cea7f-fd49-53d7-894f-d06cb04e2366:p2",
+            "start_offset": 0,
+            "end_offset": 782
+          },
+          {
+            "position": 2,
+            "passage_id": "7b23b511-5b72-5a2c-a687-b97fbd699716",
+            "page_number": 3,
+            "source_id": "dd4cea7f-fd49-53d7-894f-d06cb04e2366:p3",
+            "start_offset": 0,
+            "end_offset": 809
+          }
+        ],
+        "warnings": [
+          "LLM output was not accepted or the prompt exceeded its budget; returned an extractive source overview, not an LLM-written script.",
+          "Section 6, attempt 1 rejected: Duration failure at 309 words. Write 150 words for this part.",
+          "Section 6, attempt 2 rejected: Potential contradictory result polarity.",
+          "Evidence quotes are checked against their cited passages; this does not prove every paraphrased sentence is semantically entailed."
+        ],
+        "generation": {
+          "provider": "ollama",
+          "model": "qwen2.5:3b",
+          "temperature": 0.2,
+          "num_ctx": 4096,
+          "prompt_version": "podcast-script-v6",
+          "prompt_sha256": "43c62518596713d8fcf12f2d81553bd3da1e7f79b1cee9cbbf6e2ff2d755f66e",
+          "input_sha256": "d0b9852a29bbf90165c2eaef72c04e4ec9d36903cecc7a33f0b3cf3ad244ffae",
+          "duration_minutes_requested": 3,
+          "passages_available": 3,
+          "passages_sent": 3,
+          "passages_skipped": 0,
+          "passages_truncated": 0,
+          "prompt_characters": 5896,
+          "generation_seconds": 5.9964,
+          "word_count": 350,
+          "estimated_duration_minutes": 2.3333,
+          "generation_attempts": 2,
+          "generation_strategy": "extractive_fallback"
+        }
+      }
+    }
+  ]
+}

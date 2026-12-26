@@ -1,0 +1,3337 @@
+{
+  "dataset": "synthetic-v1",
+  "sha256": "828d5ee06b1c3b46b997c7f41701682af659230e2f48908b80c62717863dac63",
+  "platform": "Windows-11-10.0.26300-SP0",
+  "python": "3.12.13",
+  "top_k": 5,
+  "repeats": 20,
+  "runs": {
+    "bm25": {
+      "metrics": {
+        "abstention_correct": 0.6666666666666666,
+        "answer_completed": 1,
+        "answer_latency_ms": 480.8855388934414,
+        "answer_match": 0.6666666666666666,
+        "citation_precision": 0.625,
+        "citation_recall": 0.625,
+        "citation_validity": 0.625,
+        "cpu_ms": 0.0,
+        "hit_at_5": 0.9375,
+        "latency_ms": 0.04186388751905826,
+        "recall_at_5": 0.9375
+      },
+      "cases": [
+        {
+          "id": "retrieval-1",
+          "ranked": [
+            "p1-c1",
+            "p2-c1",
+            "p3-c1",
+            "p4-c1",
+            "p5-c1"
+          ],
+          "metrics": {
+            "hit_at_5": 1.0,
+            "recall_at_5": 1.0,
+            "latency_ms": 0.0362499849870801,
+            "cpu_ms": 0.0,
+            "answer_match": 1.0,
+            "citation_validity": 1.0,
+            "citation_precision": 1.0,
+            "citation_recall": 1.0,
+            "abstention_correct": 1.0,
+            "answer_completed": 1,
+            "answer_latency_ms": 2699.415300041437
+          },
+          "index_seconds": 0.0006682999664917588,
+          "question": "What statistics does BM25 use?",
+          "paper_id": "retrieval",
+          "expected": [
+            "term frequency and inverse document frequency"
+          ],
+          "relevant": [
+            "p1-c1"
+          ],
+          "evidence": [
+            {
+              "paper_id": "retrieval",
+              "passage_id": "p1-c1",
+              "text": "BM25 ranks documents using term frequency and inverse document frequency.",
+              "page_number": 1,
+              "source_id": "retrieval:p1",
+              "section_title": null,
+              "start_offset": 0,
+              "end_offset": 73,
+              "score": 0.5931005132962481
+            },
+            {
+              "paper_id": "retrieval",
+              "passage_id": "p2-c1",
+              "text": "BGE represents text as dense numerical vectors.",
+              "page_number": 2,
+              "source_id": "retrieval:p2",
+              "section_title": null,
+              "start_offset": 0,
+              "end_offset": 47,
+              "score": 0.0
+            },
+            {
+              "paper_id": "retrieval",
+              "passage_id": "p3-c1",
+              "text": "FAISS searches vectors by similarity.",
+              "page_number": 3,
+              "source_id": "retrieval:p3",
+              "section_title": null,
+              "start_offset": 0,
+              "end_offset": 37,
+              "score": 0.0
+            },
+            {
+              "paper_id": "retrieval",
+              "passage_id": "p4-c1",
+              "text": "Recall measures the fraction of relevant documents retrieved.",
+              "page_number": 4,
+              "source_id": "retrieval:p4",
+              "section_title": null,
+              "start_offset": 0,
+              "end_offset": 61,
+              "score": 0.0
+            },
+            {
+              "paper_id": "retrieval",
+              "passage_id": "p5-c1",
+              "text": "The experiment used 120 questions.",
+              "page_number": 5,
+              "source_id": "retrieval:p5",
+              "section_title": null,
+              "start_offset": 0,
+              "end_offset": 34,
+              "score": 0.0
+            }
+          ],
+          "answer": "BM25 ranks documents using term frequency and inverse document frequency. [retrieval:p1-c1]",
+          "cited": [
+            "p1-c1"
+          ]
+        },
+        {
+          "id": "retrieval-2",
+          "ranked": [
+            "p2-c1",
+            "p1-c1",
+            "p3-c1",
+            "p4-c1",
+            "p5-c1"
+          ],
+          "metrics": {
+            "hit_at_5": 1.0,
+            "recall_at_5": 1.0,
+            "latency_ms": 0.03744999412447214,
+            "cpu_ms": 0.0,
+            "answer_match": 1.0,
+            "citation_validity": 1.0,
+            "citation_precision": 1.0,
+            "citation_recall": 1.0,
+            "abstention_correct": 1.0,
+            "answer_completed": 1,
+            "answer_latency_ms": 406.4154999796301
+          },
+          "index_seconds": 0.0006682999664917588,
+          "question": "How does BGE represent text?",
+          "paper_id": "retrieval",
+          "expected": [
+            "dense numerical vectors"
+          ],
+          "relevant": [
+            "p2-c1"
+          ],
+          "evidence": [
+            {
+              "paper_id": "retrieval",
+              "passage_id": "p2-c1",
+              "text": "BGE represents text as dense numerical vectors.",
+              "page_number": 2,
+              "source_id": "retrieval:p2",
+              "section_title": null,
+              "start_offset": 0,
+              "end_offset": 47,
+              "score": 0.7775062309789128
+            },
+            {
+              "paper_id": "retrieval",
+              "passage_id": "p1-c1",
+              "text": "BM25 ranks documents using term frequency and inverse document frequency.",
+              "page_number": 1,
+              "source_id": "retrieval:p1",
+              "section_title": null,
+              "start_offset": 0,
+              "end_offset": 73,
+              "score": 0.0
+            },
+            {
+              "paper_id": "retrieval",
+              "passage_id": "p3-c1",
+              "text": "FAISS searches vectors by similarity.",
+              "page_number": 3,
+              "source_id": "retrieval:p3",
+              "section_title": null,
+              "start_offset": 0,
+              "end_offset": 37,
+              "score": 0.0
+            },
+            {
+              "paper_id": "retrieval",
+              "passage_id": "p4-c1",
+              "text": "Recall measures the fraction of relevant documents retrieved.",
+              "page_number": 4,
+              "source_id": "retrieval:p4",
+              "section_title": null,
+              "start_offset": 0,
+              "end_offset": 61,
+              "score": 0.0
+            },
+            {
+              "paper_id": "retrieval",
+              "passage_id": "p5-c1",
+              "text": "The experiment used 120 questions.",
+              "page_number": 5,
+              "source_id": "retrieval:p5",
+              "section_title": null,
+              "start_offset": 0,
+              "end_offset": 34,
+              "score": 0.0
+            }
+          ],
+          "answer": "BGE represents text as dense numerical vectors. [retrieval:p2-c1]",
+          "cited": [
+            "p2-c1"
+          ]
+        },
+        {
+          "id": "retrieval-3",
+          "ranked": [
+            "p3-c1",
+            "p1-c1",
+            "p2-c1",
+            "p4-c1",
+            "p5-c1"
+          ],
+          "metrics": {
+            "hit_at_5": 1.0,
+            "recall_at_5": 1.0,
+            "latency_ms": 0.0371999922208488,
+            "cpu_ms": 0.0,
+            "answer_match": 1.0,
+            "citation_validity": 1.0,
+            "citation_precision": 1.0,
+            "citation_recall": 1.0,
+            "abstention_correct": 1.0,
+            "answer_completed": 1,
+            "answer_latency_ms": 364.38330000964925
+          },
+          "index_seconds": 0.0006682999664917588,
+          "question": "What does FAISS search by?",
+          "paper_id": "retrieval",
+          "expected": [
+            "similarity"
+          ],
+          "relevant": [
+            "p3-c1"
+          ],
+          "evidence": [
+            {
+              "paper_id": "retrieval",
+              "passage_id": "p3-c1",
+              "text": "FAISS searches vectors by similarity.",
+              "page_number": 3,
+              "source_id": "retrieval:p3",
+              "section_title": null,
+              "start_offset": 0,
+              "end_offset": 37,
+              "score": 0.8011190512068955
+            },
+            {
+              "paper_id": "retrieval",
+              "passage_id": "p1-c1",
+              "text": "BM25 ranks documents using term frequency and inverse document frequency.",
+              "page_number": 1,
+              "source_id": "retrieval:p1",
+              "section_title": null,
+              "start_offset": 0,
+              "end_offset": 73,
+              "score": 0.0
+            },
+            {
+              "paper_id": "retrieval",
+              "passage_id": "p2-c1",
+              "text": "BGE represents text as dense numerical vectors.",
+              "page_number": 2,
+              "source_id": "retrieval:p2",
+              "section_title": null,
+              "start_offset": 0,
+              "end_offset": 47,
+              "score": 0.0
+            },
+            {
+              "paper_id": "retrieval",
+              "passage_id": "p4-c1",
+              "text": "Recall measures the fraction of relevant documents retrieved.",
+              "page_number": 4,
+              "source_id": "retrieval:p4",
+              "section_title": null,
+              "start_offset": 0,
+              "end_offset": 61,
+              "score": 0.0
+            },
+            {
+              "paper_id": "retrieval",
+              "passage_id": "p5-c1",
+              "text": "The experiment used 120 questions.",
+              "page_number": 5,
+              "source_id": "retrieval:p5",
+              "section_title": null,
+              "start_offset": 0,
+              "end_offset": 34,
+              "score": 0.0
+            }
+          ],
+          "answer": "[retrieval:p3-c1] FAISS searches vectors by similarity.",
+          "cited": [
+            "p3-c1"
+          ]
+        },
+        {
+          "id": "retrieval-4",
+          "ranked": [
+            "p4-c1",
+            "p1-c1",
+            "p2-c1",
+            "p3-c1",
+            "p5-c1"
+          ],
+          "metrics": {
+            "hit_at_5": 1.0,
+            "recall_at_5": 1.0,
+            "latency_ms": 0.037250021705403924,
+            "cpu_ms": 0.0,
+            "answer_match": 1.0,
+            "citation_validity": 1.0,
+            "citation_precision": 1.0,
+            "citation_recall": 1.0,
+            "abstention_correct": 1.0,
+            "answer_completed": 1,
+            "answer_latency_ms": 395.4890000168234
+          },
+          "index_seconds": 0.0006682999664917588,
+          "question": "What fraction does recall measure?",
+          "paper_id": "retrieval",
+          "expected": [
+            "relevant documents retrieved"
+          ],
+          "relevant": [
+            "p4-c1"
+          ],
+          "evidence": [
+            {
+              "paper_id": "retrieval",
+              "passage_id": "p4-c1",
+              "text": "Recall measures the fraction of relevant documents retrieved.",
+              "page_number": 4,
+              "source_id": "retrieval:p4",
+              "section_title": null,
+              "start_offset": 0,
+              "end_offset": 61,
+              "score": 0.7662142271410636
+            },
+            {
+              "paper_id": "retrieval",
+              "passage_id": "p1-c1",
+              "text": "BM25 ranks documents using term frequency and inverse document frequency.",
+              "page_number": 1,
+              "source_id": "retrieval:p1",
+              "section_title": null,
+              "start_offset": 0,
+              "end_offset": 73,
+              "score": 0.0
+            },
+            {
+              "paper_id": "retrieval",
+              "passage_id": "p2-c1",
+              "text": "BGE represents text as dense numerical vectors.",
+              "page_number": 2,
+              "source_id": "retrieval:p2",
+              "section_title": null,
+              "start_offset": 0,
+              "end_offset": 47,
+              "score": 0.0
+            },
+            {
+              "paper_id": "retrieval",
+              "passage_id": "p3-c1",
+              "text": "FAISS searches vectors by similarity.",
+              "page_number": 3,
+              "source_id": "retrieval:p3",
+              "section_title": null,
+              "start_offset": 0,
+              "end_offset": 37,
+              "score": 0.0
+            },
+            {
+              "paper_id": "retrieval",
+              "passage_id": "p5-c1",
+              "text": "The experiment used 120 questions.",
+              "page_number": 5,
+              "source_id": "retrieval:p5",
+              "section_title": null,
+              "start_offset": 0,
+              "end_offset": 34,
+              "score": 0.0
+            }
+          ],
+          "answer": "Recall measures the fraction of relevant documents retrieved. [retrieval:p4-c1]",
+          "cited": [
+            "p4-c1"
+          ]
+        },
+        {
+          "id": "retrieval-5",
+          "ranked": [
+            "p5-c1",
+            "p6-c1",
+            "p8-c1",
+            "p1-c1",
+            "p2-c1"
+          ],
+          "metrics": {
+            "hit_at_5": 1.0,
+            "recall_at_5": 1.0,
+            "latency_ms": 0.037999998312443495,
+            "cpu_ms": 0.0,
+            "answer_match": 0.0,
+            "citation_validity": 0.0,
+            "citation_precision": 0.0,
+            "citation_recall": 0.0,
+            "abstention_correct": 0.0,
+            "answer_completed": 1,
+            "answer_latency_ms": 290.621199994348
+          },
+          "index_seconds": 0.0006682999664917588,
+          "question": "How many questions were used?",
+          "paper_id": "retrieval",
+          "expected": [
+            "120 questions"
+          ],
+          "relevant": [
+            "p5-c1"
+          ],
+          "evidence": [
+            {
+              "paper_id": "retrieval",
+              "passage_id": "p5-c1",
+              "text": "The experiment used 120 questions.",
+              "page_number": 5,
+              "source_id": "retrieval:p5",
+              "section_title": null,
+              "start_offset": 0,
+              "end_offset": 34,
+              "score": 0.7546439641880399
+            },
+            {
+              "paper_id": "retrieval",
+              "passage_id": "p6-c1",
+              "text": "The study used a single dataset.",
+              "page_number": 6,
+              "source_id": "retrieval:p6",
+              "section_title": null,
+              "start_offset": 0,
+              "end_offset": 32,
+              "score": 0.4965600681980705
+            },
+            {
+              "paper_id": "retrieval",
+              "passage_id": "p8-c1",
+              "text": "The authors used a fixed random seed.",
+              "page_number": 8,
+              "source_id": "retrieval:p8",
+              "section_title": null,
+              "start_offset": 0,
+              "end_offset": 37,
+              "score": 0.4794383675360017
+            },
+            {
+              "paper_id": "retrieval",
+              "passage_id": "p1-c1",
+              "text": "BM25 ranks documents using term frequency and inverse document frequency.",
+              "page_number": 1,
+              "source_id": "retrieval:p1",
+              "section_title": null,
+              "start_offset": 0,
+              "end_offset": 73,
+              "score": 0.0
+            },
+            {
+              "paper_id": "retrieval",
+              "passage_id": "p2-c1",
+              "text": "BGE represents text as dense numerical vectors.",
+              "page_number": 2,
+              "source_id": "retrieval:p2",
+              "section_title": null,
+              "start_offset": 0,
+              "end_offset": 47,
+              "score": 0.0
+            }
+          ],
+          "answer": "The available evidence is insufficient to answer this question.",
+          "cited": []
+        },
+        {
+          "id": "retrieval-6",
+          "ranked": [
+            "p5-c1",
+            "p6-c1",
+            "p8-c1",
+            "p1-c1",
+            "p2-c1"
+          ],
+          "metrics": {
+            "hit_at_5": 1.0,
+            "recall_at_5": 1.0,
+            "latency_ms": 0.03864997415803373,
+            "cpu_ms": 0.0,
+            "answer_match": 0.0,
+            "citation_validity": 0.0,
+            "citation_precision": 0.0,
+            "citation_recall": 0.0,
+            "abstention_correct": 0.0,
+            "answer_completed": 1,
+            "answer_latency_ms": 305.42699998477474
+          },
+          "index_seconds": 0.0006682999664917588,
+          "question": "How many datasets were used?",
+          "paper_id": "retrieval",
+          "expected": [
+            "single dataset"
+          ],
+          "relevant": [
+            "p6-c1"
+          ],
+          "evidence": [
+            {
+              "paper_id": "retrieval",
+              "passage_id": "p5-c1",
+              "text": "The experiment used 120 questions.",
+              "page_number": 5,
+              "source_id": "retrieval:p5",
+              "section_title": null,
+              "start_offset": 0,
+              "end_offset": 34,
+              "score": 0.5149499586294751
+            },
+            {
+              "paper_id": "retrieval",
+              "passage_id": "p6-c1",
+              "text": "The study used a single dataset.",
+              "page_number": 6,
+              "source_id": "retrieval:p6",
+              "section_title": null,
+              "start_offset": 0,
+              "end_offset": 32,
+              "score": 0.4965600681980705
+            },
+            {
+              "paper_id": "retrieval",
+              "passage_id": "p8-c1",
+              "text": "The authors used a fixed random seed.",
+              "page_number": 8,
+              "source_id": "retrieval:p8",
+              "section_title": null,
+              "start_offset": 0,
+              "end_offset": 37,
+              "score": 0.4794383675360017
+            },
+            {
+              "paper_id": "retrieval",
+              "passage_id": "p1-c1",
+              "text": "BM25 ranks documents using term frequency and inverse document frequency.",
+              "page_number": 1,
+              "source_id": "retrieval:p1",
+              "section_title": null,
+              "start_offset": 0,
+              "end_offset": 73,
+              "score": 0.0
+            },
+            {
+              "paper_id": "retrieval",
+              "passage_id": "p2-c1",
+              "text": "BGE represents text as dense numerical vectors.",
+              "page_number": 2,
+              "source_id": "retrieval:p2",
+              "section_title": null,
+              "start_offset": 0,
+              "end_offset": 47,
+              "score": 0.0
+            }
+          ],
+          "answer": "The available evidence is insufficient to answer this question.",
+          "cited": []
+        },
+        {
+          "id": "retrieval-7",
+          "ranked": [
+            "p7-c1",
+            "p5-c1",
+            "p6-c1",
+            "p8-c1",
+            "p4-c1"
+          ],
+          "metrics": {
+            "hit_at_5": 1.0,
+            "recall_at_5": 1.0,
+            "latency_ms": 0.06754999049007893,
+            "cpu_ms": 0.0,
+            "answer_match": 1.0,
+            "citation_validity": 1.0,
+            "citation_precision": 1.0,
+            "citation_recall": 1.0,
+            "abstention_correct": 1.0,
+            "answer_completed": 1,
+            "answer_latency_ms": 382.6298000058159
+          },
+          "index_seconds": 0.0006682999664917588,
+          "question": "How long did the baseline take?",
+          "paper_id": "retrieval",
+          "expected": [
+            "42 milliseconds"
+          ],
+          "relevant": [
+            "p7-c1"
+          ],
+          "evidence": [
+            {
+              "paper_id": "retrieval",
+              "passage_id": "p7-c1",
+              "text": "The baseline took 42 milliseconds.",
+              "page_number": 7,
+              "source_id": "retrieval:p7",
+              "section_title": null,
+              "start_offset": 0,
+              "end_offset": 34,
+              "score": 0.719703126447791
+            },
+            {
+              "paper_id": "retrieval",
+              "passage_id": "p5-c1",
+              "text": "The experiment used 120 questions.",
+              "page_number": 5,
+              "source_id": "retrieval:p5",
+              "section_title": null,
+              "start_offset": 0,
+              "end_offset": 34,
+              "score": 0.3563250099916665
+            },
+            {
+              "paper_id": "retrieval",
+              "passage_id": "p6-c1",
+              "text": "The study used a single dataset.",
+              "page_number": 6,
+              "source_id": "retrieval:p6",
+              "section_title": null,
+              "start_offset": 0,
+              "end_offset": 32,
+              "score": 0.33963341455189
+            },
+            {
+              "paper_id": "retrieval",
+              "passage_id": "p8-c1",
+              "text": "The authors used a fixed random seed.",
+              "page_number": 8,
+              "source_id": "retrieval:p8",
+              "section_title": null,
+              "start_offset": 0,
+              "end_offset": 37,
+              "score": 0.32443563656832525
+            },
+            {
+              "paper_id": "retrieval",
+              "passage_id": "p4-c1",
+              "text": "Recall measures the fraction of relevant documents retrieved.",
+              "page_number": 4,
+              "source_id": "retrieval:p4",
+              "section_title": null,
+              "start_offset": 0,
+              "end_offset": 61,
+              "score": 0.3105397309144579
+            }
+          ],
+          "answer": "The baseline took 42 milliseconds. [retrieval:p7-c1]",
+          "cited": [
+            "p7-c1"
+          ]
+        },
+        {
+          "id": "retrieval-8",
+          "ranked": [
+            "p1-c1",
+            "p2-c1",
+            "p3-c1",
+            "p4-c1",
+            "p5-c1"
+          ],
+          "metrics": {
+            "hit_at_5": 0.0,
+            "recall_at_5": 0.0,
+            "latency_ms": 0.03330002073198557,
+            "cpu_ms": 0.0,
+            "answer_match": 0.0,
+            "citation_validity": 0.0,
+            "citation_precision": 0.0,
+            "citation_recall": 0.0,
+            "abstention_correct": 0.0,
+            "answer_completed": 1,
+            "answer_latency_ms": 305.7058999547735
+          },
+          "index_seconds": 0.0006682999664917588,
+          "question": "How was randomness controlled?",
+          "paper_id": "retrieval",
+          "expected": [
+            "fixed random seed"
+          ],
+          "relevant": [
+            "p8-c1"
+          ],
+          "evidence": [
+            {
+              "paper_id": "retrieval",
+              "passage_id": "p1-c1",
+              "text": "BM25 ranks documents using term frequency and inverse document frequency.",
+              "page_number": 1,
+              "source_id": "retrieval:p1",
+              "section_title": null,
+              "start_offset": 0,
+              "end_offset": 73,
+              "score": 0.0
+            },
+            {
+              "paper_id": "retrieval",
+              "passage_id": "p2-c1",
+              "text": "BGE represents text as dense numerical vectors.",
+              "page_number": 2,
+              "source_id": "retrieval:p2",
+              "section_title": null,
+              "start_offset": 0,
+              "end_offset": 47,
+              "score": 0.0
+            },
+            {
+              "paper_id": "retrieval",
+              "passage_id": "p3-c1",
+              "text": "FAISS searches vectors by similarity.",
+              "page_number": 3,
+              "source_id": "retrieval:p3",
+              "section_title": null,
+              "start_offset": 0,
+              "end_offset": 37,
+              "score": 0.0
+            },
+            {
+              "paper_id": "retrieval",
+              "passage_id": "p4-c1",
+              "text": "Recall measures the fraction of relevant documents retrieved.",
+              "page_number": 4,
+              "source_id": "retrieval:p4",
+              "section_title": null,
+              "start_offset": 0,
+              "end_offset": 61,
+              "score": 0.0
+            },
+            {
+              "paper_id": "retrieval",
+              "passage_id": "p5-c1",
+              "text": "The experiment used 120 questions.",
+              "page_number": 5,
+              "source_id": "retrieval:p5",
+              "section_title": null,
+              "start_offset": 0,
+              "end_offset": 34,
+              "score": 0.0
+            }
+          ],
+          "answer": "The available evidence is insufficient to answer this question.",
+          "cited": []
+        },
+        {
+          "id": "retrieval-unknown",
+          "ranked": [
+            "p5-c1",
+            "p7-c1",
+            "p6-c1",
+            "p8-c1",
+            "p4-c1"
+          ],
+          "metrics": {
+            "latency_ms": 0.039799982914701104,
+            "cpu_ms": 0.0,
+            "answer_match": 1.0,
+            "citation_validity": null,
+            "citation_precision": null,
+            "citation_recall": null,
+            "abstention_correct": 1.0,
+            "answer_completed": 1,
+            "answer_latency_ms": 451.4219000120647
+          },
+          "index_seconds": 0.0006682999664917588,
+          "question": "What was the funding amount?",
+          "paper_id": "retrieval",
+          "expected": [],
+          "relevant": [],
+          "evidence": [
+            {
+              "paper_id": "retrieval",
+              "passage_id": "p5-c1",
+              "text": "The experiment used 120 questions.",
+              "page_number": 5,
+              "source_id": "retrieval:p5",
+              "section_title": null,
+              "start_offset": 0,
+              "end_offset": 34,
+              "score": 0.3563250099916665
+            },
+            {
+              "paper_id": "retrieval",
+              "passage_id": "p7-c1",
+              "text": "The baseline took 42 milliseconds.",
+              "page_number": 7,
+              "source_id": "retrieval:p7",
+              "section_title": null,
+              "start_offset": 0,
+              "end_offset": 34,
+              "score": 0.3563250099916665
+            },
+            {
+              "paper_id": "retrieval",
+              "passage_id": "p6-c1",
+              "text": "The study used a single dataset.",
+              "page_number": 6,
+              "source_id": "retrieval:p6",
+              "section_title": null,
+              "start_offset": 0,
+              "end_offset": 32,
+              "score": 0.33963341455189
+            },
+            {
+              "paper_id": "retrieval",
+              "passage_id": "p8-c1",
+              "text": "The authors used a fixed random seed.",
+              "page_number": 8,
+              "source_id": "retrieval:p8",
+              "section_title": null,
+              "start_offset": 0,
+              "end_offset": 37,
+              "score": 0.32443563656832525
+            },
+            {
+              "paper_id": "retrieval",
+              "passage_id": "p4-c1",
+              "text": "Recall measures the fraction of relevant documents retrieved.",
+              "page_number": 4,
+              "source_id": "retrieval:p4",
+              "section_title": null,
+              "start_offset": 0,
+              "end_offset": 61,
+              "score": 0.3105397309144579
+            }
+          ],
+          "answer": "The available evidence is insufficient to answer this question.",
+          "cited": []
+        },
+        {
+          "id": "biology-1",
+          "ranked": [
+            "p1-c1",
+            "p2-c1",
+            "p3-c1",
+            "p4-c1",
+            "p5-c1"
+          ],
+          "metrics": {
+            "hit_at_5": 1.0,
+            "recall_at_5": 1.0,
+            "latency_ms": 0.03849997301585972,
+            "cpu_ms": 0.0,
+            "answer_match": 0.0,
+            "citation_validity": 0.0,
+            "citation_precision": 0.0,
+            "citation_recall": 0.0,
+            "abstention_correct": 0.0,
+            "answer_completed": 1,
+            "answer_latency_ms": 316.97970000095665
+          },
+          "index_seconds": 0.00013889995170757174,
+          "question": "How is ATP produced in mitochondria?",
+          "paper_id": "biology",
+          "expected": [
+            "oxidative phosphorylation"
+          ],
+          "relevant": [
+            "p1-c1"
+          ],
+          "evidence": [
+            {
+              "paper_id": "biology",
+              "passage_id": "p1-c1",
+              "text": "Mitochondria produce ATP through oxidative phosphorylation.",
+              "page_number": 1,
+              "source_id": "biology:p1",
+              "section_title": null,
+              "start_offset": 0,
+              "end_offset": 59,
+              "score": 0.7710132430678056
+            },
+            {
+              "paper_id": "biology",
+              "passage_id": "p2-c1",
+              "text": "DNA stores hereditary information.",
+              "page_number": 2,
+              "source_id": "biology:p2",
+              "section_title": null,
+              "start_offset": 0,
+              "end_offset": 34,
+              "score": 0.0
+            },
+            {
+              "paper_id": "biology",
+              "passage_id": "p3-c1",
+              "text": "Ribosomes synthesize proteins.",
+              "page_number": 3,
+              "source_id": "biology:p3",
+              "section_title": null,
+              "start_offset": 0,
+              "end_offset": 30,
+              "score": 0.0
+            },
+            {
+              "paper_id": "biology",
+              "passage_id": "p4-c1",
+              "text": "The experiment used 60 cells.",
+              "page_number": 4,
+              "source_id": "biology:p4",
+              "section_title": null,
+              "start_offset": 0,
+              "end_offset": 29,
+              "score": 0.0
+            },
+            {
+              "paper_id": "biology",
+              "passage_id": "p5-c1",
+              "text": "Samples were incubated at 37 degrees Celsius.",
+              "page_number": 5,
+              "source_id": "biology:p5",
+              "section_title": null,
+              "start_offset": 0,
+              "end_offset": 45,
+              "score": 0.0
+            }
+          ],
+          "answer": "The available evidence is insufficient to answer this question.",
+          "cited": []
+        },
+        {
+          "id": "biology-2",
+          "ranked": [
+            "p2-c1",
+            "p1-c1",
+            "p3-c1",
+            "p4-c1",
+            "p5-c1"
+          ],
+          "metrics": {
+            "hit_at_5": 1.0,
+            "recall_at_5": 1.0,
+            "latency_ms": 0.03649998689070344,
+            "cpu_ms": 0.0,
+            "answer_match": 1.0,
+            "citation_validity": 1.0,
+            "citation_precision": 1.0,
+            "citation_recall": 1.0,
+            "abstention_correct": 1.0,
+            "answer_completed": 1,
+            "answer_latency_ms": 346.1048000026494
+          },
+          "index_seconds": 0.00013889995170757174,
+          "question": "What information does DNA store?",
+          "paper_id": "biology",
+          "expected": [
+            "hereditary information"
+          ],
+          "relevant": [
+            "p2-c1"
+          ],
+          "evidence": [
+            {
+              "paper_id": "biology",
+              "passage_id": "p2-c1",
+              "text": "DNA stores hereditary information.",
+              "page_number": 2,
+              "source_id": "biology:p2",
+              "section_title": null,
+              "start_offset": 0,
+              "end_offset": 34,
+              "score": 0.8005401854896871
+            },
+            {
+              "paper_id": "biology",
+              "passage_id": "p1-c1",
+              "text": "Mitochondria produce ATP through oxidative phosphorylation.",
+              "page_number": 1,
+              "source_id": "biology:p1",
+              "section_title": null,
+              "start_offset": 0,
+              "end_offset": 59,
+              "score": 0.0
+            },
+            {
+              "paper_id": "biology",
+              "passage_id": "p3-c1",
+              "text": "Ribosomes synthesize proteins.",
+              "page_number": 3,
+              "source_id": "biology:p3",
+              "section_title": null,
+              "start_offset": 0,
+              "end_offset": 30,
+              "score": 0.0
+            },
+            {
+              "paper_id": "biology",
+              "passage_id": "p4-c1",
+              "text": "The experiment used 60 cells.",
+              "page_number": 4,
+              "source_id": "biology:p4",
+              "section_title": null,
+              "start_offset": 0,
+              "end_offset": 29,
+              "score": 0.0
+            },
+            {
+              "paper_id": "biology",
+              "passage_id": "p5-c1",
+              "text": "Samples were incubated at 37 degrees Celsius.",
+              "page_number": 5,
+              "source_id": "biology:p5",
+              "section_title": null,
+              "start_offset": 0,
+              "end_offset": 45,
+              "score": 0.0
+            }
+          ],
+          "answer": "DNA stores hereditary information. [biology:p2-c1]",
+          "cited": [
+            "p2-c1"
+          ]
+        },
+        {
+          "id": "biology-3",
+          "ranked": [
+            "p3-c1",
+            "p1-c1",
+            "p2-c1",
+            "p4-c1",
+            "p5-c1"
+          ],
+          "metrics": {
+            "hit_at_5": 1.0,
+            "recall_at_5": 1.0,
+            "latency_ms": 0.03709999145939946,
+            "cpu_ms": 0.0,
+            "answer_match": 1.0,
+            "citation_validity": 1.0,
+            "citation_precision": 1.0,
+            "citation_recall": 1.0,
+            "abstention_correct": 1.0,
+            "answer_completed": 1,
+            "answer_latency_ms": 338.27690000180155
+          },
+          "index_seconds": 0.00013889995170757174,
+          "question": "What do ribosomes synthesize?",
+          "paper_id": "biology",
+          "expected": [
+            "proteins"
+          ],
+          "relevant": [
+            "p3-c1"
+          ],
+          "evidence": [
+            {
+              "paper_id": "biology",
+              "passage_id": "p3-c1",
+              "text": "Ribosomes synthesize proteins.",
+              "page_number": 3,
+              "source_id": "biology:p3",
+              "section_title": null,
+              "start_offset": 0,
+              "end_offset": 30,
+              "score": 0.81616829199828
+            },
+            {
+              "paper_id": "biology",
+              "passage_id": "p1-c1",
+              "text": "Mitochondria produce ATP through oxidative phosphorylation.",
+              "page_number": 1,
+              "source_id": "biology:p1",
+              "section_title": null,
+              "start_offset": 0,
+              "end_offset": 59,
+              "score": 0.0
+            },
+            {
+              "paper_id": "biology",
+              "passage_id": "p2-c1",
+              "text": "DNA stores hereditary information.",
+              "page_number": 2,
+              "source_id": "biology:p2",
+              "section_title": null,
+              "start_offset": 0,
+              "end_offset": 34,
+              "score": 0.0
+            },
+            {
+              "paper_id": "biology",
+              "passage_id": "p4-c1",
+              "text": "The experiment used 60 cells.",
+              "page_number": 4,
+              "source_id": "biology:p4",
+              "section_title": null,
+              "start_offset": 0,
+              "end_offset": 29,
+              "score": 0.0
+            },
+            {
+              "paper_id": "biology",
+              "passage_id": "p5-c1",
+              "text": "Samples were incubated at 37 degrees Celsius.",
+              "page_number": 5,
+              "source_id": "biology:p5",
+              "section_title": null,
+              "start_offset": 0,
+              "end_offset": 45,
+              "score": 0.0
+            }
+          ],
+          "answer": "[biology:p3-c1] Ribosomes synthesize proteins.",
+          "cited": [
+            "p3-c1"
+          ]
+        },
+        {
+          "id": "biology-4",
+          "ranked": [
+            "p4-c1",
+            "p7-c1",
+            "p5-c1",
+            "p1-c1",
+            "p2-c1"
+          ],
+          "metrics": {
+            "hit_at_5": 1.0,
+            "recall_at_5": 1.0,
+            "latency_ms": 0.03940000897273421,
+            "cpu_ms": 0.0,
+            "answer_match": 0.0,
+            "citation_validity": 0.0,
+            "citation_precision": 0.0,
+            "citation_recall": 0.0,
+            "abstention_correct": 0.0,
+            "answer_completed": 1,
+            "answer_latency_ms": 314.0605000080541
+          },
+          "index_seconds": 0.00013889995170757174,
+          "question": "How many cells were used?",
+          "paper_id": "biology",
+          "expected": [
+            "60 cells"
+          ],
+          "relevant": [
+            "p4-c1"
+          ],
+          "evidence": [
+            {
+              "paper_id": "biology",
+              "passage_id": "p4-c1",
+              "text": "The experiment used 60 cells.",
+              "page_number": 4,
+              "source_id": "biology:p4",
+              "section_title": null,
+              "start_offset": 0,
+              "end_offset": 29,
+              "score": 0.7854993325770039
+            },
+            {
+              "paper_id": "biology",
+              "passage_id": "p7-c1",
+              "text": "Measurements were repeated three times.",
+              "page_number": 7,
+              "source_id": "biology:p7",
+              "section_title": null,
+              "start_offset": 0,
+              "end_offset": 39,
+              "score": 0.5669089867515295
+            },
+            {
+              "paper_id": "biology",
+              "passage_id": "p5-c1",
+              "text": "Samples were incubated at 37 degrees Celsius.",
+              "page_number": 5,
+              "source_id": "biology:p5",
+              "section_title": null,
+              "start_offset": 0,
+              "end_offset": 45,
+              "score": 0.526930771009356
+            },
+            {
+              "paper_id": "biology",
+              "passage_id": "p1-c1",
+              "text": "Mitochondria produce ATP through oxidative phosphorylation.",
+              "page_number": 1,
+              "source_id": "biology:p1",
+              "section_title": null,
+              "start_offset": 0,
+              "end_offset": 59,
+              "score": 0.0
+            },
+            {
+              "paper_id": "biology",
+              "passage_id": "p2-c1",
+              "text": "DNA stores hereditary information.",
+              "page_number": 2,
+              "source_id": "biology:p2",
+              "section_title": null,
+              "start_offset": 0,
+              "end_offset": 34,
+              "score": 0.0
+            }
+          ],
+          "answer": "The available evidence is insufficient to answer this question.",
+          "cited": []
+        },
+        {
+          "id": "biology-5",
+          "ranked": [
+            "p5-c1",
+            "p7-c1",
+            "p1-c1",
+            "p2-c1",
+            "p3-c1"
+          ],
+          "metrics": {
+            "hit_at_5": 1.0,
+            "recall_at_5": 1.0,
+            "latency_ms": 0.038950005546212196,
+            "cpu_ms": 0.0,
+            "answer_match": 1.0,
+            "citation_validity": 1.0,
+            "citation_precision": 1.0,
+            "citation_recall": 1.0,
+            "abstention_correct": 1.0,
+            "answer_completed": 1,
+            "answer_latency_ms": 421.403200016357
+          },
+          "index_seconds": 0.00013889995170757174,
+          "question": "At what temperature were samples incubated?",
+          "paper_id": "biology",
+          "expected": [
+            "37 degrees Celsius"
+          ],
+          "relevant": [
+            "p5-c1"
+          ],
+          "evidence": [
+            {
+              "paper_id": "biology",
+              "passage_id": "p5-c1",
+              "text": "Samples were incubated at 37 degrees Celsius.",
+              "page_number": 5,
+              "source_id": "biology:p5",
+              "section_title": null,
+              "start_offset": 0,
+              "end_offset": 45,
+              "score": 0.852681433362704
+            },
+            {
+              "paper_id": "biology",
+              "passage_id": "p7-c1",
+              "text": "Measurements were repeated three times.",
+              "page_number": 7,
+              "source_id": "biology:p7",
+              "section_title": null,
+              "start_offset": 0,
+              "end_offset": 39,
+              "score": 0.5669089867515295
+            },
+            {
+              "paper_id": "biology",
+              "passage_id": "p1-c1",
+              "text": "Mitochondria produce ATP through oxidative phosphorylation.",
+              "page_number": 1,
+              "source_id": "biology:p1",
+              "section_title": null,
+              "start_offset": 0,
+              "end_offset": 59,
+              "score": 0.0
+            },
+            {
+              "paper_id": "biology",
+              "passage_id": "p2-c1",
+              "text": "DNA stores hereditary information.",
+              "page_number": 2,
+              "source_id": "biology:p2",
+              "section_title": null,
+              "start_offset": 0,
+              "end_offset": 34,
+              "score": 0.0
+            },
+            {
+              "paper_id": "biology",
+              "passage_id": "p3-c1",
+              "text": "Ribosomes synthesize proteins.",
+              "page_number": 3,
+              "source_id": "biology:p3",
+              "section_title": null,
+              "start_offset": 0,
+              "end_offset": 30,
+              "score": 0.0
+            }
+          ],
+          "answer": "Samples were incubated at 37 degrees Celsius. [biology:p5-c1]",
+          "cited": [
+            "p5-c1"
+          ]
+        },
+        {
+          "id": "biology-6",
+          "ranked": [
+            "p6-c1",
+            "p8-c1",
+            "p4-c1",
+            "p1-c1",
+            "p2-c1"
+          ],
+          "metrics": {
+            "hit_at_5": 1.0,
+            "recall_at_5": 1.0,
+            "latency_ms": 0.037250021705403924,
+            "cpu_ms": 0.0,
+            "answer_match": 1.0,
+            "citation_validity": 1.0,
+            "citation_precision": 1.0,
+            "citation_recall": 1.0,
+            "abstention_correct": 1.0,
+            "answer_completed": 1,
+            "answer_latency_ms": 329.01750004384667
+          },
+          "index_seconds": 0.00013889995170757174,
+          "question": "What did the control receive?",
+          "paper_id": "biology",
+          "expected": [
+            "saline"
+          ],
+          "relevant": [
+            "p6-c1"
+          ],
+          "evidence": [
+            {
+              "paper_id": "biology",
+              "passage_id": "p6-c1",
+              "text": "The control received saline.",
+              "page_number": 6,
+              "source_id": "biology:p6",
+              "section_title": null,
+              "start_offset": 0,
+              "end_offset": 28,
+              "score": 0.7539713700000359
+            },
+            {
+              "paper_id": "biology",
+              "passage_id": "p8-c1",
+              "text": "The study did not assess long-term outcomes.",
+              "page_number": 8,
+              "source_id": "biology:p8",
+              "section_title": null,
+              "start_offset": 0,
+              "end_offset": 44,
+              "score": 0.6888886216574049
+            },
+            {
+              "paper_id": "biology",
+              "passage_id": "p4-c1",
+              "text": "The experiment used 60 cells.",
+              "page_number": 4,
+              "source_id": "biology:p4",
+              "section_title": null,
+              "start_offset": 0,
+              "end_offset": 29,
+              "score": 0.49113124448021006
+            },
+            {
+              "paper_id": "biology",
+              "passage_id": "p1-c1",
+              "text": "Mitochondria produce ATP through oxidative phosphorylation.",
+              "page_number": 1,
+              "source_id": "biology:p1",
+              "section_title": null,
+              "start_offset": 0,
+              "end_offset": 59,
+              "score": 0.0
+            },
+            {
+              "paper_id": "biology",
+              "passage_id": "p2-c1",
+              "text": "DNA stores hereditary information.",
+              "page_number": 2,
+              "source_id": "biology:p2",
+              "section_title": null,
+              "start_offset": 0,
+              "end_offset": 34,
+              "score": 0.0
+            }
+          ],
+          "answer": "The control received saline. [biology:p6-c1]",
+          "cited": [
+            "p6-c1"
+          ]
+        },
+        {
+          "id": "biology-7",
+          "ranked": [
+            "p7-c1",
+            "p5-c1",
+            "p1-c1",
+            "p2-c1",
+            "p3-c1"
+          ],
+          "metrics": {
+            "hit_at_5": 1.0,
+            "recall_at_5": 1.0,
+            "latency_ms": 0.0366500171367079,
+            "cpu_ms": 0.0,
+            "answer_match": 1.0,
+            "citation_validity": 1.0,
+            "citation_precision": 1.0,
+            "citation_recall": 1.0,
+            "abstention_correct": 1.0,
+            "answer_completed": 1,
+            "answer_latency_ms": 340.6849000020884
+          },
+          "index_seconds": 0.00013889995170757174,
+          "question": "How often were measurements repeated?",
+          "paper_id": "biology",
+          "expected": [
+            "three times"
+          ],
+          "relevant": [
+            "p7-c1"
+          ],
+          "evidence": [
+            {
+              "paper_id": "biology",
+              "passage_id": "p7-c1",
+              "text": "Measurements were repeated three times.",
+              "page_number": 7,
+              "source_id": "biology:p7",
+              "section_title": null,
+              "start_offset": 0,
+              "end_offset": 39,
+              "score": 0.832523126212671
+            },
+            {
+              "paper_id": "biology",
+              "passage_id": "p5-c1",
+              "text": "Samples were incubated at 37 degrees Celsius.",
+              "page_number": 5,
+              "source_id": "biology:p5",
+              "section_title": null,
+              "start_offset": 0,
+              "end_offset": 45,
+              "score": 0.526930771009356
+            },
+            {
+              "paper_id": "biology",
+              "passage_id": "p1-c1",
+              "text": "Mitochondria produce ATP through oxidative phosphorylation.",
+              "page_number": 1,
+              "source_id": "biology:p1",
+              "section_title": null,
+              "start_offset": 0,
+              "end_offset": 59,
+              "score": 0.0
+            },
+            {
+              "paper_id": "biology",
+              "passage_id": "p2-c1",
+              "text": "DNA stores hereditary information.",
+              "page_number": 2,
+              "source_id": "biology:p2",
+              "section_title": null,
+              "start_offset": 0,
+              "end_offset": 34,
+              "score": 0.0
+            },
+            {
+              "paper_id": "biology",
+              "passage_id": "p3-c1",
+              "text": "Ribosomes synthesize proteins.",
+              "page_number": 3,
+              "source_id": "biology:p3",
+              "section_title": null,
+              "start_offset": 0,
+              "end_offset": 30,
+              "score": 0.0
+            }
+          ],
+          "answer": "[biology:p7-c1] Text: Measurements were repeated three times.",
+          "cited": [
+            "p7-c1"
+          ]
+        },
+        {
+          "id": "biology-8",
+          "ranked": [
+            "p8-c1",
+            "p7-c1",
+            "p5-c1",
+            "p1-c1",
+            "p2-c1"
+          ],
+          "metrics": {
+            "hit_at_5": 1.0,
+            "recall_at_5": 1.0,
+            "latency_ms": 0.039350008592009544,
+            "cpu_ms": 0.0,
+            "answer_match": 0.0,
+            "citation_validity": 0.0,
+            "citation_precision": 0.0,
+            "citation_recall": 0.0,
+            "abstention_correct": 0.0,
+            "answer_completed": 1,
+            "answer_latency_ms": 311.62499997299165
+          },
+          "index_seconds": 0.00013889995170757174,
+          "question": "Which outcomes were not assessed?",
+          "paper_id": "biology",
+          "expected": [
+            "long-term outcomes"
+          ],
+          "relevant": [
+            "p8-c1"
+          ],
+          "evidence": [
+            {
+              "paper_id": "biology",
+              "passage_id": "p8-c1",
+              "text": "The study did not assess long-term outcomes.",
+              "page_number": 8,
+              "source_id": "biology:p8",
+              "section_title": null,
+              "start_offset": 0,
+              "end_offset": 44,
+              "score": 0.7435869508209977
+            },
+            {
+              "paper_id": "biology",
+              "passage_id": "p7-c1",
+              "text": "Measurements were repeated three times.",
+              "page_number": 7,
+              "source_id": "biology:p7",
+              "section_title": null,
+              "start_offset": 0,
+              "end_offset": 39,
+              "score": 0.5669089867515295
+            },
+            {
+              "paper_id": "biology",
+              "passage_id": "p5-c1",
+              "text": "Samples were incubated at 37 degrees Celsius.",
+              "page_number": 5,
+              "source_id": "biology:p5",
+              "section_title": null,
+              "start_offset": 0,
+              "end_offset": 45,
+              "score": 0.526930771009356
+            },
+            {
+              "paper_id": "biology",
+              "passage_id": "p1-c1",
+              "text": "Mitochondria produce ATP through oxidative phosphorylation.",
+              "page_number": 1,
+              "source_id": "biology:p1",
+              "section_title": null,
+              "start_offset": 0,
+              "end_offset": 59,
+              "score": 0.0
+            },
+            {
+              "paper_id": "biology",
+              "passage_id": "p2-c1",
+              "text": "DNA stores hereditary information.",
+              "page_number": 2,
+              "source_id": "biology:p2",
+              "section_title": null,
+              "start_offset": 0,
+              "end_offset": 34,
+              "score": 0.0
+            }
+          ],
+          "answer": "The available evidence is insufficient to answer this question.",
+          "cited": []
+        },
+        {
+          "id": "biology-unknown",
+          "ranked": [
+            "p6-c1",
+            "p4-c1",
+            "p8-c1",
+            "p1-c1",
+            "p2-c1"
+          ],
+          "metrics": {
+            "latency_ms": 0.08440000237897038,
+            "cpu_ms": 0.0,
+            "answer_match": 1.0,
+            "citation_validity": null,
+            "citation_precision": null,
+            "citation_recall": null,
+            "abstention_correct": 1.0,
+            "answer_completed": 1,
+            "answer_latency_ms": 336.27830003388226
+          },
+          "index_seconds": 0.00013889995170757174,
+          "question": "What was the funding amount?",
+          "paper_id": "biology",
+          "expected": [],
+          "relevant": [],
+          "evidence": [
+            {
+              "paper_id": "biology",
+              "passage_id": "p6-c1",
+              "text": "The control received saline.",
+              "page_number": 6,
+              "source_id": "biology:p6",
+              "section_title": null,
+              "start_offset": 0,
+              "end_offset": 28,
+              "score": 0.5140434167822043
+            },
+            {
+              "paper_id": "biology",
+              "passage_id": "p4-c1",
+              "text": "The experiment used 60 cells.",
+              "page_number": 4,
+              "source_id": "biology:p4",
+              "section_title": null,
+              "start_offset": 0,
+              "end_offset": 29,
+              "score": 0.49113124448021006
+            },
+            {
+              "paper_id": "biology",
+              "passage_id": "p8-c1",
+              "text": "The study did not assess long-term outcomes.",
+              "page_number": 8,
+              "source_id": "biology:p8",
+              "section_title": null,
+              "start_offset": 0,
+              "end_offset": 44,
+              "score": 0.4332043167707658
+            },
+            {
+              "paper_id": "biology",
+              "passage_id": "p1-c1",
+              "text": "Mitochondria produce ATP through oxidative phosphorylation.",
+              "page_number": 1,
+              "source_id": "biology:p1",
+              "section_title": null,
+              "start_offset": 0,
+              "end_offset": 59,
+              "score": 0.0
+            },
+            {
+              "paper_id": "biology",
+              "passage_id": "p2-c1",
+              "text": "DNA stores hereditary information.",
+              "page_number": 2,
+              "source_id": "biology:p2",
+              "section_title": null,
+              "start_offset": 0,
+              "end_offset": 34,
+              "score": 0.0
+            }
+          ],
+          "answer": "The available evidence is insufficient to answer this question.",
+          "cited": []
+        }
+      ]
+    },
+    "bge": {
+      "metrics": {
+        "abstention_correct": 0.6111111111111112,
+        "answer_completed": 1,
+        "answer_latency_ms": 567.2047222194831,
+        "answer_match": 0.6111111111111112,
+        "citation_precision": 0.5625,
+        "citation_recall": 0.5625,
+        "citation_validity": 0.5625,
+        "cpu_ms": 116.31944444444444,
+        "hit_at_5": 1.0,
+        "latency_ms": 14.53396389034525,
+        "recall_at_5": 1.0
+      },
+      "cases": [
+        {
+          "id": "retrieval-1",
+          "ranked": [
+            "p1-c1",
+            "p2-c1",
+            "p4-c1",
+            "p6-c1",
+            "p5-c1"
+          ],
+          "metrics": {
+            "hit_at_5": 1.0,
+            "recall_at_5": 1.0,
+            "latency_ms": 13.139299990143627,
+            "cpu_ms": 105.46875,
+            "answer_match": 1.0,
+            "citation_validity": 1.0,
+            "citation_precision": 1.0,
+            "citation_recall": 1.0,
+            "abstention_correct": 1.0,
+            "answer_completed": 1,
+            "answer_latency_ms": 477.7058000327088
+          },
+          "index_seconds": 0.028097599977627397,
+          "question": "What statistics does BM25 use?",
+          "paper_id": "retrieval",
+          "expected": [
+            "term frequency and inverse document frequency"
+          ],
+          "relevant": [
+            "p1-c1"
+          ],
+          "evidence": [
+            {
+              "paper_id": "retrieval",
+              "passage_id": "p1-c1",
+              "text": "BM25 ranks documents using term frequency and inverse document frequency.",
+              "score": 0.7686736583709717,
+              "page_number": 1,
+              "source_id": "retrieval:p1",
+              "section_title": null,
+              "start_offset": 0,
+              "end_offset": 73
+            },
+            {
+              "paper_id": "retrieval",
+              "passage_id": "p2-c1",
+              "text": "BGE represents text as dense numerical vectors.",
+              "score": 0.639411985874176,
+              "page_number": 2,
+              "source_id": "retrieval:p2",
+              "section_title": null,
+              "start_offset": 0,
+              "end_offset": 47
+            },
+            {
+              "paper_id": "retrieval",
+              "passage_id": "p4-c1",
+              "text": "Recall measures the fraction of relevant documents retrieved.",
+              "score": 0.5833385586738586,
+              "page_number": 4,
+              "source_id": "retrieval:p4",
+              "section_title": null,
+              "start_offset": 0,
+              "end_offset": 61
+            },
+            {
+              "paper_id": "retrieval",
+              "passage_id": "p6-c1",
+              "text": "The study used a single dataset.",
+              "score": 0.5775870084762573,
+              "page_number": 6,
+              "source_id": "retrieval:p6",
+              "section_title": null,
+              "start_offset": 0,
+              "end_offset": 32
+            },
+            {
+              "paper_id": "retrieval",
+              "passage_id": "p5-c1",
+              "text": "The experiment used 120 questions.",
+              "score": 0.5551993250846863,
+              "page_number": 5,
+              "source_id": "retrieval:p5",
+              "section_title": null,
+              "start_offset": 0,
+              "end_offset": 34
+            }
+          ],
+          "answer": "[retrieval:p1-c1] Text: BM25 ranks documents using term frequency and inverse document frequency.",
+          "cited": [
+            "p1-c1"
+          ]
+        },
+        {
+          "id": "retrieval-2",
+          "ranked": [
+            "p2-c1",
+            "p1-c1",
+            "p4-c1",
+            "p3-c1",
+            "p8-c1"
+          ],
+          "metrics": {
+            "hit_at_5": 1.0,
+            "recall_at_5": 1.0,
+            "latency_ms": 13.550349976867437,
+            "cpu_ms": 108.59375,
+            "answer_match": 1.0,
+            "citation_validity": 1.0,
+            "citation_precision": 1.0,
+            "citation_recall": 1.0,
+            "abstention_correct": 1.0,
+            "answer_completed": 1,
+            "answer_latency_ms": 426.53399996925145
+          },
+          "index_seconds": 0.028097599977627397,
+          "question": "How does BGE represent text?",
+          "paper_id": "retrieval",
+          "expected": [
+            "dense numerical vectors"
+          ],
+          "relevant": [
+            "p2-c1"
+          ],
+          "evidence": [
+            {
+              "paper_id": "retrieval",
+              "passage_id": "p2-c1",
+              "text": "BGE represents text as dense numerical vectors.",
+              "score": 0.8520175814628601,
+              "page_number": 2,
+              "source_id": "retrieval:p2",
+              "section_title": null,
+              "start_offset": 0,
+              "end_offset": 47
+            },
+            {
+              "paper_id": "retrieval",
+              "passage_id": "p1-c1",
+              "text": "BM25 ranks documents using term frequency and inverse document frequency.",
+              "score": 0.6498923301696777,
+              "page_number": 1,
+              "source_id": "retrieval:p1",
+              "section_title": null,
+              "start_offset": 0,
+              "end_offset": 73
+            },
+            {
+              "paper_id": "retrieval",
+              "passage_id": "p4-c1",
+              "text": "Recall measures the fraction of relevant documents retrieved.",
+              "score": 0.5609431266784668,
+              "page_number": 4,
+              "source_id": "retrieval:p4",
+              "section_title": null,
+              "start_offset": 0,
+              "end_offset": 61
+            },
+            {
+              "paper_id": "retrieval",
+              "passage_id": "p3-c1",
+              "text": "FAISS searches vectors by similarity.",
+              "score": 0.5588518381118774,
+              "page_number": 3,
+              "source_id": "retrieval:p3",
+              "section_title": null,
+              "start_offset": 0,
+              "end_offset": 37
+            },
+            {
+              "paper_id": "retrieval",
+              "passage_id": "p8-c1",
+              "text": "The authors used a fixed random seed.",
+              "score": 0.5366708636283875,
+              "page_number": 8,
+              "source_id": "retrieval:p8",
+              "section_title": null,
+              "start_offset": 0,
+              "end_offset": 37
+            }
+          ],
+          "answer": "BGE represents text as dense numerical vectors. [retrieval:p2-c1]",
+          "cited": [
+            "p2-c1"
+          ]
+        },
+        {
+          "id": "retrieval-3",
+          "ranked": [
+            "p3-c1",
+            "p1-c1",
+            "p4-c1",
+            "p2-c1",
+            "p6-c1"
+          ],
+          "metrics": {
+            "hit_at_5": 1.0,
+            "recall_at_5": 1.0,
+            "latency_ms": 12.880700000096112,
+            "cpu_ms": 102.34375,
+            "answer_match": 1.0,
+            "citation_validity": 1.0,
+            "citation_precision": 1.0,
+            "citation_recall": 1.0,
+            "abstention_correct": 1.0,
+            "answer_completed": 1,
+            "answer_latency_ms": 392.4793999758549
+          },
+          "index_seconds": 0.028097599977627397,
+          "question": "What does FAISS search by?",
+          "paper_id": "retrieval",
+          "expected": [
+            "similarity"
+          ],
+          "relevant": [
+            "p3-c1"
+          ],
+          "evidence": [
+            {
+              "paper_id": "retrieval",
+              "passage_id": "p3-c1",
+              "text": "FAISS searches vectors by similarity.",
+              "score": 0.7552782893180847,
+              "page_number": 3,
+              "source_id": "retrieval:p3",
+              "section_title": null,
+              "start_offset": 0,
+              "end_offset": 37
+            },
+            {
+              "paper_id": "retrieval",
+              "passage_id": "p1-c1",
+              "text": "BM25 ranks documents using term frequency and inverse document frequency.",
+              "score": 0.5611006617546082,
+              "page_number": 1,
+              "source_id": "retrieval:p1",
+              "section_title": null,
+              "start_offset": 0,
+              "end_offset": 73
+            },
+            {
+              "paper_id": "retrieval",
+              "passage_id": "p4-c1",
+              "text": "Recall measures the fraction of relevant documents retrieved.",
+              "score": 0.5118961930274963,
+              "page_number": 4,
+              "source_id": "retrieval:p4",
+              "section_title": null,
+              "start_offset": 0,
+              "end_offset": 61
+            },
+            {
+              "paper_id": "retrieval",
+              "passage_id": "p2-c1",
+              "text": "BGE represents text as dense numerical vectors.",
+              "score": 0.5054793357849121,
+              "page_number": 2,
+              "source_id": "retrieval:p2",
+              "section_title": null,
+              "start_offset": 0,
+              "end_offset": 47
+            },
+            {
+              "paper_id": "retrieval",
+              "passage_id": "p6-c1",
+              "text": "The study used a single dataset.",
+              "score": 0.47140592336654663,
+              "page_number": 6,
+              "source_id": "retrieval:p6",
+              "section_title": null,
+              "start_offset": 0,
+              "end_offset": 32
+            }
+          ],
+          "answer": "[retrieval:p3-c1] FAISS searches vectors by similarity.",
+          "cited": [
+            "p3-c1"
+          ]
+        },
+        {
+          "id": "retrieval-4",
+          "ranked": [
+            "p4-c1",
+            "p1-c1",
+            "p5-c1",
+            "p6-c1",
+            "p2-c1"
+          ],
+          "metrics": {
+            "hit_at_5": 1.0,
+            "recall_at_5": 1.0,
+            "latency_ms": 13.057100004516542,
+            "cpu_ms": 105.46875,
+            "answer_match": 1.0,
+            "citation_validity": 1.0,
+            "citation_precision": 1.0,
+            "citation_recall": 1.0,
+            "abstention_correct": 1.0,
+            "answer_completed": 1,
+            "answer_latency_ms": 418.7195000122301
+          },
+          "index_seconds": 0.028097599977627397,
+          "question": "What fraction does recall measure?",
+          "paper_id": "retrieval",
+          "expected": [
+            "relevant documents retrieved"
+          ],
+          "relevant": [
+            "p4-c1"
+          ],
+          "evidence": [
+            {
+              "paper_id": "retrieval",
+              "passage_id": "p4-c1",
+              "text": "Recall measures the fraction of relevant documents retrieved.",
+              "score": 0.843970537185669,
+              "page_number": 4,
+              "source_id": "retrieval:p4",
+              "section_title": null,
+              "start_offset": 0,
+              "end_offset": 61
+            },
+            {
+              "paper_id": "retrieval",
+              "passage_id": "p1-c1",
+              "text": "BM25 ranks documents using term frequency and inverse document frequency.",
+              "score": 0.6317761540412903,
+              "page_number": 1,
+              "source_id": "retrieval:p1",
+              "section_title": null,
+              "start_offset": 0,
+              "end_offset": 73
+            },
+            {
+              "paper_id": "retrieval",
+              "passage_id": "p5-c1",
+              "text": "The experiment used 120 questions.",
+              "score": 0.5568829774856567,
+              "page_number": 5,
+              "source_id": "retrieval:p5",
+              "section_title": null,
+              "start_offset": 0,
+              "end_offset": 34
+            },
+            {
+              "paper_id": "retrieval",
+              "passage_id": "p6-c1",
+              "text": "The study used a single dataset.",
+              "score": 0.5532362461090088,
+              "page_number": 6,
+              "source_id": "retrieval:p6",
+              "section_title": null,
+              "start_offset": 0,
+              "end_offset": 32
+            },
+            {
+              "paper_id": "retrieval",
+              "passage_id": "p2-c1",
+              "text": "BGE represents text as dense numerical vectors.",
+              "score": 0.5515537261962891,
+              "page_number": 2,
+              "source_id": "retrieval:p2",
+              "section_title": null,
+              "start_offset": 0,
+              "end_offset": 47
+            }
+          ],
+          "answer": "Recall measures the fraction of relevant documents retrieved. [retrieval:p4-c1]",
+          "cited": [
+            "p4-c1"
+          ]
+        },
+        {
+          "id": "retrieval-5",
+          "ranked": [
+            "p5-c1",
+            "p4-c1",
+            "p6-c1",
+            "p1-c1",
+            "p8-c1"
+          ],
+          "metrics": {
+            "hit_at_5": 1.0,
+            "recall_at_5": 1.0,
+            "latency_ms": 12.967349990503863,
+            "cpu_ms": 105.46875,
+            "answer_match": 0.0,
+            "citation_validity": 0.0,
+            "citation_precision": 0.0,
+            "citation_recall": 0.0,
+            "abstention_correct": 0.0,
+            "answer_completed": 1,
+            "answer_latency_ms": 319.02319996152073
+          },
+          "index_seconds": 0.028097599977627397,
+          "question": "How many questions were used?",
+          "paper_id": "retrieval",
+          "expected": [
+            "120 questions"
+          ],
+          "relevant": [
+            "p5-c1"
+          ],
+          "evidence": [
+            {
+              "paper_id": "retrieval",
+              "passage_id": "p5-c1",
+              "text": "The experiment used 120 questions.",
+              "score": 0.7678443193435669,
+              "page_number": 5,
+              "source_id": "retrieval:p5",
+              "section_title": null,
+              "start_offset": 0,
+              "end_offset": 34
+            },
+            {
+              "paper_id": "retrieval",
+              "passage_id": "p4-c1",
+              "text": "Recall measures the fraction of relevant documents retrieved.",
+              "score": 0.5794860124588013,
+              "page_number": 4,
+              "source_id": "retrieval:p4",
+              "section_title": null,
+              "start_offset": 0,
+              "end_offset": 61
+            },
+            {
+              "paper_id": "retrieval",
+              "passage_id": "p6-c1",
+              "text": "The study used a single dataset.",
+              "score": 0.5730372667312622,
+              "page_number": 6,
+              "source_id": "retrieval:p6",
+              "section_title": null,
+              "start_offset": 0,
+              "end_offset": 32
+            },
+            {
+              "paper_id": "retrieval",
+              "passage_id": "p1-c1",
+              "text": "BM25 ranks documents using term frequency and inverse document frequency.",
+              "score": 0.5692798495292664,
+              "page_number": 1,
+              "source_id": "retrieval:p1",
+              "section_title": null,
+              "start_offset": 0,
+              "end_offset": 73
+            },
+            {
+              "paper_id": "retrieval",
+              "passage_id": "p8-c1",
+              "text": "The authors used a fixed random seed.",
+              "score": 0.5585095286369324,
+              "page_number": 8,
+              "source_id": "retrieval:p8",
+              "section_title": null,
+              "start_offset": 0,
+              "end_offset": 37
+            }
+          ],
+          "answer": "The available evidence is insufficient to answer this question.",
+          "cited": []
+        },
+        {
+          "id": "retrieval-6",
+          "ranked": [
+            "p6-c1",
+            "p5-c1",
+            "p1-c1",
+            "p4-c1",
+            "p2-c1"
+          ],
+          "metrics": {
+            "hit_at_5": 1.0,
+            "recall_at_5": 1.0,
+            "latency_ms": 13.275650009745732,
+            "cpu_ms": 105.46875,
+            "answer_match": 0.0,
+            "citation_validity": 0.0,
+            "citation_precision": 0.0,
+            "citation_recall": 0.0,
+            "abstention_correct": 0.0,
+            "answer_completed": 1,
+            "answer_latency_ms": 346.467399969697
+          },
+          "index_seconds": 0.028097599977627397,
+          "question": "How many datasets were used?",
+          "paper_id": "retrieval",
+          "expected": [
+            "single dataset"
+          ],
+          "relevant": [
+            "p6-c1"
+          ],
+          "evidence": [
+            {
+              "paper_id": "retrieval",
+              "passage_id": "p6-c1",
+              "text": "The study used a single dataset.",
+              "score": 0.7359848022460938,
+              "page_number": 6,
+              "source_id": "retrieval:p6",
+              "section_title": null,
+              "start_offset": 0,
+              "end_offset": 32
+            },
+            {
+              "paper_id": "retrieval",
+              "passage_id": "p5-c1",
+              "text": "The experiment used 120 questions.",
+              "score": 0.6324540376663208,
+              "page_number": 5,
+              "source_id": "retrieval:p5",
+              "section_title": null,
+              "start_offset": 0,
+              "end_offset": 34
+            },
+            {
+              "paper_id": "retrieval",
+              "passage_id": "p1-c1",
+              "text": "BM25 ranks documents using term frequency and inverse document frequency.",
+              "score": 0.6047636270523071,
+              "page_number": 1,
+              "source_id": "retrieval:p1",
+              "section_title": null,
+              "start_offset": 0,
+              "end_offset": 73
+            },
+            {
+              "paper_id": "retrieval",
+              "passage_id": "p4-c1",
+              "text": "Recall measures the fraction of relevant documents retrieved.",
+              "score": 0.6037732362747192,
+              "page_number": 4,
+              "source_id": "retrieval:p4",
+              "section_title": null,
+              "start_offset": 0,
+              "end_offset": 61
+            },
+            {
+              "paper_id": "retrieval",
+              "passage_id": "p2-c1",
+              "text": "BGE represents text as dense numerical vectors.",
+              "score": 0.5843943357467651,
+              "page_number": 2,
+              "source_id": "retrieval:p2",
+              "section_title": null,
+              "start_offset": 0,
+              "end_offset": 47
+            }
+          ],
+          "answer": "The available evidence is insufficient to answer this question.",
+          "cited": []
+        },
+        {
+          "id": "retrieval-7",
+          "ranked": [
+            "p7-c1",
+            "p6-c1",
+            "p5-c1",
+            "p1-c1",
+            "p8-c1"
+          ],
+          "metrics": {
+            "hit_at_5": 1.0,
+            "recall_at_5": 1.0,
+            "latency_ms": 13.159950001863763,
+            "cpu_ms": 105.46875,
+            "answer_match": 1.0,
+            "citation_validity": 1.0,
+            "citation_precision": 1.0,
+            "citation_recall": 1.0,
+            "abstention_correct": 1.0,
+            "answer_completed": 1,
+            "answer_latency_ms": 391.71060000080615
+          },
+          "index_seconds": 0.028097599977627397,
+          "question": "How long did the baseline take?",
+          "paper_id": "retrieval",
+          "expected": [
+            "42 milliseconds"
+          ],
+          "relevant": [
+            "p7-c1"
+          ],
+          "evidence": [
+            {
+              "paper_id": "retrieval",
+              "passage_id": "p7-c1",
+              "text": "The baseline took 42 milliseconds.",
+              "score": 0.7732234597206116,
+              "page_number": 7,
+              "source_id": "retrieval:p7",
+              "section_title": null,
+              "start_offset": 0,
+              "end_offset": 34
+            },
+            {
+              "paper_id": "retrieval",
+              "passage_id": "p6-c1",
+              "text": "The study used a single dataset.",
+              "score": 0.6072834730148315,
+              "page_number": 6,
+              "source_id": "retrieval:p6",
+              "section_title": null,
+              "start_offset": 0,
+              "end_offset": 32
+            },
+            {
+              "paper_id": "retrieval",
+              "passage_id": "p5-c1",
+              "text": "The experiment used 120 questions.",
+              "score": 0.577215850353241,
+              "page_number": 5,
+              "source_id": "retrieval:p5",
+              "section_title": null,
+              "start_offset": 0,
+              "end_offset": 34
+            },
+            {
+              "paper_id": "retrieval",
+              "passage_id": "p1-c1",
+              "text": "BM25 ranks documents using term frequency and inverse document frequency.",
+              "score": 0.5392873287200928,
+              "page_number": 1,
+              "source_id": "retrieval:p1",
+              "section_title": null,
+              "start_offset": 0,
+              "end_offset": 73
+            },
+            {
+              "paper_id": "retrieval",
+              "passage_id": "p8-c1",
+              "text": "The authors used a fixed random seed.",
+              "score": 0.5156752467155457,
+              "page_number": 8,
+              "source_id": "retrieval:p8",
+              "section_title": null,
+              "start_offset": 0,
+              "end_offset": 37
+            }
+          ],
+          "answer": "[retrieval:p7-c1] The baseline took 42 milliseconds.",
+          "cited": [
+            "p7-c1"
+          ]
+        },
+        {
+          "id": "retrieval-8",
+          "ranked": [
+            "p8-c1",
+            "p5-c1",
+            "p2-c1",
+            "p6-c1",
+            "p1-c1"
+          ],
+          "metrics": {
+            "hit_at_5": 1.0,
+            "recall_at_5": 1.0,
+            "latency_ms": 12.567950005177408,
+            "cpu_ms": 100.0,
+            "answer_match": 0.0,
+            "citation_validity": 0.0,
+            "citation_precision": 0.0,
+            "citation_recall": 0.0,
+            "abstention_correct": 0.0,
+            "answer_completed": 1,
+            "answer_latency_ms": 332.9439000226557
+          },
+          "index_seconds": 0.028097599977627397,
+          "question": "How was randomness controlled?",
+          "paper_id": "retrieval",
+          "expected": [
+            "fixed random seed"
+          ],
+          "relevant": [
+            "p8-c1"
+          ],
+          "evidence": [
+            {
+              "paper_id": "retrieval",
+              "passage_id": "p8-c1",
+              "text": "The authors used a fixed random seed.",
+              "score": 0.729694128036499,
+              "page_number": 8,
+              "source_id": "retrieval:p8",
+              "section_title": null,
+              "start_offset": 0,
+              "end_offset": 37
+            },
+            {
+              "paper_id": "retrieval",
+              "passage_id": "p5-c1",
+              "text": "The experiment used 120 questions.",
+              "score": 0.5570048689842224,
+              "page_number": 5,
+              "source_id": "retrieval:p5",
+              "section_title": null,
+              "start_offset": 0,
+              "end_offset": 34
+            },
+            {
+              "paper_id": "retrieval",
+              "passage_id": "p2-c1",
+              "text": "BGE represents text as dense numerical vectors.",
+              "score": 0.5451943278312683,
+              "page_number": 2,
+              "source_id": "retrieval:p2",
+              "section_title": null,
+              "start_offset": 0,
+              "end_offset": 47
+            },
+            {
+              "paper_id": "retrieval",
+              "passage_id": "p6-c1",
+              "text": "The study used a single dataset.",
+              "score": 0.5435765981674194,
+              "page_number": 6,
+              "source_id": "retrieval:p6",
+              "section_title": null,
+              "start_offset": 0,
+              "end_offset": 32
+            },
+            {
+              "paper_id": "retrieval",
+              "passage_id": "p1-c1",
+              "text": "BM25 ranks documents using term frequency and inverse document frequency.",
+              "score": 0.5263844132423401,
+              "page_number": 1,
+              "source_id": "retrieval:p1",
+              "section_title": null,
+              "start_offset": 0,
+              "end_offset": 73
+            }
+          ],
+          "answer": "The available evidence is insufficient to answer this question.",
+          "cited": []
+        },
+        {
+          "id": "retrieval-unknown",
+          "ranked": [
+            "p5-c1",
+            "p6-c1",
+            "p8-c1",
+            "p7-c1",
+            "p2-c1"
+          ],
+          "metrics": {
+            "latency_ms": 12.60185003047809,
+            "cpu_ms": 100.0,
+            "answer_match": 1.0,
+            "citation_validity": null,
+            "citation_precision": null,
+            "citation_recall": null,
+            "abstention_correct": 1.0,
+            "answer_completed": 1,
+            "answer_latency_ms": 469.4704999565147
+          },
+          "index_seconds": 0.028097599977627397,
+          "question": "What was the funding amount?",
+          "paper_id": "retrieval",
+          "expected": [],
+          "relevant": [],
+          "evidence": [
+            {
+              "paper_id": "retrieval",
+              "passage_id": "p5-c1",
+              "text": "The experiment used 120 questions.",
+              "score": 0.603425920009613,
+              "page_number": 5,
+              "source_id": "retrieval:p5",
+              "section_title": null,
+              "start_offset": 0,
+              "end_offset": 34
+            },
+            {
+              "paper_id": "retrieval",
+              "passage_id": "p6-c1",
+              "text": "The study used a single dataset.",
+              "score": 0.5695884823799133,
+              "page_number": 6,
+              "source_id": "retrieval:p6",
+              "section_title": null,
+              "start_offset": 0,
+              "end_offset": 32
+            },
+            {
+              "paper_id": "retrieval",
+              "passage_id": "p8-c1",
+              "text": "The authors used a fixed random seed.",
+              "score": 0.5409734845161438,
+              "page_number": 8,
+              "source_id": "retrieval:p8",
+              "section_title": null,
+              "start_offset": 0,
+              "end_offset": 37
+            },
+            {
+              "paper_id": "retrieval",
+              "passage_id": "p7-c1",
+              "text": "The baseline took 42 milliseconds.",
+              "score": 0.5376703143119812,
+              "page_number": 7,
+              "source_id": "retrieval:p7",
+              "section_title": null,
+              "start_offset": 0,
+              "end_offset": 34
+            },
+            {
+              "paper_id": "retrieval",
+              "passage_id": "p2-c1",
+              "text": "BGE represents text as dense numerical vectors.",
+              "score": 0.5021464228630066,
+              "page_number": 2,
+              "source_id": "retrieval:p2",
+              "section_title": null,
+              "start_offset": 0,
+              "end_offset": 47
+            }
+          ],
+          "answer": "The available evidence is insufficient to answer this question.",
+          "cited": []
+        },
+        {
+          "id": "biology-1",
+          "ranked": [
+            "p1-c1",
+            "p3-c1",
+            "p2-c1",
+            "p6-c1",
+            "p4-c1"
+          ],
+          "metrics": {
+            "hit_at_5": 1.0,
+            "recall_at_5": 1.0,
+            "latency_ms": 14.894400024786592,
+            "cpu_ms": 113.28125,
+            "answer_match": 0.0,
+            "citation_validity": 0.0,
+            "citation_precision": 0.0,
+            "citation_recall": 0.0,
+            "abstention_correct": 0.0,
+            "answer_completed": 1,
+            "answer_latency_ms": 308.9639999670908
+          },
+          "index_seconds": 0.04639899998437613,
+          "question": "How is ATP produced in mitochondria?",
+          "paper_id": "biology",
+          "expected": [
+            "oxidative phosphorylation"
+          ],
+          "relevant": [
+            "p1-c1"
+          ],
+          "evidence": [
+            {
+              "paper_id": "biology",
+              "passage_id": "p1-c1",
+              "text": "Mitochondria produce ATP through oxidative phosphorylation.",
+              "score": 0.8988291025161743,
+              "page_number": 1,
+              "source_id": "biology:p1",
+              "section_title": null,
+              "start_offset": 0,
+              "end_offset": 59
+            },
+            {
+              "paper_id": "biology",
+              "passage_id": "p3-c1",
+              "text": "Ribosomes synthesize proteins.",
+              "score": 0.6209050416946411,
+              "page_number": 3,
+              "source_id": "biology:p3",
+              "section_title": null,
+              "start_offset": 0,
+              "end_offset": 30
+            },
+            {
+              "paper_id": "biology",
+              "passage_id": "p2-c1",
+              "text": "DNA stores hereditary information.",
+              "score": 0.5942991971969604,
+              "page_number": 2,
+              "source_id": "biology:p2",
+              "section_title": null,
+              "start_offset": 0,
+              "end_offset": 34
+            },
+            {
+              "paper_id": "biology",
+              "passage_id": "p6-c1",
+              "text": "The control received saline.",
+              "score": 0.5105406641960144,
+              "page_number": 6,
+              "source_id": "biology:p6",
+              "section_title": null,
+              "start_offset": 0,
+              "end_offset": 28
+            },
+            {
+              "paper_id": "biology",
+              "passage_id": "p4-c1",
+              "text": "The experiment used 60 cells.",
+              "score": 0.5049071907997131,
+              "page_number": 4,
+              "source_id": "biology:p4",
+              "section_title": null,
+              "start_offset": 0,
+              "end_offset": 29
+            }
+          ],
+          "answer": "The available evidence is insufficient to answer this question.",
+          "cited": []
+        },
+        {
+          "id": "biology-2",
+          "ranked": [
+            "p2-c1",
+            "p1-c1",
+            "p3-c1",
+            "p4-c1",
+            "p5-c1"
+          ],
+          "metrics": {
+            "hit_at_5": 1.0,
+            "recall_at_5": 1.0,
+            "latency_ms": 13.23380001122132,
+            "cpu_ms": 106.25,
+            "answer_match": 1.0,
+            "citation_validity": 1.0,
+            "citation_precision": 1.0,
+            "citation_recall": 1.0,
+            "abstention_correct": 1.0,
+            "answer_completed": 1,
+            "answer_latency_ms": 338.34150002803653
+          },
+          "index_seconds": 0.04639899998437613,
+          "question": "What information does DNA store?",
+          "paper_id": "biology",
+          "expected": [
+            "hereditary information"
+          ],
+          "relevant": [
+            "p2-c1"
+          ],
+          "evidence": [
+            {
+              "paper_id": "biology",
+              "passage_id": "p2-c1",
+              "text": "DNA stores hereditary information.",
+              "score": 0.8480850458145142,
+              "page_number": 2,
+              "source_id": "biology:p2",
+              "section_title": null,
+              "start_offset": 0,
+              "end_offset": 34
+            },
+            {
+              "paper_id": "biology",
+              "passage_id": "p1-c1",
+              "text": "Mitochondria produce ATP through oxidative phosphorylation.",
+              "score": 0.6154752969741821,
+              "page_number": 1,
+              "source_id": "biology:p1",
+              "section_title": null,
+              "start_offset": 0,
+              "end_offset": 59
+            },
+            {
+              "paper_id": "biology",
+              "passage_id": "p3-c1",
+              "text": "Ribosomes synthesize proteins.",
+              "score": 0.6087690591812134,
+              "page_number": 3,
+              "source_id": "biology:p3",
+              "section_title": null,
+              "start_offset": 0,
+              "end_offset": 30
+            },
+            {
+              "paper_id": "biology",
+              "passage_id": "p4-c1",
+              "text": "The experiment used 60 cells.",
+              "score": 0.5005857348442078,
+              "page_number": 4,
+              "source_id": "biology:p4",
+              "section_title": null,
+              "start_offset": 0,
+              "end_offset": 29
+            },
+            {
+              "paper_id": "biology",
+              "passage_id": "p5-c1",
+              "text": "Samples were incubated at 37 degrees Celsius.",
+              "score": 0.49593865871429443,
+              "page_number": 5,
+              "source_id": "biology:p5",
+              "section_title": null,
+              "start_offset": 0,
+              "end_offset": 45
+            }
+          ],
+          "answer": "DNA stores hereditary information. [biology:p2-c1]",
+          "cited": [
+            "p2-c1"
+          ]
+        },
+        {
+          "id": "biology-3",
+          "ranked": [
+            "p3-c1",
+            "p1-c1",
+            "p2-c1",
+            "p5-c1",
+            "p4-c1"
+          ],
+          "metrics": {
+            "hit_at_5": 1.0,
+            "recall_at_5": 1.0,
+            "latency_ms": 13.32850000471808,
+            "cpu_ms": 106.25,
+            "answer_match": 1.0,
+            "citation_validity": 1.0,
+            "citation_precision": 1.0,
+            "citation_recall": 1.0,
+            "abstention_correct": 1.0,
+            "answer_completed": 1,
+            "answer_latency_ms": 368.60649997834116
+          },
+          "index_seconds": 0.04639899998437613,
+          "question": "What do ribosomes synthesize?",
+          "paper_id": "biology",
+          "expected": [
+            "proteins"
+          ],
+          "relevant": [
+            "p3-c1"
+          ],
+          "evidence": [
+            {
+              "paper_id": "biology",
+              "passage_id": "p3-c1",
+              "text": "Ribosomes synthesize proteins.",
+              "score": 0.9169748425483704,
+              "page_number": 3,
+              "source_id": "biology:p3",
+              "section_title": null,
+              "start_offset": 0,
+              "end_offset": 30
+            },
+            {
+              "paper_id": "biology",
+              "passage_id": "p1-c1",
+              "text": "Mitochondria produce ATP through oxidative phosphorylation.",
+              "score": 0.6291293501853943,
+              "page_number": 1,
+              "source_id": "biology:p1",
+              "section_title": null,
+              "start_offset": 0,
+              "end_offset": 59
+            },
+            {
+              "paper_id": "biology",
+              "passage_id": "p2-c1",
+              "text": "DNA stores hereditary information.",
+              "score": 0.5588597655296326,
+              "page_number": 2,
+              "source_id": "biology:p2",
+              "section_title": null,
+              "start_offset": 0,
+              "end_offset": 34
+            },
+            {
+              "paper_id": "biology",
+              "passage_id": "p5-c1",
+              "text": "Samples were incubated at 37 degrees Celsius.",
+              "score": 0.5210866332054138,
+              "page_number": 5,
+              "source_id": "biology:p5",
+              "section_title": null,
+              "start_offset": 0,
+              "end_offset": 45
+            },
+            {
+              "paper_id": "biology",
+              "passage_id": "p4-c1",
+              "text": "The experiment used 60 cells.",
+              "score": 0.49755173921585083,
+              "page_number": 4,
+              "source_id": "biology:p4",
+              "section_title": null,
+              "start_offset": 0,
+              "end_offset": 29
+            }
+          ],
+          "answer": "Ribosomes synthesize proteins. [biology:p3-c1]",
+          "cited": [
+            "p3-c1"
+          ]
+        },
+        {
+          "id": "biology-4",
+          "ranked": [
+            "p4-c1",
+            "p7-c1",
+            "p5-c1",
+            "p3-c1",
+            "p1-c1"
+          ],
+          "metrics": {
+            "hit_at_5": 1.0,
+            "recall_at_5": 1.0,
+            "latency_ms": 12.970900017535314,
+            "cpu_ms": 100.0,
+            "answer_match": 0.0,
+            "citation_validity": 0.0,
+            "citation_precision": 0.0,
+            "citation_recall": 0.0,
+            "abstention_correct": 0.0,
+            "answer_completed": 1,
+            "answer_latency_ms": 300.29210000066087
+          },
+          "index_seconds": 0.04639899998437613,
+          "question": "How many cells were used?",
+          "paper_id": "biology",
+          "expected": [
+            "60 cells"
+          ],
+          "relevant": [
+            "p4-c1"
+          ],
+          "evidence": [
+            {
+              "paper_id": "biology",
+              "passage_id": "p4-c1",
+              "text": "The experiment used 60 cells.",
+              "score": 0.7293308973312378,
+              "page_number": 4,
+              "source_id": "biology:p4",
+              "section_title": null,
+              "start_offset": 0,
+              "end_offset": 29
+            },
+            {
+              "paper_id": "biology",
+              "passage_id": "p7-c1",
+              "text": "Measurements were repeated three times.",
+              "score": 0.6319239139556885,
+              "page_number": 7,
+              "source_id": "biology:p7",
+              "section_title": null,
+              "start_offset": 0,
+              "end_offset": 39
+            },
+            {
+              "paper_id": "biology",
+              "passage_id": "p5-c1",
+              "text": "Samples were incubated at 37 degrees Celsius.",
+              "score": 0.5961966514587402,
+              "page_number": 5,
+              "source_id": "biology:p5",
+              "section_title": null,
+              "start_offset": 0,
+              "end_offset": 45
+            },
+            {
+              "paper_id": "biology",
+              "passage_id": "p3-c1",
+              "text": "Ribosomes synthesize proteins.",
+              "score": 0.5862263441085815,
+              "page_number": 3,
+              "source_id": "biology:p3",
+              "section_title": null,
+              "start_offset": 0,
+              "end_offset": 30
+            },
+            {
+              "paper_id": "biology",
+              "passage_id": "p1-c1",
+              "text": "Mitochondria produce ATP through oxidative phosphorylation.",
+              "score": 0.5812749266624451,
+              "page_number": 1,
+              "source_id": "biology:p1",
+              "section_title": null,
+              "start_offset": 0,
+              "end_offset": 59
+            }
+          ],
+          "answer": "The available evidence is insufficient to answer this question.",
+          "cited": []
+        },
+        {
+          "id": "biology-5",
+          "ranked": [
+            "p5-c1",
+            "p4-c1",
+            "p6-c1",
+            "p3-c1",
+            "p7-c1"
+          ],
+          "metrics": {
+            "hit_at_5": 1.0,
+            "recall_at_5": 1.0,
+            "latency_ms": 13.240849977592006,
+            "cpu_ms": 105.46875,
+            "answer_match": 1.0,
+            "citation_validity": 1.0,
+            "citation_precision": 1.0,
+            "citation_recall": 1.0,
+            "abstention_correct": 1.0,
+            "answer_completed": 1,
+            "answer_latency_ms": 406.04470000835136
+          },
+          "index_seconds": 0.04639899998437613,
+          "question": "At what temperature were samples incubated?",
+          "paper_id": "biology",
+          "expected": [
+            "37 degrees Celsius"
+          ],
+          "relevant": [
+            "p5-c1"
+          ],
+          "evidence": [
+            {
+              "paper_id": "biology",
+              "passage_id": "p5-c1",
+              "text": "Samples were incubated at 37 degrees Celsius.",
+              "score": 0.8610087633132935,
+              "page_number": 5,
+              "source_id": "biology:p5",
+              "section_title": null,
+              "start_offset": 0,
+              "end_offset": 45
+            },
+            {
+              "paper_id": "biology",
+              "passage_id": "p4-c1",
+              "text": "The experiment used 60 cells.",
+              "score": 0.6107344031333923,
+              "page_number": 4,
+              "source_id": "biology:p4",
+              "section_title": null,
+              "start_offset": 0,
+              "end_offset": 29
+            },
+            {
+              "paper_id": "biology",
+              "passage_id": "p6-c1",
+              "text": "The control received saline.",
+              "score": 0.5837811827659607,
+              "page_number": 6,
+              "source_id": "biology:p6",
+              "section_title": null,
+              "start_offset": 0,
+              "end_offset": 28
+            },
+            {
+              "paper_id": "biology",
+              "passage_id": "p3-c1",
+              "text": "Ribosomes synthesize proteins.",
+              "score": 0.5634674429893494,
+              "page_number": 3,
+              "source_id": "biology:p3",
+              "section_title": null,
+              "start_offset": 0,
+              "end_offset": 30
+            },
+            {
+              "paper_id": "biology",
+              "passage_id": "p7-c1",
+              "text": "Measurements were repeated three times.",
+              "score": 0.5622066259384155,
+              "page_number": 7,
+              "source_id": "biology:p7",
+              "section_title": null,
+              "start_offset": 0,
+              "end_offset": 39
+            }
+          ],
+          "answer": "[biology:p5-c1] Text: Samples were incubated at 37 degrees Celsius.",
+          "cited": [
+            "p5-c1"
+          ]
+        },
+        {
+          "id": "biology-6",
+          "ranked": [
+            "p6-c1",
+            "p7-c1",
+            "p4-c1",
+            "p1-c1",
+            "p2-c1"
+          ],
+          "metrics": {
+            "hit_at_5": 1.0,
+            "recall_at_5": 1.0,
+            "latency_ms": 12.920850014779717,
+            "cpu_ms": 106.25,
+            "answer_match": 1.0,
+            "citation_validity": 1.0,
+            "citation_precision": 1.0,
+            "citation_recall": 1.0,
+            "abstention_correct": 1.0,
+            "answer_completed": 1,
+            "answer_latency_ms": 760.591900034342
+          },
+          "index_seconds": 0.04639899998437613,
+          "question": "What did the control receive?",
+          "paper_id": "biology",
+          "expected": [
+            "saline"
+          ],
+          "relevant": [
+            "p6-c1"
+          ],
+          "evidence": [
+            {
+              "paper_id": "biology",
+              "passage_id": "p6-c1",
+              "text": "The control received saline.",
+              "score": 0.7410778999328613,
+              "page_number": 6,
+              "source_id": "biology:p6",
+              "section_title": null,
+              "start_offset": 0,
+              "end_offset": 28
+            },
+            {
+              "paper_id": "biology",
+              "passage_id": "p7-c1",
+              "text": "Measurements were repeated three times.",
+              "score": 0.544268786907196,
+              "page_number": 7,
+              "source_id": "biology:p7",
+              "section_title": null,
+              "start_offset": 0,
+              "end_offset": 39
+            },
+            {
+              "paper_id": "biology",
+              "passage_id": "p4-c1",
+              "text": "The experiment used 60 cells.",
+              "score": 0.5347822904586792,
+              "page_number": 4,
+              "source_id": "biology:p4",
+              "section_title": null,
+              "start_offset": 0,
+              "end_offset": 29
+            },
+            {
+              "paper_id": "biology",
+              "passage_id": "p1-c1",
+              "text": "Mitochondria produce ATP through oxidative phosphorylation.",
+              "score": 0.5226814150810242,
+              "page_number": 1,
+              "source_id": "biology:p1",
+              "section_title": null,
+              "start_offset": 0,
+              "end_offset": 59
+            },
+            {
+              "paper_id": "biology",
+              "passage_id": "p2-c1",
+              "text": "DNA stores hereditary information.",
+              "score": 0.5215098857879639,
+              "page_number": 2,
+              "source_id": "biology:p2",
+              "section_title": null,
+              "start_offset": 0,
+              "end_offset": 34
+            }
+          ],
+          "answer": "The control received saline. [biology:p6-c1]",
+          "cited": [
+            "p6-c1"
+          ]
+        },
+        {
+          "id": "biology-7",
+          "ranked": [
+            "p7-c1",
+            "p8-c1",
+            "p5-c1",
+            "p2-c1",
+            "p4-c1"
+          ],
+          "metrics": {
+            "hit_at_5": 1.0,
+            "recall_at_5": 1.0,
+            "latency_ms": 23.473349981941283,
+            "cpu_ms": 186.71875,
+            "answer_match": 0.0,
+            "citation_validity": 0.0,
+            "citation_precision": 0.0,
+            "citation_recall": 0.0,
+            "abstention_correct": 0.0,
+            "answer_completed": 1,
+            "answer_latency_ms": 1294.4484999752603
+          },
+          "index_seconds": 0.04639899998437613,
+          "question": "How often were measurements repeated?",
+          "paper_id": "biology",
+          "expected": [
+            "three times"
+          ],
+          "relevant": [
+            "p7-c1"
+          ],
+          "evidence": [
+            {
+              "paper_id": "biology",
+              "passage_id": "p7-c1",
+              "text": "Measurements were repeated three times.",
+              "score": 0.9081475734710693,
+              "page_number": 7,
+              "source_id": "biology:p7",
+              "section_title": null,
+              "start_offset": 0,
+              "end_offset": 39
+            },
+            {
+              "paper_id": "biology",
+              "passage_id": "p8-c1",
+              "text": "The study did not assess long-term outcomes.",
+              "score": 0.5540491938591003,
+              "page_number": 8,
+              "source_id": "biology:p8",
+              "section_title": null,
+              "start_offset": 0,
+              "end_offset": 44
+            },
+            {
+              "paper_id": "biology",
+              "passage_id": "p5-c1",
+              "text": "Samples were incubated at 37 degrees Celsius.",
+              "score": 0.5403014421463013,
+              "page_number": 5,
+              "source_id": "biology:p5",
+              "section_title": null,
+              "start_offset": 0,
+              "end_offset": 45
+            },
+            {
+              "paper_id": "biology",
+              "passage_id": "p2-c1",
+              "text": "DNA stores hereditary information.",
+              "score": 0.5267074704170227,
+              "page_number": 2,
+              "source_id": "biology:p2",
+              "section_title": null,
+              "start_offset": 0,
+              "end_offset": 34
+            },
+            {
+              "paper_id": "biology",
+              "passage_id": "p4-c1",
+              "text": "The experiment used 60 cells.",
+              "score": 0.5194619297981262,
+              "page_number": 4,
+              "source_id": "biology:p4",
+              "section_title": null,
+              "start_offset": 0,
+              "end_offset": 29
+            }
+          ],
+          "answer": "The available evidence is insufficient to answer this question.",
+          "cited": []
+        },
+        {
+          "id": "biology-8",
+          "ranked": [
+            "p8-c1",
+            "p7-c1",
+            "p6-c1",
+            "p2-c1",
+            "p5-c1"
+          ],
+          "metrics": {
+            "hit_at_5": 1.0,
+            "recall_at_5": 1.0,
+            "latency_ms": 21.55910001602024,
+            "cpu_ms": 180.46875,
+            "answer_match": 0.0,
+            "citation_validity": 0.0,
+            "citation_precision": 0.0,
+            "citation_recall": 0.0,
+            "abstention_correct": 0.0,
+            "answer_completed": 1,
+            "answer_latency_ms": 1412.561800039839
+          },
+          "index_seconds": 0.04639899998437613,
+          "question": "Which outcomes were not assessed?",
+          "paper_id": "biology",
+          "expected": [
+            "long-term outcomes"
+          ],
+          "relevant": [
+            "p8-c1"
+          ],
+          "evidence": [
+            {
+              "paper_id": "biology",
+              "passage_id": "p8-c1",
+              "text": "The study did not assess long-term outcomes.",
+              "score": 0.7915107607841492,
+              "page_number": 8,
+              "source_id": "biology:p8",
+              "section_title": null,
+              "start_offset": 0,
+              "end_offset": 44
+            },
+            {
+              "paper_id": "biology",
+              "passage_id": "p7-c1",
+              "text": "Measurements were repeated three times.",
+              "score": 0.5860378742218018,
+              "page_number": 7,
+              "source_id": "biology:p7",
+              "section_title": null,
+              "start_offset": 0,
+              "end_offset": 39
+            },
+            {
+              "paper_id": "biology",
+              "passage_id": "p6-c1",
+              "text": "The control received saline.",
+              "score": 0.521733283996582,
+              "page_number": 6,
+              "source_id": "biology:p6",
+              "section_title": null,
+              "start_offset": 0,
+              "end_offset": 28
+            },
+            {
+              "paper_id": "biology",
+              "passage_id": "p2-c1",
+              "text": "DNA stores hereditary information.",
+              "score": 0.47555288672447205,
+              "page_number": 2,
+              "source_id": "biology:p2",
+              "section_title": null,
+              "start_offset": 0,
+              "end_offset": 34
+            },
+            {
+              "paper_id": "biology",
+              "passage_id": "p5-c1",
+              "text": "Samples were incubated at 37 degrees Celsius.",
+              "score": 0.4685795307159424,
+              "page_number": 5,
+              "source_id": "biology:p5",
+              "section_title": null,
+              "start_offset": 0,
+              "end_offset": 45
+            }
+          ],
+          "answer": "The available evidence is insufficient to answer this question.",
+          "cited": []
+        },
+        {
+          "id": "biology-unknown",
+          "ranked": [
+            "p7-c1",
+            "p8-c1",
+            "p4-c1",
+            "p6-c1",
+            "p5-c1"
+          ],
+          "metrics": {
+            "latency_ms": 18.78939996822737,
+            "cpu_ms": 150.78125,
+            "answer_match": 1.0,
+            "citation_validity": null,
+            "citation_precision": null,
+            "citation_recall": null,
+            "abstention_correct": 1.0,
+            "answer_completed": 1,
+            "answer_latency_ms": 1444.7797000175342
+          },
+          "index_seconds": 0.04639899998437613,
+          "question": "What was the funding amount?",
+          "paper_id": "biology",
+          "expected": [],
+          "relevant": [],
+          "evidence": [
+            {
+              "paper_id": "biology",
+              "passage_id": "p7-c1",
+              "text": "Measurements were repeated three times.",
+              "score": 0.550714373588562,
+              "page_number": 7,
+              "source_id": "biology:p7",
+              "section_title": null,
+              "start_offset": 0,
+              "end_offset": 39
+            },
+            {
+              "paper_id": "biology",
+              "passage_id": "p8-c1",
+              "text": "The study did not assess long-term outcomes.",
+              "score": 0.5268359780311584,
+              "page_number": 8,
+              "source_id": "biology:p8",
+              "section_title": null,
+              "start_offset": 0,
+              "end_offset": 44
+            },
+            {
+              "paper_id": "biology",
+              "passage_id": "p4-c1",
+              "text": "The experiment used 60 cells.",
+              "score": 0.5246230363845825,
+              "page_number": 4,
+              "source_id": "biology:p4",
+              "section_title": null,
+              "start_offset": 0,
+              "end_offset": 29
+            },
+            {
+              "paper_id": "biology",
+              "passage_id": "p6-c1",
+              "text": "The control received saline.",
+              "score": 0.5071315765380859,
+              "page_number": 6,
+              "source_id": "biology:p6",
+              "section_title": null,
+              "start_offset": 0,
+              "end_offset": 28
+            },
+            {
+              "paper_id": "biology",
+              "passage_id": "p5-c1",
+              "text": "Samples were incubated at 37 degrees Celsius.",
+              "score": 0.4949941337108612,
+              "page_number": 5,
+              "source_id": "biology:p5",
+              "section_title": null,
+              "start_offset": 0,
+              "end_offset": 45
+            }
+          ],
+          "answer": "The available evidence is insufficient to answer this question.",
+          "cited": []
+        }
+      ]
+    }
+  },
+  "errors": {},
+  "answer_match_definition": "lexical phrase coverage, not factual correctness",
+  "onnx_decision": "retain standard BGE; feasibility not established"
+}

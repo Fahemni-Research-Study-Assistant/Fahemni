@@ -318,6 +318,12 @@ def test_podcast_mode_is_preserved_without_inventing_generator_mode_names(audio_
     assert record["podcast_mode"] == mode
     value = completion(record, claim(client, record))
     value["transcript"] = value["segments"][0]["text"] = "A synthetic podcast explanation."
+    value["segments"][0]["evidence"] = [
+        {
+            "source_position": 0,
+            "quote": "A synthetic audio source.",
+        }
+    ]
     assert finish(client, record, value).status_code == 200
 
 
