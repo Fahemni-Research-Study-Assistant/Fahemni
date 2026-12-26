@@ -1,0 +1,208 @@
+{
+  "dataset_sha256": "50e88f32b51302b10f0c46727323732545f5b6f34c118c00908dc3c2ef315aac",
+  "freeze": {
+    "version": 1,
+    "environment": {
+      "OLLAMA_MODEL": "qwen2.5:3b",
+      "OLLAMA_NUM_CTX": "16384",
+      "OLLAMA_TEMPERATURE": "0",
+      "OLLAMA_TIMEOUT": "600",
+      "PODCAST_TEMPERATURE": "0.2"
+    },
+    "retrieval": {
+      "model": "BAAI/bge-small-en-v1.5",
+      "backend": "FAISS IndexFlatIP",
+      "normalize_embeddings": true,
+      "default_top_k": 3,
+      "max_context_chars": 6000,
+      "chunk_size": 1000,
+      "overlap": 150
+    },
+    "source_sha256": {
+      "services/api/app/llm/ollama.py": "a261ef4b293180d1ea9cf4415222399c3d6d6f132a5bb1e5dde6276ff4b033dd",
+      "services/api/app/rag/api_schemas.py": "dade96362e651d0138cb42f3aa3b3ba5b03d18e958fe81accf12f360f997c2d0",
+      "services/api/app/rag/rag_schemas.py": "3d603462591418eb538a1c834ec6eee706c7ecaa3957173a70db089419eea5ef",
+      "services/api/app/rag/generation.py": "d19aba83e5a3ad0461ef487c71451b32900e876b0010920819931e6fd490fc5a",
+      "services/api/app/rag/pipeline.py": "80d6f69f6a8275422f2110f42a36915234d120a21a0ddb1f5a9f931238258df1",
+      "services/api/app/rag/study_features.py": "a026ae15ca6a292a4c445dd7cf8314c347962051a0979f2e284ad6f7149243ee",
+      "services/api/app/rag/retrieval_prototype.py": "7965f1156bd4a7535b5785fd0450633cb764942930282d1bd10a2378dd11973c",
+      "services/api/app/rag/passage_preparation.py": "78a2988da6980b472e78a32e135786398f114fa9f3f2e437cff5a046f673479c",
+      "services/api/app/rag/citation_validator.py": "d97ef6f2b5a63bc107166d12526a45d8625d42f7dbceccd67e92258b872fc273",
+      "services/api/app/routers/rag.py": "82856a05067634c03839d3f17d32dedd283b77c24974f5275ac989b3f44769fc",
+      "services/api/app/routers/podcast.py": "835f77646130f63d260d3ba35778bfec954582ded73ba3ed3d6566ae985be833",
+      "services/api/app/audio_podcast.py": "83970323a2997bb6d071fec46167f2a2b76d11f2acee56e9eb1129de7765d21e",
+      "services/api/app/concepts/prompt.py": "d4eb03db493703a6ae9a54587cc3beae8f80145c3da705549008da40963607aa"
+    },
+    "model_identities": {
+      "ollama_digest": "357c53fb659c5076de1d65ccb0b397446227b71a42be9d1603d46168015c9e4b",
+      "bge_revision": "5c38ec7c405ec4b44b94cc5a9bb96e735b38267a"
+    }
+  },
+  "platform": "Windows-11-10.0.26300-SP0",
+  "identities": {
+    "ollama_digest": "357c53fb659c5076de1d65ccb0b397446227b71a42be9d1603d46168015c9e4b",
+    "bge_revision": "5c38ec7c405ec4b44b94cc5a9bb96e735b38267a"
+  },
+  "observed_retrieval": {
+    "model": "BAAI/bge-small-en-v1.5",
+    "backend": "FAISS IndexFlatIP",
+    "normalize_embeddings": true,
+    "default_top_k": 3,
+    "max_context_chars": 6000,
+    "chunk_size": 1000,
+    "overlap": 150
+  },
+  "metrics": {
+    "qa_completion": 1,
+    "answer_correct_proxy": 0.1,
+    "correct_abstention": 1,
+    "false_abstention": 0.9,
+    "summary_completion": 1,
+    "summary_coverage_proxy": 1.0,
+    "summary_citation_valid": 1,
+    "qa_citation_valid": 0.1,
+    "hit_at_3": 0.25,
+    "recall_at_3": 0.22083333333333333,
+    "mrr_at_3": 0.1375,
+    "citation_precision": 0.025,
+    "citation_recall": 0.025,
+    "mean_retrieval_ms": 28.152712002629414,
+    "mean_answer_ms": 1681.1216799984686,
+    "mean_summary_ms": 132199.1026400181
+  },
+  "run_id": "d9a28fb0bf6b4767a2e4b187222aa347",
+  "per_paper": [
+    {
+      "paper_id": "paper01",
+      "answerable": 4,
+      "correct_proxy": 0,
+      "false_abstentions": 4,
+      "retrieval_hits": 2,
+      "summary_words": 10546,
+      "summary_extractive_marker": true,
+      "summary_starts_extractive": false
+    },
+    {
+      "paper_id": "paper02",
+      "answerable": 4,
+      "correct_proxy": 0,
+      "false_abstentions": 4,
+      "retrieval_hits": 1,
+      "summary_words": 11245,
+      "summary_extractive_marker": true,
+      "summary_starts_extractive": true
+    },
+    {
+      "paper_id": "paper03",
+      "answerable": 4,
+      "correct_proxy": 0,
+      "false_abstentions": 4,
+      "retrieval_hits": 2,
+      "summary_words": 9902,
+      "summary_extractive_marker": true,
+      "summary_starts_extractive": false
+    },
+    {
+      "paper_id": "paper04",
+      "answerable": 4,
+      "correct_proxy": 0,
+      "false_abstentions": 4,
+      "retrieval_hits": 0,
+      "summary_words": 9999,
+      "summary_extractive_marker": true,
+      "summary_starts_extractive": true
+    },
+    {
+      "paper_id": "paper05",
+      "answerable": 4,
+      "correct_proxy": 1,
+      "false_abstentions": 3,
+      "retrieval_hits": 0,
+      "summary_words": 3675,
+      "summary_extractive_marker": true,
+      "summary_starts_extractive": false
+    },
+    {
+      "paper_id": "paper06",
+      "answerable": 4,
+      "correct_proxy": 0,
+      "false_abstentions": 4,
+      "retrieval_hits": 1,
+      "summary_words": 13709,
+      "summary_extractive_marker": true,
+      "summary_starts_extractive": true
+    },
+    {
+      "paper_id": "paper07",
+      "answerable": 4,
+      "correct_proxy": 2,
+      "false_abstentions": 2,
+      "retrieval_hits": 2,
+      "summary_words": 8190,
+      "summary_extractive_marker": true,
+      "summary_starts_extractive": false
+    },
+    {
+      "paper_id": "paper08",
+      "answerable": 4,
+      "correct_proxy": 0,
+      "false_abstentions": 4,
+      "retrieval_hits": 1,
+      "summary_words": 57142,
+      "summary_extractive_marker": true,
+      "summary_starts_extractive": true
+    },
+    {
+      "paper_id": "paper09",
+      "answerable": 4,
+      "correct_proxy": 1,
+      "false_abstentions": 3,
+      "retrieval_hits": 0,
+      "summary_words": 12672,
+      "summary_extractive_marker": true,
+      "summary_starts_extractive": true
+    },
+    {
+      "paper_id": "paper10",
+      "answerable": 4,
+      "correct_proxy": 0,
+      "false_abstentions": 4,
+      "retrieval_hits": 1,
+      "summary_words": 17714,
+      "summary_extractive_marker": true,
+      "summary_starts_extractive": true
+    }
+  ],
+  "manual_review": {
+    "scope": "All four non-abstaining answers checked against cited PDF offsets; all ten summaries screened for length and extractive marker, not exhaustive entailment review.",
+    "answers": [
+      {
+        "paper_id": "paper05",
+        "passage_id": "p2-c9",
+        "assessment": "Training dataset supported by cited passage."
+      },
+      {
+        "paper_id": "paper07",
+        "passage_id": "p7-c3",
+        "assessment": "Approximately 800,000 grasp attempts supported."
+      },
+      {
+        "paper_id": "paper07",
+        "passage_id": "p1-c2",
+        "assessment": "6\u201314 manipulators supported."
+      },
+      {
+        "paper_id": "paper09",
+        "passage_id": "p7-c7",
+        "assessment": "Central 410 Mpc supported; symmetric uncertainty is inaccurate (source +160/-180 Mpc)."
+      }
+    ],
+    "annotated_hit_false_abstentions": 8,
+    "annotated_miss_false_abstentions": 28
+  },
+  "baseline_commit": "a07ca23",
+  "local_tests": {
+    "passed": 264,
+    "warnings": 1
+  }
+}
