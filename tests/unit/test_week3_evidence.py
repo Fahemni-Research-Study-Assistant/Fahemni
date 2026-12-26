@@ -52,7 +52,7 @@ def test_late_evidence_and_single_index():
 def test_builder_grounding_and_partial_absence():
     m = Model()
     result, warnings = build_extraction(paper(), FIELDS, m, retriever_factory=Retriever)
-    assert result['prompt_version'] == 'extraction-v5-evidence'
+    assert result['prompt_version'] == 'extraction-v6-evidence'
     assert result['fields'][0]['evidence'][0]['passage_id'] == 'a-result'
     assert result['fields'][0]['status'] == 'reported'
     assert result['fields'][1]['status'] == 'needs_review'
@@ -98,7 +98,7 @@ def test_baseline_and_prompt_comparison():
     assert '91.2%' not in m.user
     result, _ = build_extraction(paper(), FIELDS, m, prompt_variant='baseline',
                                  retriever_factory=Retriever)
-    assert result['prompt_version'] == 'extraction-v5'
+    assert result['prompt_version'] == 'extraction-v6'
     assert result['fields'][0]['status'] == 'reported'
 
 

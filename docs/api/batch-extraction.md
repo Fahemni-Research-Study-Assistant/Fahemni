@@ -120,19 +120,41 @@ The stored quote is always the paper's own words, so Salma's source check accept
 | No text in the PDF, unusable reply, bad settings | Failed at once (retrying would not help); retry by hand after fixing |
 | Short database outage | Retried automatically like Ollama; an answer already in the checkpoint is reused. The saved error never contains SQL or paper text |
 | Unexpected error (a bug, RQ time limit) | Failed at once with the reason, so the paper does not look busy until its lease ends |
-| Worker crashes mid-paper | Lease expires; `run` re-enqueues it; if the model had already answered, that result is reused from the checkpoint |
+| Worker crashes mid-paper | Lease expires (5 minutes); the recovery process, or `run`, re-enqueues it; if the model had already answered, that result is reused from the checkpoint |
 | Worker dies after taking a job from Redis, before claiming it | `run` queues a second copy at once, without waiting for a lease |
-| Redis loses its queue | Jobs are still `queued` in PostgreSQL; `run` enqueues them again |
+| Redis loses its queue | Jobs are still `queued` in PostgreSQL; the recovery process, or `run`, enqueues them again |
+| A paper crashes its worker every time | Marked `failed` after 6 attempts, with a clear message; the user can still retry it |
 | Paper already has a different saved result in this collection | Failed with "An extraction already exists"; the saved result is not changed |
 | Model call slower than the lease | A heartbeat thread renews the lease every third of it |
 | Same job enqueued twice | Second worker's claim is rejected (409) and it exits as `skipped` |
 
+### Automatic recovery (Week 6, #28)
+
+`python -m app.recovery` (Compose service `recovery`) looks at the database every minute
+and puts interrupted jobs back on the queue, for batches and for audio. Nobody has to
+press `run`. It needs a running worker: Compose restarts a crashed one by itself.
+
+| Situation | What it does |
+|---|---|
+| Worker died (`started`, lease expired) | Queues the paper again |
+| `queued`, the batch had begun, nothing happened for 150 s | Queues it again, for example after Redis lost its queue |
+| Batch created but never begun | Nothing: starting it is the user's decision |
+| Paper waiting for its automatic retry | Nothing |
+| Interrupted, already 6 attempts | Marks it `failed` with an explanation |
+| Database or Redis down | Skips the round and tries again a minute later |
+
+A paper is therefore resumed at most about 6 minutes after a crash: 5 minutes until the
+lease ends (it was 12), and up to one minute until the next round. The heartbeat renews the
+lease, so a slow model call is not mistaken for a crash.
+
+One round by hand, from `services/api`: `python -m app.recovery --once [--batch BATCH_ID]`.
+Tests: `tests/recovery/test_auto_recovery.py`. Load test: `batch-load-test.md`.
+
 ### Interruption and duplicates (Week 5, #23)
 
-After a restart, call `run` again for the batch. Papers that were never started run
-at once. The paper the dead worker was reading runs once its lease has expired (12
-minutes with the default `OLLAMA_TIMEOUT`); until then `run` leaves it alone, because
-its worker may only be slow. Finished papers are never read again.
+Calling `run` again also resumes a batch. Papers that were never started run at once. The
+paper the dead worker was reading runs once its lease has expired; until then `run` leaves
+it alone, because its worker may only be slow. Finished papers are never read again.
 
 `tests/recovery/test_batch_restart.py` checks this with committed PostgreSQL records,
 real Redis and RQ, and worker processes that are killed. Only the model is fake, and
@@ -160,6 +182,9 @@ Batches of 20 to 60 papers, with a fake model and with Qwen: `batch-load-test.md
 | `EXTRACTION_QUEUE` | `default` | RQ queue (the Compose worker listens on `default`) |
 | `EXTRACTION_MAX_ATTEMPTS` | `3` | Automatic tries per paper for transient errors |
 | `EXTRACTION_RETRY_DELAY` | `10` | First backoff in seconds (×3 each time) |
+| `EXTRACTION_LEASE_SECONDS` | `300` | How long a paper stays reserved after its worker's last sign of life (30 to 3600) |
+| `RECOVERY_INTERVAL` | `60` | Seconds between two recovery rounds |
+| `RECOVERY_MAX_ATTEMPTS` | `6` | Attempts after which an interrupted job is marked failed |
 | `EXTRACTION_HEARTBEAT_SECONDS` | lease / 3 | Lease renewal interval during a model call |
 | `EXTRACTION_JOB_TIMEOUT` | `3600` | RQ job timeout |
 | `OLLAMA_MODEL`, `OLLAMA_NUM_CTX`, `OLLAMA_TIMEOUT`, `OLLAMA_URL` | see concept-graph.md | Model settings |
@@ -204,8 +229,9 @@ Precision, recall and F1 on five labelled papers: `extraction-evaluation.md` (We
 
 ## Known limitations
 
-- **Recovery is not automatic.** Someone must call `run` again after a crash; nothing
-  watches for expired leases yet.
+- **One case still needs `run`:** Redis loses its queue after `run` was pressed, before any
+  paper of the batch has begun. The database cannot tell it from a batch that was never
+  started.
 - **Model column missing with Qwen 3B.** In the recorded run the model did not name
   the model per experiment (saved as `not_reported`) and skipped the optimizer
   (saved as `needs_review`). Nothing false was saved, but recall is low; compare with

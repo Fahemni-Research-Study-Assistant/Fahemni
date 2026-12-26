@@ -1,5 +1,7 @@
 """Week 6 extraction fixes (#28): quote repair, mixed-up rows and missed results."""
 
+import json
+
 import pytest
 from app.extraction.builder import build_extraction
 from app.extraction.prompt import SYSTEM_PROMPT, reply_schema
@@ -119,3 +121,11 @@ def test_rows_are_asked_for_before_the_paper_part():
     assert list(reply_schema(["model"])["properties"]) == ["experiments", "paper"]
     example = SYSTEM_PROMPT[SYSTEM_PROMPT.index("Example reply"):]
     assert example.index('"experiments"') < example.index('"paper"')
+
+
+def test_example_has_no_unreported_answer_to_copy():
+    """Qwen copied "optimizer: not_reported" from an earlier example into every paper."""
+    example = SYSTEM_PROMPT[SYSTEM_PROMPT.index("Example reply"):]
+    reply = json.loads(example[example.index("{"):])
+    answers = [a for row in [reply["paper"], *reply["experiments"]] for a in row.values()]
+    assert {a["status"] for a in answers} == {"reported"}

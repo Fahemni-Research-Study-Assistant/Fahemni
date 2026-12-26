@@ -145,7 +145,7 @@ fake: 300 s).
 | Input the engine cannot handle, or the engine crashes | `failed` at once with the reason; the user can `/retry` |
 | Transcript or audio rejected by storage (422), source changed (409) | `failed` at once; nothing is saved |
 | Slow speech generation | The heartbeat renews the lease, so the job is not handed to another worker |
-| Worker crashes | The lease expires; `/run` or `/audio-jobs/recover` queues it again and a new worker claims it |
+| Worker crashes | The lease expires; the recovery process, `/run` or `/audio-jobs/recover` queues it again and a new worker claims it |
 | Worker dies after taking a job from Redis, before claiming it | `/run` or `/audio-jobs/recover` queues it again, even while RQ says "started" |
 | Slow worker wakes after another one took over | Its writes are rejected ("lost"); the saved audio is not replaced |
 | The same job queued twice | Not queued again while waiting in RQ; a duplicate that runs is rejected by the lease ("skipped") |
@@ -203,9 +203,9 @@ Recorded local run (16 December 2026, Windows, PostgreSQL 17 and Redis 7 in Dock
 - **A crash repeats the speech call.** Audio is too large for the 32 KiB checkpoint,
   so a restarted job generates it again. Completion itself is atomic, so a job is never
   half saved.
-- **Recovery is not automatic.** Something must call `/audio-jobs/recover` after a
-  restart (or `/run` per record). The Compose worker command was not changed. Running
-  recovery at worker start-up should be agreed with the Compose owner.
+- **Automatic recovery only resumes audio that had begun** (Week 6, #28; see
+  `batch-extraction.md`). For a request that was never picked up by a worker, call `/run`
+  or `/audio-jobs/recover`.
 - **Progress is coarse.** The fake reports one step per source slice. A real engine
   decides its own steps.
 - **Lease and RQ timeout are separate.** A job longer than `AUDIO_JOB_TIMEOUT` is

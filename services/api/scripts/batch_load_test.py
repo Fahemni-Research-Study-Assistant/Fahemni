@@ -14,6 +14,8 @@ only the records it created; still, prefer a separate test database. From servic
     python -m scripts.batch_load_test --sizes 20 35 60 --workers 4 --crash --out load.json
     # real speed, with local Qwen
     python -m scripts.batch_load_test --real --sizes 20 --out load-qwen.json
+    # kill the workers and let the recovery process resume the batch
+    python -m scripts.batch_load_test --sizes 60 --workers 4 --crash --auto-recover
 """
 
 import argparse
@@ -136,6 +138,12 @@ def start_workers(count: int, fake_seconds: float | None) -> list[subprocess.Pop
     return [subprocess.Popen(command) for _ in range(count)]
 
 
+def start_recovery(batch_id: str) -> subprocess.Popen:
+    """The Compose service `recovery`, but quicker and only for this batch."""
+    return subprocess.Popen(
+        [sys.executable, "-m", "app.recovery", "--interval", "2", "--batch", batch_id])
+
+
 def stop_workers(processes: list[subprocess.Popen]) -> None:
     for process in processes:
         process.kill()
@@ -193,7 +201,7 @@ def delete_records(paper_ids: list[str], collection_id: str | None) -> None:
 
 
 def run_size(client, size: int, workers: int, fake_seconds: float | None,
-             crash: bool = False, max_seconds: float = 3600) -> dict:
+             crash: bool = False, max_seconds: float = 3600, auto: bool = False) -> dict:
     """Run one batch of `size` papers and return its measurements and problems."""
     run, papers, cid = uuid4().hex[:8], {}, None
 
@@ -227,21 +235,37 @@ def run_size(client, size: int, workers: int, fake_seconds: float | None,
         started = time.perf_counter()
         call("POST", f"{url}/run")
         polls, interrupted, crashed = [], 0, not crash
+        interrupted_ids, killed_at, resumed_after = set(), 0.0, None
         while True:
             before = time.perf_counter()
             progress = call("GET", f"{url}/progress")
             polls.append(time.perf_counter() - before)
             counts = progress["counts"]
             if progress["complete"]:
+                if interrupted_ids:
+                    resumed_after = round(time.perf_counter() - killed_at, 1)
                 break
             if time.perf_counter() - started > max_seconds:
                 raise RuntimeError(f"Not finished after {max_seconds} s: {counts}")
             if not crashed and counts["finished"] >= size // 3 and counts["started"]:
                 stop_workers(processes)
-                interrupted = expire_leases(job_ids)
-                processes = start_workers(workers, fake_seconds)
-                call("POST", f"{url}/run")
+                killed_at = time.perf_counter()
+                if auto:  # nobody presses "run", and the leases run out by themselves
+                    left = call("GET", f"{url}/progress")["papers"]
+                    interrupted_ids = {p["job_id"] for p in left if p["status"] == "started"}
+                    interrupted = len(interrupted_ids)
+                    processes = [*start_workers(workers, fake_seconds),
+                                 start_recovery(batch["batch_id"])]
+                else:
+                    interrupted = expire_leases(job_ids)
+                    processes = start_workers(workers, fake_seconds)
+                    call("POST", f"{url}/run")
                 crashed = True
+            if interrupted_ids and all(
+                    p["status"] == "finished" for p in progress["papers"]
+                    if p["job_id"] in interrupted_ids):
+                resumed_after = round(time.perf_counter() - killed_at, 1)
+                interrupted_ids = set()
             time.sleep(0.2 if fake_seconds is not None else 1)
         seconds = time.perf_counter() - started
 
@@ -252,7 +276,9 @@ def run_size(client, size: int, workers: int, fake_seconds: float | None,
             "papers_per_minute": round(60 * size / seconds, 1),
             "progress_ms_median": round(1000 * statistics.median(polls), 1),
             "progress_ms_max": round(1000 * max(polls), 1),
-            "workers_killed": workers if crash else 0, "interrupted_papers": interrupted})
+            "workers_killed": workers if crash else 0, "interrupted_papers": interrupted,
+            "recovery": "automatic" if crash and auto else None,
+            "interrupted_done_after_seconds": resumed_after})
     finally:
         stop_workers(processes)
         delete_records(list(papers), cid)
@@ -300,6 +326,9 @@ def show(r: dict) -> None:
     if r["workers_killed"]:
         print(f"  killed {r['workers_killed']} worker(s) with {r['interrupted_papers']} paper(s) "
               "in progress; the batch still finished")
+        if r["recovery"]:
+            print("  nobody pressed run: the interrupted papers were done "
+                  f"{r['interrupted_done_after_seconds']} s after the crash")
     if r["values"]:
         v = r["values"]
         print(f"  values: P {v['precision']} R {v['recall']} F1 {v['f1']}; linked experiments "
@@ -318,11 +347,15 @@ def main():
     parser.add_argument("--fake-seconds", type=float, help="fake model time per paper (default 0.5)")
     parser.add_argument("--crash", action="store_true",
                         help="kill all workers during the largest batch")
+    parser.add_argument("--auto-recover", action="store_true",
+                        help="after the crash, let app.recovery resume the batch by itself")
     parser.add_argument("--out", type=Path, help="save the report as JSON")
     parser.add_argument("--worker", action="store_true", help=argparse.SUPPRESS)
     args = parser.parse_args()
     if args.worker:
         return work(args.fake_seconds)
+    if args.auto_recover and not args.crash:
+        parser.error("--auto-recover needs --crash")
     if min(args.sizes) < 2 or args.workers < 1:
         parser.error("sizes must be at least 2 and workers at least 1")
 
@@ -334,6 +367,8 @@ def main():
     os.environ["EXTRACTION_QUEUE"] = f"load-test-{uuid4().hex}"  # never the app's own queue
     if not args.real:
         os.environ["EXTRACTION_RETRY_DELAY"] = "1"
+    if args.auto_recover:  # the shortest lease, so that the test need not wait 5 minutes
+        os.environ.setdefault("EXTRACTION_LEASE_SECONDS", "30")
     model = "fake"
     if args.real:
         from app.llm.ollama import OllamaClient
@@ -347,7 +382,8 @@ def main():
             for size in sorted(args.sizes):
                 results.append(run_size(client, size, args.workers, fake,
                                         crash=args.crash and size == max(args.sizes),
-                                        max_seconds=4 * 3600 if args.real else 300))
+                                        max_seconds=4 * 3600 if args.real else 300,
+                                        auto=args.auto_recover))
                 show(results[-1])
                 if args.out:  # after every size, so an interruption loses nothing
                     args.out.write_text(json.dumps({

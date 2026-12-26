@@ -222,3 +222,21 @@ def test_job_waiting_for_its_automatic_retry_is_not_failed(audio):
         sleep=lambda seconds: seen.append(audio.progress()["status"]))
     assert seen == ["queued"] and outcome["status"] == "finished"
     audio.assert_finished(attempts=2, speech_calls=2)
+
+
+def test_automatic_recovery_resumes_audio_of_a_killed_worker(audio):
+    """The Week 6 recovery process (#28) also covers audio, without any request."""
+    from app import recovery
+
+    def go():
+        with SessionLocal() as db:
+            return audio.job_id in recovery.recover(db)["requeued"]
+
+    assert not go()  # never begun: left to the user
+    audio.run()
+    audio.crash("speech")
+    assert not go()  # the lease still protects it
+    audio.expire_lease()
+    assert go()
+    audio.work()
+    audio.assert_finished(attempts=2, speech_calls=2)

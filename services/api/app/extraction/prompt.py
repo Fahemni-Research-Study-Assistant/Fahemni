@@ -15,8 +15,11 @@ from typing import Any, Literal
 
 from pydantic import BaseModel, ConfigDict, Field, ValidationError
 
-PROMPT_VERSION = "extraction-v5"
+PROMPT_VERSION = "extraction-v6"
 
+# Do not put a "not_reported" answer in the example. Qwen 3B copies it: with "optimizer:
+# not_reported" there, it missed the optimizer in every paper of a 50-paper batch, and with
+# another field it left out whole results.
 SYSTEM_PROMPT = """You extract information from ONE research paper for a comparison table.
 You receive passages labelled like [passage_id=P1 page=1] and a list of fields.
 
@@ -67,7 +70,8 @@ Example reply for a DIFFERENT paper that reports three results (format only; do 
  "paper": {
    "task": {"status": "reported", "value": "Image classification",
             "evidence": [{"passage_id": "P1", "quote": "We study image classification"}]},
-   "optimizer": {"status": "not_reported", "reason": "No optimizer is named."}}}"""
+   "optimizer": {"status": "reported", "value": "LAMB",
+                 "evidence": [{"passage_id": "P2", "quote": "Both networks are trained with LAMB"}]}}}"""
 
 Status = Literal["reported", "not_reported", "not_applicable", "needs_review"]
 
