@@ -203,9 +203,8 @@ Recorded local run (16 December 2026, Windows, PostgreSQL 17 and Redis 7 in Dock
 - **A crash repeats the speech call.** Audio is too large for the 32 KiB checkpoint,
   so a restarted job generates it again. Completion itself is atomic, so a job is never
   half saved.
-- **Automatic recovery only resumes audio that had begun** (Week 6, #28; see
-  `batch-extraction.md`). For a request that was never picked up by a worker, call `/run`
-  or `/audio-jobs/recover`.
+- **Automatic recovery only resumes submitted audio** (Week 6, #28; see
+  `batch-extraction.md`). A request that was saved but never sent with `/run` stays queued.
 - **Progress is coarse.** The fake reports one step per source slice. A real engine
   decides its own steps.
 - **Lease and RQ timeout are separate.** A job longer than `AUDIO_JOB_TIMEOUT` is

@@ -122,3 +122,86 @@ def test_short_form_counts_only_when_it_is_unambiguous():
 def test_two_way_explanations_keep_the_models_direction():
     text = "A gene is a part of DNA. DNA is a molecule that holds each gene."
     assert checker(text, "gene", "DNA").check(("gene", "DNA")) == ("gene", "DNA")
+
+
+# --- review of the pull request: explicit statements and negations ---------------
+
+RIGHT = ("derivative", "gradient")  # the derivative comes first
+WRONG = ("gradient", "derivative")
+
+
+@pytest.mark.parametrize("text", [
+    # the sentence starts with the prerequisite
+    "Derivatives are required to compute gradients.",
+    "Derivatives are needed for gradients.",
+    "The derivative is a prerequisite for the gradient.",
+    "Derivatives are the building blocks of gradients.",
+    "Derivatives are used to define and compute gradients.",
+    "The derivative is used by the gradient.",
+    "Derivatives must be understood before gradients.",
+    "Derivatives, which need limits, are required for gradients.",
+    # the sentence starts with the dependent concept
+    "Gradients require derivatives.",
+    "The gradient depends on the derivative.",
+    "The gradient is built from derivatives.",
+    "Gradients cannot be computed without derivatives.",
+    "The gradient is the list of all partial derivatives.",
+    # neither of them comes first
+    "To compute gradients, derivatives are required.",
+    "A prerequisite for gradients is the derivative.",
+    # a negation about something else
+    "Gradients do not need labels but use derivatives.",
+    "Gradients not only require derivatives, they also require limits.",
+    "Gradients are not independent of derivatives.",
+])
+def test_direction_follows_the_statement(text):
+    assert checker(text, *RIGHT).check(RIGHT) == RIGHT
+    assert checker(text, *RIGHT).check(WRONG) == RIGHT
+
+
+@pytest.mark.parametrize("text", [
+    "Derivatives and gradients are unrelated.",
+    "The gradient is unrelated to the derivative.",
+    "Derivatives are not related to gradients.",
+    "Gradients do not depend on derivatives.",
+    "Gradients don't require derivatives.",
+    "Derivatives are not required to compute gradients.",
+    "The derivative is not a prerequisite for the gradient.",
+    "Gradients are independent of derivatives.",
+    "Derivatives and gradients are independent of each other.",
+    "There is no relationship between derivatives and gradients.",
+    "Derivatives have no connection to gradients.",
+    "Derivatives have nothing to do with gradients.",
+    "Gradients can be computed without derivatives.",
+    "To compute gradients, derivatives are not required.",
+])
+def test_negated_relationship_is_not_a_link(text):
+    assert checker(text, *RIGHT).check(RIGHT) is None
+    assert checker(text, *RIGHT).check(WRONG) is None
+
+
+def test_another_sentence_can_still_support_a_link():
+    text = "Gradients do not need derivatives in this case. In general, gradients use derivatives."
+    assert checker(text, *RIGHT).check(WRONG) == RIGHT
+
+
+def test_statement_without_a_clear_direction_keeps_the_models_direction():
+    text = "Derivatives appear next to gradients in this chapter."
+    assert checker(text, *RIGHT).check(RIGHT) == RIGHT
+    assert checker(text, *RIGHT).check(WRONG) == WRONG
+
+
+def test_useful_tool_is_not_a_prerequisite():
+    """From a tuning paper. The gradient comes first, although the sentence sounds opposite."""
+    text = "Without backpropagation, computing the gradient would be far too slow."
+    link = ("gradient", "backpropagation")
+    assert checker(text, *link).check(link) == link
+
+
+def test_negated_link_is_dropped_from_the_graph():
+    paper = {"paper_id": "paper", "passages": [{
+        "passage_id": "p1", "page_number": 1,
+        "text": "It measures how fast a function changes. Overfitting is unrelated to the derivative."}]}
+    graph = build_concept_graph(paper, Model({"Overfitting": ["Derivative"]}))
+    assert edges(graph) == set()
+    assert any("Dropped link 'Derivative' -> 'Overfitting'" in w for w in graph["warnings"])

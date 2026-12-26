@@ -7,7 +7,7 @@ be traced back to the paper is discarded and reported in `warnings`:
 - concepts with an empty explanation or relevance, or otherwise invalid
 - concepts left with no evidence
 - prerequisite links to unknown concepts, and self-links
-- links between concepts that no sentence names together (see links.py)
+- links between concepts that no sentence names as related (see links.py)
 - links dropped to break cycles
 Links that contradict the paper's own explanation are turned around.
 """
@@ -218,7 +218,7 @@ def build_concept_graph(paper: dict, model: JSONModel) -> dict:
             warnings.append(f"Dropped self-link on '{link.dependent}'.")
         elif (checked := checker.check(pair)) is None:
             warnings.append(f"Dropped link '{link.prerequisite}' -> '{link.dependent}': "
-                            "no sentence names both concepts.")
+                            "no sentence names both concepts as related.")
         else:
             if checked != pair:
                 warnings.append(f"Turned around link '{link.prerequisite}' -> "

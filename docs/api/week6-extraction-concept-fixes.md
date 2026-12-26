@@ -24,39 +24,42 @@ written before the fixes, to see whether a fix also helps on other papers.
 | Concept map | Concept F1 | Required links found | Overall link precision | Overall link F1 |
 |---|---|---|---|---|
 | Tuning papers, before | 0.723 | 3 of 25 | 0.800 | 0.209 |
-| Tuning papers, after | 0.792 | 12 of 25 | 0.600 | **0.533** |
+| Tuning papers, after | 0.840 | 13 of 25 | 0.783 | **0.625** |
 | Check papers, before | 0.929 | 2 of 16 | 1.000 | 0.222 |
-| Check papers, after | 1.000 | 13 of 16 | 0.938 | **0.870** |
+| Check papers, after | 1.000 | 13 of 16 | 1.000 | **0.896** |
 
 ## Change to the frozen prompt: `concepts-v4`
 
 `app/concepts/prompt.py` is in Rana's Week 6 freeze (#27). It was changed after the freeze
-with Rana's agreement. In `evaluation/week6-rag/freeze.json` only the fingerprint of this
-file was updated; every other frozen file and setting is unchanged.
+with Rana's agreement. In `evaluation/week6-rag/freeze.json` its fingerprint was updated. At
+Rana's request in the review, `app/concepts/builder.py` and `app/concepts/links.py` were added
+to the freeze, because they also decide which links are shown. Every other frozen file and
+setting is unchanged.
 
-| | Before | After |
-|---|---|---|
-| Prompt | `concepts-v3` | `concepts-v4`, with the second question `concept-links-v1` |
-| SHA-256 | `d4eb03db4937...` | `f43520a6e6e3...` |
-| Required links found, tuning papers | 3 of 25 | 12 of 25 |
-| Required links found, check papers | 2 of 16 | 13 of 16 |
-| Overall link precision, tuning papers | 0.800 | **0.600** (0.600 to 0.696 between runs) |
-| Overall link precision, check papers | 1.000 | 0.938 (0.938 to 1.000 between runs) |
+| | Before | `concepts-v4`, first version | `concepts-v4`, after the review |
+|---|---|---|---|
+| Prompt | `concepts-v3` | `concepts-v4`, `concept-links-v1` | the same |
+| Prompt SHA-256 | `d4eb03db4937...` | `f43520a6e6e3...` | the same |
+| Required links found, tuning papers | 3 of 25 | 12 of 25 | 13 of 25 |
+| Required links found, check papers | 2 of 16 | 13 of 16 | 13 of 16 |
+| Overall link precision, tuning papers | 0.800 | **0.600** to 0.696 | 0.783 |
+| Overall link precision, check papers | 1.000 | 0.938 to 1.000 | 1.000 |
+| Overall link F1, tuning papers | 0.209 | 0.520 to 0.568 | **0.625** |
 
-**The trade-off: link precision fell from 0.80 to about 0.60 on the tuning papers.** Before,
-8 of 10 links were right. In the lowest run after the change, 15 of 25 are right, 8 are wrong
-and 2 are the wrong way round. So the map gains 7 right links and 8 bad ones. The change was
-accepted because the map now shows 12 of the 25 links that a student needs instead of 3, and
-overall link F1 rose from 0.209 to 0.533. Links should be read as suggestions.
+**The trade-off.** The first version found many more links, but link precision fell from 0.80
+to about 0.60 on the tuning papers: 15 of 25 links were right, 8 wrong and 2 the wrong way
+round. Before, 8 of 10 were right. After the review, 18 of 23 are right, 5 are wrong and
+none is the wrong way round. Precision is therefore close to the old value again, but the map
+still shows 5 wrong links instead of 1. Links should be read as suggestions.
 
-The "after" scores in the tables were measured first. With the frozen settings and
-the same prompt, two later runs gave concept F1 0.840, link precision 0.696 and link F1
-0.568 on the tuning papers, and 1.000, 1.000 and 0.896 on the check papers. One other run
-gave 0.766, 0.636 and 0.520 on the tuning papers. The cause of these differences was not
-investigated.
+**Changed in the review** (`app/concepts/links.py`). The direction was decided by the concept
+that starts the sentence, so "Derivatives are required to compute gradients" was turned the
+wrong way, and "X is unrelated to Y" counted as support. Now an explicit statement decides
+the direction whichever concept is named first, and a sentence that denies the relationship
+supports no link. Tests: `tests/test_concept_links.py`.
 
-The freeze does not cover `app/concepts/builder.py` and `app/concepts/links.py`, which
-also affect the links and also changed in this work.
+The scores after the review were the same in two runs with the frozen settings. The first
+version varied between runs with the same prompt; the cause was not investigated.
 
 ## Change outside the freeze: `extraction-v6`
 
@@ -88,8 +91,8 @@ The trade-off: recall on the very simple load-test papers is lower than with
 | Problem | Fix |
 |---|---|
 | Few links | A second, short question asks what each concept needs (1 to 2 seconds per paper). If it fails, the first reply's links are kept with a warning |
-| Links the paper never makes | Dropped if no sentence names both concepts (`app/concepts/links.py`) |
-| Links the wrong way round | Turned around if the paper explains the first concept with the second and never the opposite, with a warning |
+| Links the paper never makes, or denies | Dropped if no sentence names both concepts as related (`app/concepts/links.py`) |
+| Links the wrong way round | Turned around, with a warning, if the paper states or defines the opposite and nothing supports the model's direction |
 | Missing concepts | The prompt asks for every idea that the paper defines, explains or names in a heading |
 
 ## Run it
@@ -114,8 +117,11 @@ From `services/api` (`run` needs Ollama):
   optimistic. With `extraction-v5` they scored 0.872. The final evaluation (#33) needs new papers.
 - **Small and synthetic.** 9 short papers in total. The answer keys are drafts and still
   need to be checked by a person.
-- **More links also means more wrong links** on the tuning papers: overall link precision
-  fell from 0.80 to about 0.60. The machine-learning paper is the weakest (2 of 9 links right).
+- **More links also means more wrong links** on the tuning papers: 5 instead of 1. The
+  machine-learning paper is the weakest (3 of its 7 links are wrong).
+- **Statements are recognised by their wording.** Common forms are covered, but not every way
+  to say it: "Without X, Y stops" or "Y is explained in terms of X" leave the model's
+  direction unchanged. The rules were also tuned on these papers.
 - **Qwen 3B still leaves out a result row** (1 of 15), and it still answers "not reported"
   for the optimizer in some papers (see `batch-load-test.md`).
 - **Small prompt changes have large effects.** Other versions of the example scored

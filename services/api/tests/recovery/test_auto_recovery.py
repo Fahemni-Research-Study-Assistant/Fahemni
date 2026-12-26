@@ -8,7 +8,7 @@ from uuid import UUID
 import pytest
 from app import recovery
 from app.database import SessionLocal
-from app.extraction import worker
+from app.extraction import dispatch, worker
 from app.llm.ollama import LLMUnavailableError
 from app.services import workflow_store as store
 from app.workflow_models import WorkflowJob
@@ -56,6 +56,39 @@ def test_batch_that_was_never_started_is_left_alone(make_batch, rq_queue):  # no
     make_idle(batch)
     assert go(batch) == {"requeued": [], "failed": []}
     assert rq_queue.count == 0
+
+
+def test_submitted_batch_lost_before_the_first_claim(make_batch, rq_queue):  # noqa: F811
+    """"Run" was pressed, but Redis lost its queue before any worker took a paper."""
+    batch, other = make_batch(2), make_batch(1)
+    batch.post("run")
+    rq_queue.delete(delete_jobs=True)
+    assert go(batch) == {"requeued": [], "failed": []}  # too early: it was only just created
+
+    make_idle(batch)
+    make_idle(other)
+    assert set(go(batch)["requeued"]) == set(batch.jobs.values())
+    assert go(other) == {"requeued": [], "failed": []}  # nobody pressed run for this one
+    assert go(batch) == {"requeued": [], "failed": []}
+    rq_queue.work()
+    assert batch.progress()["complete"] is True
+    batch.assert_saved_once()
+
+
+def test_run_pressed_while_redis_is_down_starts_later(make_batch, rq_queue, monkeypatch):  # noqa: F811
+    batch = make_batch(1)
+
+    def down(job_id, revision):
+        raise RedisDown("closed")
+
+    with monkeypatch.context() as patch:
+        patch.setattr(dispatch, "enqueue_extraction", down)
+        response = batch.client.post(f"/collections/{batch.cid}/batches/{batch.bid}/run")
+    assert response.status_code == 503
+    make_idle(batch)
+    assert go(batch)["requeued"] == list(batch.jobs.values())
+    rq_queue.work()
+    batch.assert_saved_once()
 
 
 def test_paper_waiting_for_its_automatic_retry_is_left_alone(make_batch, rq_queue):  # noqa: F811

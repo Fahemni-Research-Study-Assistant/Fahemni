@@ -50,6 +50,9 @@ The limits are in `app/extraction/acceptance.py`. Tests: `tests/test_acceptance_
 (each rule also fails when it should) and `tests/recovery/test_acceptance_check.py` (the
 command accepts a working system and rejects one without Redis).
 
+The link check was improved after this run (review of the pull request). The concept scores
+are now 0.840, 0.783 and 0.625 on the tuning papers and 1.0, 1.0 and 0.896 on the check papers.
+
 ## Definition of done of #28
 
 | Item | Where |

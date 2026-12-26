@@ -7,11 +7,11 @@ A small process that looks at the database every minute (Compose service `recove
 
 It puts a job back on the queue when
 - its worker died: the job is "started", but its lease has expired; or
-- it is "queued", work on it or its batch had begun, and nothing has happened for a
-  while (for example Redis lost its queue).
+- it is "queued", it was submitted ("run" was pressed) or work on it or its batch had
+  begun, and nothing has happened for a while (for example Redis lost its queue).
 
 It leaves alone
-- a batch that was created but never started: that is the user's decision;
+- a batch or audio request that was created but never submitted: that is the user's decision;
 - a paper that is only waiting for its automatic retry.
 
 A job whose worker keeps dying is marked failed after RECOVERY_MAX_ATTEMPTS, so one bad
@@ -58,7 +58,7 @@ def idle_seconds() -> int:
 
 
 def interrupted_jobs(db, batch_id: UUID | None = None) -> list[tuple[Job, WorkflowJob]]:
-    """Jobs that nobody is working on although their work had begun."""
+    """Jobs that nobody is working on although they were submitted or had begun."""
     instant = store.now(db)
     begun = select(WorkflowJob.batch_id).where(
         WorkflowJob.batch_id.is_not(None), WorkflowJob.attempts > 0)
@@ -72,7 +72,10 @@ def interrupted_jobs(db, batch_id: UUID | None = None) -> list[tuple[Job, Workfl
                 and_(
                     Job.status == "queued",
                     WorkflowJob.updated_at <= instant - timedelta(seconds=idle_seconds()),
-                    or_(WorkflowJob.attempts > 0, WorkflowJob.batch_id.in_(begun)),
+                    # Until a worker claims a job, worker_job_id holds the mark of
+                    # services/submission.py.
+                    or_(Job.worker_job_id.is_not(None), WorkflowJob.attempts > 0,
+                        WorkflowJob.batch_id.in_(begun)),
                 ),
             ),
         )

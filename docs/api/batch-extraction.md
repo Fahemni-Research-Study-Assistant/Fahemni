@@ -137,11 +137,16 @@ press `run`. It needs a running worker: Compose restarts a crashed one by itself
 | Situation | What it does |
 |---|---|
 | Worker died (`started`, lease expired) | Queues the paper again |
-| `queued`, the batch had begun, nothing happened for 150 s | Queues it again, for example after Redis lost its queue |
-| Batch created but never begun | Nothing: starting it is the user's decision |
+| `queued`, `run` was pressed or the batch had begun, nothing happened for 150 s | Queues it again, for example after Redis lost its queue |
+| Batch or audio request created, but `run` was never pressed | Nothing: starting it is the user's decision |
 | Paper waiting for its automatic retry | Nothing |
 | Interrupted, already 6 attempts | Marks it `failed` with an explanation |
 | Database or Redis down | Skips the round and tries again a minute later |
+
+`run` first writes a mark in the database (`jobs.worker_job_id = "submitted"`, replaced by the
+worker's ID at the first claim; `app/services/submission.py`) and only then talks to Redis. So
+work is also resumed if Redis loses it before any worker claimed it, or was down when `run`
+was pressed. No migration is needed.
 
 A paper is therefore resumed at most about 6 minutes after a crash: 5 minutes until the
 lease ends (it was 12), and up to one minute until the next round. The heartbeat renews the
@@ -229,9 +234,8 @@ Precision, recall and F1 on five labelled papers: `extraction-evaluation.md` (We
 
 ## Known limitations
 
-- **One case still needs `run`:** Redis loses its queue after `run` was pressed, before any
-  paper of the batch has begun. The database cannot tell it from a batch that was never
-  started.
+- **Batches submitted before this version** have no mark that `run` was pressed. If Redis loses
+  such a batch before any paper has begun, press `run` again.
 - **Model column missing with Qwen 3B.** In the recorded run the model did not name
   the model per experiment (saved as `not_reported`) and skipped the optimizer
   (saved as `needs_review`). Nothing false was saved, but recall is low; compare with
