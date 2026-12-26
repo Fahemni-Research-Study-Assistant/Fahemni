@@ -1,0 +1,935 @@
+{
+  "papers": [
+    {
+      "id": "paper01",
+      "file": "paper01.pdf",
+      "sha256": "1e0651b6810ecba34a3dbc5b5b0209226f889004607c1f203540a48d64e5a93a",
+      "source_url": "https://arxiv.org/abs/1512.03385",
+      "license": "Public arXiv access; redistribution license not independently verified; local evaluation only.",
+      "heldout_confirmed": true,
+      "questions": [
+        {
+          "question": "What maximum depth was evaluated on ImageNet?",
+          "answerable": true,
+          "answer_points": [
+            [
+              "152"
+            ]
+          ],
+          "evidence": [
+            {
+              "page": 1,
+              "quote": "depth of up to 152 layers"
+            }
+          ]
+        },
+        {
+          "question": "What ImageNet test error did the ensemble achieve?",
+          "answerable": true,
+          "answer_points": [
+            [
+              "3.57"
+            ]
+          ],
+          "evidence": [
+            {
+              "page": 1,
+              "quote": "3.57% error"
+            }
+          ]
+        },
+        {
+          "question": "Which dataset was used for the 100 and 1000 layer analysis?",
+          "answerable": true,
+          "answer_points": [
+            [
+              "CIFAR-10"
+            ]
+          ],
+          "evidence": [
+            {
+              "page": 1,
+              "quote": "CIFAR-10 with 100 and 1000 layers"
+            }
+          ]
+        },
+        {
+          "question": "What relative improvement was reported for COCO object detection?",
+          "answerable": true,
+          "answer_points": [
+            [
+              "28%",
+              "28 percent"
+            ]
+          ],
+          "evidence": [
+            {
+              "page": 1,
+              "quote": "28% relative"
+            }
+          ]
+        },
+        {
+          "question": "What was the serial number of the first author\u2019s personal mobile phone used during this research?",
+          "answerable": false,
+          "answer_points": [],
+          "evidence": []
+        }
+      ],
+      "summary_points": [
+        [
+          "residual learning",
+          "residual functions"
+        ],
+        [
+          "152 layers",
+          "152 layer"
+        ],
+        [
+          "3.57%",
+          "3.57 percent"
+        ]
+      ]
+    },
+    {
+      "id": "paper02",
+      "file": "paper02.pdf",
+      "sha256": "5692a5514787a8c6727b4ff3b726a3385798bc68e12138d1d4af83947e2acf6e",
+      "source_url": "https://arxiv.org/abs/1810.04805",
+      "license": "Public arXiv access; redistribution license not independently verified; local evaluation only.",
+      "heldout_confirmed": true,
+      "questions": [
+        {
+          "question": "What does BERT stand for?",
+          "answerable": true,
+          "answer_points": [
+            [
+              "Bidirectional Encoder Representations from Transformers"
+            ]
+          ],
+          "evidence": [
+            {
+              "page": 1,
+              "quote": "Bidirectional Encoder Representations from Transformers"
+            }
+          ]
+        },
+        {
+          "question": "How many NLP tasks achieved new state-of-the-art results?",
+          "answerable": true,
+          "answer_points": [
+            [
+              "eleven",
+              "11"
+            ]
+          ],
+          "evidence": [
+            {
+              "page": 1,
+              "quote": "eleven natural language processing tasks"
+            }
+          ]
+        },
+        {
+          "question": "What GLUE score was reported?",
+          "answerable": true,
+          "answer_points": [
+            [
+              "80.5"
+            ]
+          ],
+          "evidence": [
+            {
+              "page": 1,
+              "quote": "GLUE score to 80.5%"
+            }
+          ]
+        },
+        {
+          "question": "What was the SQuAD v2.0 test F1 score?",
+          "answerable": true,
+          "answer_points": [
+            [
+              "83.1"
+            ]
+          ],
+          "evidence": [
+            {
+              "page": 1,
+              "quote": "83.1"
+            }
+          ]
+        },
+        {
+          "question": "What was the serial number of the first author\u2019s personal mobile phone used during this research?",
+          "answerable": false,
+          "answer_points": [],
+          "evidence": []
+        }
+      ],
+      "summary_points": [
+        [
+          "bidirectional"
+        ],
+        [
+          "masked language model",
+          "masked language modeling",
+          "MLM"
+        ],
+        [
+          "80.5",
+          "eleven",
+          "11 tasks"
+        ]
+      ]
+    },
+    {
+      "id": "paper03",
+      "file": "paper03.pdf",
+      "sha256": "52bc282c922a239134ee4d6f4367c58bf920a9bdd53acbb3b2aa3342e2bb7214",
+      "source_url": "https://arxiv.org/abs/1603.02754",
+      "license": "Public arXiv access; redistribution license not independently verified; local evaluation only.",
+      "heldout_confirmed": true,
+      "questions": [
+        {
+          "question": "What is the name of the proposed tree boosting system?",
+          "answerable": true,
+          "answer_points": [
+            [
+              "XGBoost"
+            ]
+          ],
+          "evidence": [
+            {
+              "page": 1,
+              "quote": "system called XGBoost"
+            }
+          ]
+        },
+        {
+          "question": "What algorithm is proposed for sparse data?",
+          "answerable": true,
+          "answer_points": [
+            [
+              "sparsity-aware",
+              "sparsity aware"
+            ]
+          ],
+          "evidence": [
+            {
+              "page": 1,
+              "quote": "sparsity-aware algorithm"
+            }
+          ]
+        },
+        {
+          "question": "What sketch is proposed for approximate tree learning?",
+          "answerable": true,
+          "answer_points": [
+            [
+              "weighted quantile sketch",
+              "quantile sketch"
+            ]
+          ],
+          "evidence": [
+            {
+              "page": 1,
+              "quote": "tile sketch for approximate tree learning"
+            }
+          ]
+        },
+        {
+          "question": "What scale of examples does the system support?",
+          "answerable": true,
+          "answer_points": [
+            [
+              "billions",
+              "billion"
+            ]
+          ],
+          "evidence": [
+            {
+              "page": 1,
+              "quote": "billions of examples"
+            }
+          ]
+        },
+        {
+          "question": "What was the serial number of the first author\u2019s personal mobile phone used during this research?",
+          "answerable": false,
+          "answer_points": [],
+          "evidence": []
+        }
+      ],
+      "summary_points": [
+        [
+          "tree boosting"
+        ],
+        [
+          "sparsity-aware",
+          "sparsity aware"
+        ],
+        [
+          "quantile sketch"
+        ]
+      ]
+    },
+    {
+      "id": "paper04",
+      "file": "paper04.pdf",
+      "sha256": "3e67fc1a9977715acf722d85f0b7d124b03715e975f6310a4d6c12094190912f",
+      "source_url": "https://arxiv.org/abs/2004.04906",
+      "license": "Public arXiv access; redistribution license not independently verified; local evaluation only.",
+      "heldout_confirmed": true,
+      "questions": [
+        {
+          "question": "What encoder framework learns the dense embeddings?",
+          "answerable": true,
+          "answer_points": [
+            [
+              "dual encoder",
+              "dual-encoder"
+            ]
+          ],
+          "evidence": [
+            {
+              "page": 1,
+              "quote": "encoder framework"
+            }
+          ]
+        },
+        {
+          "question": "What baseline does the dense retriever outperform?",
+          "answerable": true,
+          "answer_points": [
+            [
+              "BM25",
+              "Lucene-BM25"
+            ]
+          ],
+          "evidence": [
+            {
+              "page": 1,
+              "quote": "BM25 system"
+            }
+          ]
+        },
+        {
+          "question": "What absolute improvement in retrieval accuracy is reported?",
+          "answerable": true,
+          "answer_points": [
+            [
+              "9%-19%",
+              "9 to 19",
+              "9\u201319",
+              "9% to 19%"
+            ]
+          ],
+          "evidence": [
+            {
+              "page": 1,
+              "quote": "9%-19%"
+            }
+          ]
+        },
+        {
+          "question": "At what retrieval cutoff is this improvement reported?",
+          "answerable": true,
+          "answer_points": [
+            [
+              "20",
+              "top-20"
+            ]
+          ],
+          "evidence": [
+            {
+              "page": 1,
+              "quote": "top-20 passage retrieval accuracy"
+            }
+          ]
+        },
+        {
+          "question": "What was the serial number of the first author\u2019s personal mobile phone used during this research?",
+          "answerable": false,
+          "answer_points": [],
+          "evidence": []
+        }
+      ],
+      "summary_points": [
+        [
+          "dense representations",
+          "dense retrieval",
+          "dense retriever"
+        ],
+        [
+          "dual encoder",
+          "dual-encoder"
+        ],
+        [
+          "BM25"
+        ]
+      ]
+    },
+    {
+      "id": "paper05",
+      "file": "paper05.pdf",
+      "sha256": "3419d5eb50b8f33f41f2d47d0e727c6933a4918d36b861968e6c3854138d86be",
+      "source_url": "https://arxiv.org/abs/1711.05225",
+      "license": "Public arXiv access; redistribution license not independently verified; local evaluation only.",
+      "heldout_confirmed": true,
+      "questions": [
+        {
+          "question": "How many layers does CheXNet have?",
+          "answerable": true,
+          "answer_points": [
+            [
+              "121"
+            ]
+          ],
+          "evidence": [
+            {
+              "page": 1,
+              "quote": "121-layer convolutional"
+            }
+          ]
+        },
+        {
+          "question": "Which dataset was used for training?",
+          "answerable": true,
+          "answer_points": [
+            [
+              "ChestX-ray14",
+              "ChestXray14"
+            ]
+          ],
+          "evidence": [
+            {
+              "page": 1,
+              "quote": "trained on ChestX-ray14"
+            }
+          ]
+        },
+        {
+          "question": "How many practicing academic radiologists annotated the test set?",
+          "answerable": true,
+          "answer_points": [
+            [
+              "four",
+              "4"
+            ]
+          ],
+          "evidence": [
+            {
+              "page": 1,
+              "quote": "Four practicing academic radiologists"
+            }
+          ]
+        },
+        {
+          "question": "Which metric exceeded average radiologist performance?",
+          "answerable": true,
+          "answer_points": [
+            [
+              "F1",
+              "F1 score"
+            ]
+          ],
+          "evidence": [
+            {
+              "page": 1,
+              "quote": "F1 metric"
+            }
+          ]
+        },
+        {
+          "question": "What was the serial number of the first author\u2019s personal mobile phone used during this research?",
+          "answerable": false,
+          "answer_points": [],
+          "evidence": []
+        }
+      ],
+      "summary_points": [
+        [
+          "pneumonia"
+        ],
+        [
+          "121-layer",
+          "121 layers"
+        ],
+        [
+          "ChestX-ray14",
+          "ChestXray14"
+        ]
+      ]
+    },
+    {
+      "id": "paper06",
+      "file": "paper06.pdf",
+      "sha256": "c1ce05f4bb158b6a8fdde52a1d73c4e561181f10cd2f2648c19f5723bcddc824",
+      "source_url": "https://arxiv.org/abs/1802.09089",
+      "license": "Public arXiv access; redistribution license not independently verified; local evaluation only.",
+      "heldout_confirmed": true,
+      "questions": [
+        {
+          "question": "What is the name of the core algorithm?",
+          "answerable": true,
+          "answer_points": [
+            [
+              "KitNET"
+            ]
+          ],
+          "evidence": [
+            {
+              "page": 1,
+              "quote": "core algorithm (KitNET)"
+            }
+          ]
+        },
+        {
+          "question": "What neural network type is used in the ensemble?",
+          "answerable": true,
+          "answer_points": [
+            [
+              "autoencoders",
+              "autoencoder"
+            ]
+          ],
+          "evidence": [
+            {
+              "page": 1,
+              "quote": "called autoencoders"
+            }
+          ]
+        },
+        {
+          "question": "Does Kitsune require supervision to learn local attacks?",
+          "answerable": true,
+          "answer_points": [
+            [
+              "without supervision",
+              "unsupervised",
+              "no"
+            ]
+          ],
+          "evidence": [
+            {
+              "page": 1,
+              "quote": "without supervision"
+            }
+          ]
+        },
+        {
+          "question": "What low-cost device was used in the evaluation?",
+          "answerable": true,
+          "answer_points": [
+            [
+              "Raspberry Pi"
+            ]
+          ],
+          "evidence": [
+            {
+              "page": 1,
+              "quote": "Raspberry PI"
+            }
+          ]
+        },
+        {
+          "question": "What was the serial number of the first author\u2019s personal mobile phone used during this research?",
+          "answerable": false,
+          "answer_points": [],
+          "evidence": []
+        }
+      ],
+      "summary_points": [
+        [
+          "intrusion detection",
+          "NIDS"
+        ],
+        [
+          "autoencoders",
+          "autoencoder"
+        ],
+        [
+          "unsupervised",
+          "without supervision"
+        ]
+      ]
+    },
+    {
+      "id": "paper07",
+      "file": "paper07.pdf",
+      "sha256": "23b74d74000a360d73592528035c4354ce1c592ca1c22f03d915559a9aca793c",
+      "source_url": "https://arxiv.org/abs/1603.02199",
+      "license": "Public arXiv access; redistribution license not independently verified; local evaluation only.",
+      "heldout_confirmed": true,
+      "questions": [
+        {
+          "question": "What kind of camera images are used?",
+          "answerable": true,
+          "answer_points": [
+            [
+              "monocular"
+            ]
+          ],
+          "evidence": [
+            {
+              "page": 1,
+              "quote": "monocular images"
+            }
+          ]
+        },
+        {
+          "question": "How many grasp attempts were collected?",
+          "answerable": true,
+          "answer_points": [
+            [
+              "800,000",
+              "800000",
+              "800 thousand"
+            ]
+          ],
+          "evidence": [
+            {
+              "page": 1,
+              "quote": "800,000 grasp attempts"
+            }
+          ]
+        },
+        {
+          "question": "Over what period were training attempts collected?",
+          "answerable": true,
+          "answer_points": [
+            [
+              "two months",
+              "2 months"
+            ]
+          ],
+          "evidence": [
+            {
+              "page": 1,
+              "quote": "two months"
+            }
+          ]
+        },
+        {
+          "question": "What range of robotic manipulators was used at any given time?",
+          "answerable": true,
+          "answer_points": [
+            [
+              "6 and 14",
+              "6 to 14",
+              "6\u201314",
+              "six to fourteen"
+            ]
+          ],
+          "evidence": [
+            {
+              "page": 1,
+              "quote": "6 and 14 robotic manipulators"
+            }
+          ]
+        },
+        {
+          "question": "What was the serial number of the first author\u2019s personal mobile phone used during this research?",
+          "answerable": false,
+          "answer_points": [],
+          "evidence": []
+        }
+      ],
+      "summary_points": [
+        [
+          "robotic grasping",
+          "grasping"
+        ],
+        [
+          "monocular"
+        ],
+        [
+          "800,000",
+          "800000",
+          "800 thousand"
+        ]
+      ]
+    },
+    {
+      "id": "paper08",
+      "file": "paper08.pdf",
+      "sha256": "132cdad1036648e8bb3bf13a0169ce8708d31fa9f4c0d041de55be38000a90bb",
+      "source_url": "https://arxiv.org/abs/1906.05433",
+      "license": "Public arXiv access; redistribution license not independently verified; local evaluation only.",
+      "heldout_confirmed": true,
+      "questions": [
+        {
+          "question": "What does mitigation mean in the paper?",
+          "answerable": true,
+          "answer_points": [
+            [
+              "reducing emissions",
+              "reduce emissions",
+              "reducing greenhouse gas emissions"
+            ]
+          ],
+          "evidence": [
+            {
+              "page": 1,
+              "quote": "mitigation (reducing emissions)"
+            }
+          ]
+        },
+        {
+          "question": "What does adaptation mean in the paper?",
+          "answerable": true,
+          "answer_points": [
+            [
+              "preparing for unavoidable consequences",
+              "preparing for un avoidable consequences",
+              "preparing for climate impacts"
+            ]
+          ],
+          "evidence": [
+            {
+              "page": 1,
+              "quote": "adaptation (preparing for un-"
+            }
+          ]
+        },
+        {
+          "question": "Which 2018 report is cited for the emissions urgency?",
+          "answerable": true,
+          "answer_points": [
+            [
+              "intergovernmental report",
+              "IPCC",
+              "intergovernmental panel"
+            ]
+          ],
+          "evidence": [
+            {
+              "page": 1,
+              "quote": "2018 intergovernmental report"
+            }
+          ]
+        },
+        {
+          "question": "What kind of emissions does the paper aim to reduce?",
+          "answerable": true,
+          "answer_points": [
+            [
+              "greenhouse gas",
+              "GHG"
+            ]
+          ],
+          "evidence": [
+            {
+              "page": 1,
+              "quote": "greenhouse gas emissions"
+            }
+          ]
+        },
+        {
+          "question": "What was the serial number of the first author\u2019s personal mobile phone used during this research?",
+          "answerable": false,
+          "answer_points": [],
+          "evidence": []
+        }
+      ],
+      "summary_points": [
+        [
+          "mitigation"
+        ],
+        [
+          "adaptation"
+        ],
+        [
+          "greenhouse gas",
+          "GHG"
+        ]
+      ]
+    },
+    {
+      "id": "paper09",
+      "file": "paper09.pdf",
+      "sha256": "e5e864c23d015b69be17e5b5d51b5b462d2829353a867513414b6728f54589c4",
+      "source_url": "https://arxiv.org/abs/1602.03837",
+      "license": "Public arXiv access; redistribution license not independently verified; local evaluation only.",
+      "heldout_confirmed": true,
+      "questions": [
+        {
+          "question": "What frequency range did the signal sweep through?",
+          "answerable": true,
+          "answer_points": [
+            [
+              "35 to 250",
+              "35\u2013250",
+              "35 and 250"
+            ]
+          ],
+          "evidence": [
+            {
+              "page": 1,
+              "quote": "35 to 250 Hz"
+            }
+          ]
+        },
+        {
+          "question": "What matched-filter signal-to-noise ratio was observed?",
+          "answerable": true,
+          "answer_points": [
+            [
+              "24"
+            ]
+          ],
+          "evidence": [
+            {
+              "page": 1,
+              "quote": "signal-to-noise ratio of 24"
+            }
+          ]
+        },
+        {
+          "question": "What was the central estimate of luminosity distance in Mpc?",
+          "answerable": true,
+          "answer_points": [
+            [
+              "410"
+            ]
+          ],
+          "evidence": [
+            {
+              "page": 1,
+              "quote": "distance of 410"
+            }
+          ]
+        },
+        {
+          "question": "What confidence level do the credible intervals use?",
+          "answerable": true,
+          "answer_points": [
+            [
+              "90%",
+              "90 percent"
+            ]
+          ],
+          "evidence": [
+            {
+              "page": 1,
+              "quote": "90% credible intervals"
+            }
+          ]
+        },
+        {
+          "question": "What was the serial number of the first author\u2019s personal mobile phone used during this research?",
+          "answerable": false,
+          "answer_points": [],
+          "evidence": []
+        }
+      ],
+      "summary_points": [
+        [
+          "gravitational waves",
+          "gravitational wave"
+        ],
+        [
+          "black hole merger",
+          "black holes"
+        ],
+        [
+          "general relativity"
+        ]
+      ]
+    },
+    {
+      "id": "paper10",
+      "file": "paper10.pdf",
+      "sha256": "45ca6cfcd08d5808ab20b5cf53364d2b2d5ab19dca95a594f54af515a15421c3",
+      "source_url": "https://arxiv.org/abs/1802.03426",
+      "license": "Public arXiv access; redistribution license not independently verified; local evaluation only.",
+      "heldout_confirmed": true,
+      "questions": [
+        {
+          "question": "What does UMAP stand for?",
+          "answerable": true,
+          "answer_points": [
+            [
+              "Uniform Manifold Approximation and Projection"
+            ]
+          ],
+          "evidence": [
+            {
+              "page": 1,
+              "quote": "Uniform Manifold Approximation and Projection"
+            }
+          ]
+        },
+        {
+          "question": "Which two mathematical fields underpin UMAP?",
+          "answerable": true,
+          "answer_points": [
+            [
+              "Riemannian geometry and algebraic topology"
+            ]
+          ],
+          "evidence": [
+            {
+              "page": 1,
+              "quote": "Riemannian geometry and algebraic topology"
+            }
+          ]
+        },
+        {
+          "question": "Which visualization algorithm is UMAP compared with?",
+          "answerable": true,
+          "answer_points": [
+            [
+              "t-SNE",
+              "tSNE"
+            ]
+          ],
+          "evidence": [
+            {
+              "page": 1,
+              "quote": "competitive with t-SNE"
+            }
+          ]
+        },
+        {
+          "question": "What is the stated computational restriction on embedding dimension?",
+          "answerable": true,
+          "answer_points": [
+            [
+              "no computational restrictions",
+              "no restrictions",
+              "no restriction",
+              "unrestricted",
+              "none"
+            ]
+          ],
+          "evidence": [
+            {
+              "page": 1,
+              "quote": "no computational restrictions on embedding dimension"
+            }
+          ]
+        },
+        {
+          "question": "What was the serial number of the first author\u2019s personal mobile phone used during this research?",
+          "answerable": false,
+          "answer_points": [],
+          "evidence": []
+        }
+      ],
+      "summary_points": [
+        [
+          "dimension reduction",
+          "dimensionality reduction"
+        ],
+        [
+          "Riemannian geometry"
+        ],
+        [
+          "algebraic topology"
+        ]
+      ]
+    }
+  ]
+}
