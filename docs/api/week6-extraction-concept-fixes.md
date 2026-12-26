@@ -3,7 +3,7 @@
 GitHub #28 (owner: Rama), first task. Fixes the weak points measured in
 `extraction-evaluation.md` and `concept-map-evaluation.md`. The second task, automatic
 recovery and the performance run, is in `batch-extraction.md` and `batch-load-test.md`.
-The acceptance checks are separate work.
+The third task, the acceptance check, is in `week6-acceptance.md`.
 
 ## Results
 
