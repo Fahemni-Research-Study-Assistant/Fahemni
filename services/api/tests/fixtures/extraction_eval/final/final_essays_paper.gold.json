@@ -1,0 +1,53 @@
+{
+  "schema_version": "1.0",
+  "labelled_by": "prepared as a draft, checked by Rama",
+  "labelled_on": "2026-12-29",
+  "paper": "final_essays_paper.pdf",
+  "title": "Can a Program Mark a Short Essay?",
+  "paper_answers": {
+    "task": {
+      "value": "automatic essay scoring",
+      "aliases": [
+        "essay scoring"
+      ],
+      "match": "contains",
+      "page": 1,
+      "evidence": "The task is automatic essay scoring"
+    },
+    "optimizer": {
+      "value": "Adam",
+      "aliases": [],
+      "match": "equal",
+      "page": 2,
+      "evidence": "We tune it with Adam"
+    }
+  },
+  "experiments": [
+    {
+      "model": {
+        "value": "MarkMate",
+        "aliases": [],
+        "match": "equal",
+        "page": 2,
+        "evidence": "MarkMate reaches an accuracy of 0.874 on EssayBank."
+      },
+      "dataset": {
+        "value": "EssayBank",
+        "aliases": [],
+        "match": "equal",
+        "page": 2,
+        "evidence": "MarkMate reaches an accuracy of 0.874 on EssayBank."
+      },
+      "accuracy": {
+        "value": "0.874",
+        "aliases": [
+          "87.4%",
+          "87.4"
+        ],
+        "match": "equal",
+        "page": 2,
+        "evidence": "MarkMate reaches an accuracy of 0.874 on EssayBank."
+      }
+    }
+  ]
+}

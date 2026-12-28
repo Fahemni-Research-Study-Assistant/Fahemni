@@ -1,0 +1,158 @@
+{
+  "schema_version": "1.0",
+  "labelled_by": "prepared as a draft, checked by Rama",
+  "labelled_on": "2026-12-29",
+  "paper": "final_plates_paper.pdf",
+  "title": "Moving Ground: Why Earthquakes Happen",
+  "concepts": [
+    {
+      "id": "mantle",
+      "label": "mantle",
+      "aliases": [],
+      "required": true,
+      "page": 1,
+      "evidence": "The mantle is the thick layer of hot rock"
+    },
+    {
+      "id": "crust",
+      "label": "crust",
+      "aliases": [],
+      "required": true,
+      "page": 1,
+      "evidence": "The crust is the thin and cold layer"
+    },
+    {
+      "id": "convection",
+      "label": "convection",
+      "aliases": [],
+      "required": true,
+      "page": 1,
+      "evidence": "Convection is the slow circulation of hot rock"
+    },
+    {
+      "id": "tectonic-plate",
+      "label": "tectonic plate",
+      "aliases": [
+        "tectonic plates",
+        "plates",
+        "plate"
+      ],
+      "required": true,
+      "page": 2,
+      "evidence": "A tectonic plate is a large piece of the crust."
+    },
+    {
+      "id": "fault",
+      "label": "fault",
+      "aliases": [
+        "faults"
+      ],
+      "required": true,
+      "page": 2,
+      "evidence": "A fault is a crack"
+    },
+    {
+      "id": "earthquake",
+      "label": "earthquake",
+      "aliases": [
+        "earthquakes"
+      ],
+      "required": true,
+      "page": 3,
+      "evidence": "An earthquake is a sudden slip along a fault."
+    },
+    {
+      "id": "magnitude",
+      "label": "magnitude",
+      "aliases": [],
+      "required": true,
+      "page": 3,
+      "evidence": "The magnitude is a number for the energy"
+    },
+    {
+      "id": "tsunami",
+      "label": "tsunami",
+      "aliases": [
+        "tsunamis"
+      ],
+      "required": true,
+      "page": 3,
+      "evidence": "A tsunami is a series of long waves."
+    },
+    {
+      "id": "stress",
+      "label": "stress",
+      "aliases": [],
+      "required": false,
+      "page": 3,
+      "evidence": "stress grew"
+    }
+  ],
+  "links": [
+    {
+      "prerequisite": "mantle",
+      "dependent": "crust",
+      "why": "The crust floats on the mantle.",
+      "evidence": "layer that floats on the mantle"
+    },
+    {
+      "prerequisite": "mantle",
+      "dependent": "convection",
+      "why": "Convection happens in the mantle.",
+      "evidence": "circulation of hot rock in the mantle"
+    },
+    {
+      "prerequisite": "crust",
+      "dependent": "tectonic-plate",
+      "why": "A plate is a piece of the crust.",
+      "evidence": "A tectonic plate is a large piece of the crust."
+    },
+    {
+      "prerequisite": "convection",
+      "dependent": "tectonic-plate",
+      "why": "Convection moves the plates.",
+      "evidence": "Convection moves the plates"
+    },
+    {
+      "prerequisite": "tectonic-plate",
+      "dependent": "fault",
+      "why": "Plates slide past each other at a fault.",
+      "evidence": "where two tectonic plates or blocks of rock slide past each other"
+    },
+    {
+      "prerequisite": "fault",
+      "dependent": "earthquake",
+      "why": "An earthquake is a slip along a fault.",
+      "evidence": "a sudden slip along a fault"
+    },
+    {
+      "prerequisite": "earthquake",
+      "dependent": "magnitude",
+      "why": "Magnitude describes an earthquake.",
+      "evidence": "the energy released by an earthquake"
+    },
+    {
+      "prerequisite": "earthquake",
+      "dependent": "tsunami",
+      "why": "An earthquake can start a tsunami.",
+      "evidence": "It can be started by a strong earthquake"
+    }
+  ],
+  "acceptable_links": [
+    {
+      "prerequisite": "stress",
+      "dependent": "earthquake",
+      "why": "Stress grows before the slip."
+    },
+    {
+      "prerequisite": "fault",
+      "dependent": "stress",
+      "why": "Stress grows where the rock is stuck."
+    },
+    {
+      "prerequisite": "magnitude",
+      "dependent": "tsunami",
+      "why": "Only strong earthquakes start one."
+    }
+  ]
+}

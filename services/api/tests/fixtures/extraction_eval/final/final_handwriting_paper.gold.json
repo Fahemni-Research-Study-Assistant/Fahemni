@@ -1,0 +1,96 @@
+{
+  "schema_version": "1.0",
+  "labelled_by": "prepared as a draft, checked by Rama",
+  "labelled_on": "2026-12-29",
+  "paper": "final_handwriting_paper.pdf",
+  "title": "One Network, Three Kinds of Handwriting",
+  "paper_answers": {
+    "task": {
+      "value": "handwritten word recognition",
+      "aliases": [
+        "handwriting recognition"
+      ],
+      "match": "contains",
+      "page": 1,
+      "evidence": "This paper is about handwritten word recognition."
+    },
+    "optimizer": {
+      "value": "Adagrad",
+      "aliases": [],
+      "match": "equal",
+      "page": 2,
+      "evidence": "optimise its weights with Adagrad"
+    }
+  },
+  "experiments": [
+    {
+      "model": {
+        "value": "InkNet",
+        "aliases": [],
+        "match": "equal",
+        "page": 3,
+        "evidence": "The accuracy of InkNet is 97.1% on DeskNotes, 89.4% on Envelopes and 76.0% on OldLetters."
+      },
+      "dataset": {
+        "value": "DeskNotes",
+        "aliases": [],
+        "match": "equal",
+        "page": 3,
+        "evidence": "The accuracy of InkNet is 97.1% on DeskNotes, 89.4% on Envelopes and 76.0% on OldLetters."
+      },
+      "accuracy": {
+        "value": "97.1%",
+        "aliases": [],
+        "match": "equal",
+        "page": 3,
+        "evidence": "The accuracy of InkNet is 97.1% on DeskNotes, 89.4% on Envelopes and 76.0% on OldLetters."
+      }
+    },
+    {
+      "model": {
+        "value": "InkNet",
+        "aliases": [],
+        "match": "equal",
+        "page": 3,
+        "evidence": "The accuracy of InkNet is 97.1% on DeskNotes, 89.4% on Envelopes and 76.0% on OldLetters."
+      },
+      "dataset": {
+        "value": "Envelopes",
+        "aliases": [],
+        "match": "equal",
+        "page": 3,
+        "evidence": "The accuracy of InkNet is 97.1% on DeskNotes, 89.4% on Envelopes and 76.0% on OldLetters."
+      },
+      "accuracy": {
+        "value": "89.4%",
+        "aliases": [],
+        "match": "equal",
+        "page": 3,
+        "evidence": "The accuracy of InkNet is 97.1% on DeskNotes, 89.4% on Envelopes and 76.0% on OldLetters."
+      }
+    },
+    {
+      "model": {
+        "value": "InkNet",
+        "aliases": [],
+        "match": "equal",
+        "page": 3,
+        "evidence": "The accuracy of InkNet is 97.1% on DeskNotes, 89.4% on Envelopes and 76.0% on OldLetters."
+      },
+      "dataset": {
+        "value": "OldLetters",
+        "aliases": [],
+        "match": "equal",
+        "page": 3,
+        "evidence": "The accuracy of InkNet is 97.1% on DeskNotes, 89.4% on Envelopes and 76.0% on OldLetters."
+      },
+      "accuracy": {
+        "value": "76.0%",
+        "aliases": [],
+        "match": "equal",
+        "page": 3,
+        "evidence": "The accuracy of InkNet is 97.1% on DeskNotes, 89.4% on Envelopes and 76.0% on OldLetters."
+      }
+    }
+  ]
+}

@@ -1,0 +1,80 @@
+{
+  "schema_version": "1.0",
+  "labelled_by": "prepared as a draft, checked by Rama",
+  "labelled_on": "2026-12-29",
+  "paper": "2507.19557v1.pdf",
+  "title": "Joint Feature and Output Distillation for Low-complexity Acoustic Scene Classification",
+  "paper_answers": {
+    "task": {
+      "value": "acoustic scene classification",
+      "aliases": [
+        "ASC"
+      ],
+      "match": "contains",
+      "page": 1,
+      "evidence": "Acoustic Scene Classification (ASC) aims to identify"
+    },
+    "dataset": {
+      "value": "TAU Urban Acoustic Scenes 2022 Mobile",
+      "aliases": [],
+      "match": "contains",
+      "page": 1,
+      "evidence": "TAU Urban Acoustic Scenes 2022 Mobile dataset (development set)"
+    }
+  },
+  "experiments": [
+    {
+      "model": {
+        "value": "S1",
+        "aliases": [
+          "CP-Mobile",
+          "CP-Mobile (S1)",
+          "S1 (CP-Mobile)",
+          "Li NTU task1 1",
+          "S1 (Li NTU task1 1)",
+          "system S1"
+        ],
+        "match": "equal",
+        "page": 3,
+        "evidence": "S1 and S2 achieved 58.80% and 59.30% accuracy"
+      },
+      "accuracy": {
+        "value": "58.80%",
+        "aliases": [
+          "58.8%"
+        ],
+        "match": "equal",
+        "page": 3,
+        "evidence": "S1 and S2 achieved 58.80% and 59.30% accuracy"
+      }
+    },
+    {
+      "model": {
+        "value": "S2",
+        "aliases": [
+          "CP-Mobile",
+          "CP-Mobile (S2)",
+          "S2 (CP-Mobile)",
+          "Li NTU task1 2",
+          "S2 (Li NTU task1 2)",
+          "system S2"
+        ],
+        "match": "equal",
+        "page": 3,
+        "evidence": "S1 and S2 achieved 58.80% and 59.30% accuracy"
+      },
+      "accuracy": {
+        "value": "59.30%",
+        "aliases": [
+          "59.3%"
+        ],
+        "match": "equal",
+        "page": 3,
+        "evidence": "S1 and S2 achieved 58.80% and 59.30% accuracy"
+      }
+    }
+  ],
+  "absent": {
+    "optimizer": "The report never names an optimizer."
+  }
+}

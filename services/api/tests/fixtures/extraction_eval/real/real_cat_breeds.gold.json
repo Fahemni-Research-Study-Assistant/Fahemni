@@ -1,0 +1,62 @@
+{
+  "schema_version": "1.0",
+  "labelled_by": "prepared as a draft, checked by Rama",
+  "labelled_on": "2026-12-29",
+  "paper": "2602.07534v1.pdf",
+  "title": "Fine-Grained Cat Breed Recognition with Global Context Vision Transformer",
+  "paper_answers": {
+    "task": {
+      "value": "cat breed classification",
+      "aliases": [
+        "cat breed recognition",
+        "cat breed identification",
+        "classifying cat breeds",
+        "identification of cat breeds"
+      ],
+      "match": "contains",
+      "page": 1,
+      "evidence": "Cat breed classification is a challenging"
+    },
+    "optimizer": {
+      "value": "AdamW",
+      "aliases": [],
+      "match": "equal",
+      "page": 3,
+      "evidence": "the AdamW optimizer"
+    }
+  },
+  "experiments": [
+    {
+      "model": {
+        "value": "GCViT-Tiny",
+        "aliases": [
+          "GCViT",
+          "GCViT-Tiny (Transformer)",
+          "Global Context Vision Transformer",
+          "Global Context Vision Transformer (GCViT)",
+          "Global Context Vision Transformer (GCViT) architecture-tiny"
+        ],
+        "match": "equal",
+        "page": 5,
+        "evidence": "Our GCViT-Tiny model achieved the highest test accuracy"
+      },
+      "dataset": {
+        "value": "Oxford-IIIT Pet",
+        "aliases": [],
+        "match": "contains",
+        "page": 5,
+        "evidence": "on the Oxford-IIIT Pet dataset"
+      },
+      "accuracy": {
+        "value": "92.00%",
+        "aliases": [
+          "92%",
+          "0.92"
+        ],
+        "match": "equal",
+        "page": 5,
+        "evidence": "highest test accuracy of 92.00%"
+      }
+    }
+  ]
+}

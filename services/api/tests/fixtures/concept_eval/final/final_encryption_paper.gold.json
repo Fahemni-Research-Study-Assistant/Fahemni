@@ -1,0 +1,197 @@
+{
+  "schema_version": "1.0",
+  "labelled_by": "prepared as a draft, checked by Rama",
+  "labelled_on": "2026-12-29",
+  "paper": "final_encryption_paper.pdf",
+  "title": "Keeping a Message Secret",
+  "concepts": [
+    {
+      "id": "plaintext",
+      "label": "plaintext",
+      "aliases": [],
+      "required": true,
+      "page": 1,
+      "evidence": "The plaintext is the message that we want to protect."
+    },
+    {
+      "id": "ciphertext",
+      "label": "ciphertext",
+      "aliases": [],
+      "required": true,
+      "page": 1,
+      "evidence": "The ciphertext is the unreadable form of the plaintext."
+    },
+    {
+      "id": "key",
+      "label": "key",
+      "aliases": [
+        "keys",
+        "secret key"
+      ],
+      "required": true,
+      "page": 1,
+      "evidence": "A key is a secret number"
+    },
+    {
+      "id": "encryption",
+      "label": "encryption",
+      "aliases": [],
+      "required": true,
+      "page": 2,
+      "evidence": "Encryption uses a key to turn the plaintext"
+    },
+    {
+      "id": "decryption",
+      "label": "decryption",
+      "aliases": [],
+      "required": true,
+      "page": 2,
+      "evidence": "Decryption is the reverse of encryption."
+    },
+    {
+      "id": "symmetric-encryption",
+      "label": "symmetric encryption",
+      "aliases": [],
+      "required": true,
+      "page": 2,
+      "evidence": "Symmetric encryption is a kind of encryption"
+    },
+    {
+      "id": "public-key-encryption",
+      "label": "public key encryption",
+      "aliases": [],
+      "required": true,
+      "page": 3,
+      "evidence": "Public-key encryption solves this problem"
+    },
+    {
+      "id": "digital-signature",
+      "label": "digital signature",
+      "aliases": [
+        "digital signatures",
+        "signature"
+      ],
+      "required": true,
+      "page": 3,
+      "evidence": "A digital signature is built with public-key"
+    },
+    {
+      "id": "certificate",
+      "label": "certificate",
+      "aliases": [
+        "certificates",
+        "digital certificate"
+      ],
+      "required": true,
+      "page": 3,
+      "evidence": "A certificate is a digital signature by a trusted office."
+    },
+    {
+      "id": "public-key",
+      "label": "public key",
+      "aliases": [
+        "public keys"
+      ],
+      "required": false,
+      "page": 3,
+      "evidence": "a public key really belongs"
+    }
+  ],
+  "links": [
+    {
+      "prerequisite": "plaintext",
+      "dependent": "ciphertext",
+      "why": "Ciphertext is a form of the plaintext.",
+      "evidence": "the unreadable form of the plaintext"
+    },
+    {
+      "prerequisite": "key",
+      "dependent": "encryption",
+      "why": "Encryption uses a key.",
+      "evidence": "Encryption uses a key"
+    },
+    {
+      "prerequisite": "plaintext",
+      "dependent": "encryption",
+      "why": "Encryption changes the plaintext.",
+      "evidence": "turn the plaintext into the ciphertext"
+    },
+    {
+      "prerequisite": "encryption",
+      "dependent": "decryption",
+      "why": "Decryption reverses encryption.",
+      "evidence": "Decryption is the reverse of encryption."
+    },
+    {
+      "prerequisite": "encryption",
+      "dependent": "symmetric-encryption",
+      "why": "It is a kind of encryption.",
+      "evidence": "Symmetric encryption is a kind of encryption"
+    },
+    {
+      "prerequisite": "symmetric-encryption",
+      "dependent": "public-key-encryption",
+      "why": "It solves the problem of sharing one key.",
+      "evidence": "Public-key encryption solves this problem with a pair of keys."
+    },
+    {
+      "prerequisite": "public-key-encryption",
+      "dependent": "digital-signature",
+      "why": "A signature is built with it.",
+      "evidence": "A digital signature is built with public-key encryption"
+    },
+    {
+      "prerequisite": "digital-signature",
+      "dependent": "certificate",
+      "why": "A certificate is a signature.",
+      "evidence": "A certificate is a digital signature"
+    }
+  ],
+  "acceptable_links": [
+    {
+      "prerequisite": "ciphertext",
+      "dependent": "encryption",
+      "why": "Encryption produces the ciphertext."
+    },
+    {
+      "prerequisite": "encryption",
+      "dependent": "ciphertext",
+      "why": "The ciphertext comes from encryption."
+    },
+    {
+      "prerequisite": "ciphertext",
+      "dependent": "decryption",
+      "why": "Decryption starts from the ciphertext."
+    },
+    {
+      "prerequisite": "key",
+      "dependent": "ciphertext",
+      "why": "The key controls the result."
+    },
+    {
+      "prerequisite": "key",
+      "dependent": "public-key",
+      "why": "A public key is a key."
+    },
+    {
+      "prerequisite": "public-key",
+      "dependent": "public-key-encryption",
+      "why": "It uses a public key."
+    },
+    {
+      "prerequisite": "public-key-encryption",
+      "dependent": "public-key",
+      "why": "The public key belongs to it."
+    },
+    {
+      "prerequisite": "public-key",
+      "dependent": "digital-signature",
+      "why": "Everybody checks with the public key."
+    },
+    {
+      "prerequisite": "public-key",
+      "dependent": "certificate",
+      "why": "A certificate confirms a public key."
+    }
+  ]
+}

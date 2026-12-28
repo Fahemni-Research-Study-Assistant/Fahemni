@@ -1,0 +1,16 @@
+{
+  "schema_version": "1.0",
+  "labelled_by": "prepared as a draft, checked by Rama",
+  "labelled_on": "2026-12-29",
+  "paper": "final_chatbot_paper.pdf",
+  "title": "What Should We Ask of a Teaching Chatbot?",
+  "absent": {
+    "model": "The essay evaluates no model.",
+    "dataset": "The essay uses no dataset.",
+    "accuracy": "The essay reports no result.",
+    "optimizer": "The essay trains nothing."
+  },
+  "ignored": {
+    "task": "An essay has a topic rather than a task."
+  }
+}

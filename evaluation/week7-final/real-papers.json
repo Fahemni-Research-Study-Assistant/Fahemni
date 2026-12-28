@@ -1,0 +1,37 @@
+{
+  "2411.10713v1.pdf": {
+    "title": "A Regularized LSTM Method for Detecting Fake News Articles",
+    "authors": "Tanjina Sultana Camelia, Faizur Rahman Fahim, Md. Musfique Anwar",
+    "url": "https://arxiv.org/pdf/2411.10713v1",
+    "license": "CC BY 4.0",
+    "sha256": "1541c37c0a0124e3dbe9a1111ce863769654b4d80dc57f1d1d2d863554ddf028"
+  },
+  "2507.19557v1.pdf": {
+    "title": "Joint Feature and Output Distillation for Low-complexity Acoustic Scene Classification",
+    "authors": "Haowen Li, Ziyi Yang, Mou Wang, Ee-Leng Tan, Junwei Yeow, Santi Peksi, Woon-Seng Gan",
+    "url": "https://arxiv.org/pdf/2507.19557v1",
+    "license": "CC BY 4.0",
+    "sha256": "8c9a2ee2b21d1da75ac314c9925b076d71a7be8a44d584a9d7e71453eda1872e"
+  },
+  "2510.11243v1.pdf": {
+    "title": "Nepali Sign Language Characters Recognition: Dataset Development and Deep Learning Approaches",
+    "authors": "Birat Poudel, Satyam Ghimire, Sijan Bhattarai, Saurav Bhandari, Suramya Sharma Dahal",
+    "url": "https://arxiv.org/pdf/2510.11243v1",
+    "license": "CC BY 4.0",
+    "sha256": "f4b8d4aa90ca4431a4a142649ec11ebdb8f6e7a53803895973a2d2a5b64736da"
+  },
+  "2602.07534v1.pdf": {
+    "title": "Fine-Grained Cat Breed Recognition with Global Context Vision Transformer",
+    "authors": "Mowmita Parvin Hera, Md. Shahriar Mahmud Kallol, Shohanur Rahman Nirob, Md. Badsha Bulbul, Jubayer Ahmed, M. Zohurul Islam, Hazrat Ali, Mohammad Farhad Bulbul",
+    "url": "https://arxiv.org/pdf/2602.07534v1",
+    "license": "CC BY 4.0",
+    "sha256": "f8ae5a263e043c6dbf4b70911a97616ba484cf4f3b1a1b23444980332884e3c0"
+  },
+  "2606.08826v1.pdf": {
+    "title": "Classifying galaxies in the Galaxy10 DECals dataset using Inception and Residual CNNs",
+    "authors": "Lanz Anthonee A. Lagman, Prospero C. Naval, Jr., Reinabelle C. Reyes",
+    "url": "https://arxiv.org/pdf/2606.08826v1",
+    "license": "CC BY 4.0",
+    "sha256": "3f629251930fe56c8a3ed60477c43c003580d0d12b8e02e6cabcd749917dc01a"
+  }
+}

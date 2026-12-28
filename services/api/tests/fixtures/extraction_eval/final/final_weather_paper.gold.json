@@ -1,0 +1,42 @@
+{
+  "schema_version": "1.0",
+  "labelled_by": "prepared as a draft, checked by Rama",
+  "labelled_on": "2026-12-29",
+  "paper": "final_weather_paper.pdf",
+  "title": "Tomorrow's Temperature from Yesterday's Measurements",
+  "paper_answers": {
+    "task": {
+      "value": "temperature forecasting",
+      "aliases": [
+        "temperature prediction"
+      ],
+      "match": "contains",
+      "page": 1,
+      "evidence": "The task is temperature forecasting"
+    },
+    "model": {
+      "value": "SkyCast",
+      "aliases": [],
+      "match": "equal",
+      "page": 3,
+      "evidence": "SkyCast has a mean absolute error of 1.8 degrees"
+    },
+    "dataset": {
+      "value": "NordicStations",
+      "aliases": [],
+      "match": "equal",
+      "page": 3,
+      "evidence": "On NordicStations, SkyCast has"
+    },
+    "optimizer": {
+      "value": "AdamW",
+      "aliases": [],
+      "match": "equal",
+      "page": 2,
+      "evidence": "It was trained with AdamW"
+    }
+  },
+  "absent": {
+    "accuracy": "The paper reports an error in degrees, not an accuracy."
+  }
+}
