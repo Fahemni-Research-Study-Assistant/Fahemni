@@ -17,7 +17,6 @@ from .synth import (
     SynthesisUnavailableError,
 )
 
-
 MAX_AUDIO_BYTES = 25 * 1024 * 1024
 MP3_BITRATE = "64k"
 

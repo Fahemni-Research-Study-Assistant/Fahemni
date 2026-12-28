@@ -8,16 +8,14 @@ import subprocess
 from pathlib import Path
 
 import pytest
-
+from app.audio.piper_synth import (
+    PiperSynthesizer,
+    create_synthesizer,
+)
 from app.audio.synth import (
     AudioInput,
     SynthesisError,
     SynthesisUnavailableError,
-)
-
-from app.audio.piper_synth import (
-    PiperSynthesizer,
-    create_synthesizer,
 )
 
 

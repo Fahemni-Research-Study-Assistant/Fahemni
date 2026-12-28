@@ -15,12 +15,12 @@ from uuid import UUID, uuid4
 import pytest
 from app.audio import dispatch, worker
 from app.audio.synth import FakeSynthesizer, SpeechResult, SynthesisError, silent_wav
+from app.audio.worker import heartbeat_seconds
 from app.models import Paper, Passage
 from app.services import workflow_store as store
 from app.workflow_models import WorkflowJob
 from app.workflow_schemas import ClaimWrite
 from redis.exceptions import RedisError
-from app.audio.worker import heartbeat_seconds
 
 PAGES = ["Gradient descent lowers the loss step by step.",
          "The learning rate sets the size of each step."]

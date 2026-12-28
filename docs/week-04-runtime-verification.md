@@ -1,6 +1,6 @@
 # Week 4 — Runtime Verification
 
-Issue: #20  
+Issue: #20
 Pull request: #80
 
 ## Environment
@@ -350,3 +350,31 @@ All documented read-aloud runtime verification scenarios have been completed suc
 React Flow rendering and interaction have also been verified successfully.
 
 The remaining podcast synthesis limitation is explicitly distinguished from the completed read-aloud implementation and automated podcast contract verification.
+
+## Final post-merge integration verification
+
+Verified: December 28, 2026.
+
+- Latest integrated main commit: `246e124`.
+- Integration merge commit: `53eb8d3`.
+- Commits behind main at verification: 0.
+- All three reviewer-requested Ruff import errors corrected.
+- Remaining Markdown trailing whitespace corrected.
+- Git whitespace validation passed.
+- Fresh PostgreSQL database migrations passed.
+- Targeted integration tests: 139 passed in 51.13 seconds.
+- Failed tests: 0.
+
+The test suite covered audio jobs, audio persistence,
+Piper synthesis, audio recovery, automatic recovery,
+monitoring, readiness and podcast generation contracts.
+
+Tests were executed using isolated PostgreSQL and Redis
+containers with the latest merged application source.
+
+The existing Docker worker image was reused, with the
+new Prometheus dependency installed in a disposable
+test container. The application database and saved
+recordings were not modified by these tests.
+
+Final GitHub CI verification remains pending.
