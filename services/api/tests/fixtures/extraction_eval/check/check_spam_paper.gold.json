@@ -1,0 +1,82 @@
+{
+  "schema_version": "1.0",
+  "labelled_by": "draft, not yet checked by a person",
+  "labelled_on": "2026-12-26",
+  "paper": "check_spam_paper.pdf",
+  "title": "Simple Filters for Unwanted Messages",
+  "paper_answers": {
+    "task": {
+      "value": "spam detection",
+      "aliases": [],
+      "match": "contains",
+      "page": 1,
+      "evidence": "The task is spam detection"
+    },
+    "dataset": {
+      "value": "MailBox-9",
+      "aliases": [
+        "MailBox-9 collection"
+      ],
+      "match": "equal",
+      "page": 2,
+      "evidence": "tested on the MailBox-9 collection"
+    }
+  },
+  "experiments": [
+    {
+      "model": {
+        "value": "naive Bayes",
+        "aliases": [
+          "naive Bayes filter"
+        ],
+        "match": "equal",
+        "page": 3,
+        "evidence": "A naive Bayes filter classifies 88.0%"
+      },
+      "accuracy": {
+        "value": "88.0%",
+        "aliases": [
+          "88%"
+        ],
+        "match": "equal",
+        "page": 3,
+        "evidence": "A naive Bayes filter classifies 88.0%"
+      }
+    },
+    {
+      "model": {
+        "value": "decision tree",
+        "aliases": [],
+        "match": "equal",
+        "page": 3,
+        "evidence": "A decision tree reaches an accuracy of 85.4%."
+      },
+      "accuracy": {
+        "value": "85.4%",
+        "aliases": [],
+        "match": "equal",
+        "page": 3,
+        "evidence": "A decision tree reaches an accuracy of 85.4%."
+      }
+    },
+    {
+      "model": {
+        "value": "random forest",
+        "aliases": [],
+        "match": "equal",
+        "page": 3,
+        "evidence": "is obtained by a random forest"
+      },
+      "accuracy": {
+        "value": "92.6%",
+        "aliases": [],
+        "match": "equal",
+        "page": 3,
+        "evidence": "The best accuracy, 92.6%"
+      }
+    }
+  ],
+  "absent": {
+    "optimizer": "The paper never names an optimizer."
+  }
+}

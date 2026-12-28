@@ -17,6 +17,7 @@ from app.audio_models import AudioRecord
 from app.models import Job
 from app.routers.study import StudyDB
 from app.services import workflow_store as store
+from app.services.submission import mark_submitted
 from app.workflow_models import WorkflowJob
 from app.workflow_schemas import RetryWrite
 
@@ -44,7 +45,8 @@ def run_audio(audio_id: UUID, db: StudyDB):
         raise HTTPException(409, "This audio request failed; use /retry to run it again.")
     todo = [(job.job_id, workflow.revision)] if dispatch.runnable(job, workflow, store.now(db)) \
         else []
-    db.commit()  # nothing changed; end the transaction before talking to Redis
+    mark_submitted(db, [job_id for job_id, _ in todo])
+    db.commit()  # before talking to Redis: a lost queue can then be restored
     rq_ids = _enqueue(todo)
     return {"audio_id": str(audio_id), "job_id": str(job.job_id), "status": job.status,
             "enqueued": bool(todo), "rq_job_ids": rq_ids}
@@ -102,6 +104,7 @@ def recover_audio_jobs(db: StudyDB, limit: int = Query(500, ge=1, le=500)):
     queued twice, and the database lease lets only one worker run each job.
     """
     todo = dispatch.waiting_audio_jobs(db, store.now(db), limit=limit)
+    mark_submitted(db, [job_id for job_id, _ in todo])
     db.commit()
     rq_ids = _enqueue(todo)
     return {"enqueued": [str(job_id) for job_id, _ in todo], "rq_job_ids": rq_ids}

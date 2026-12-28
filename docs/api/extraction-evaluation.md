@@ -1,5 +1,8 @@
 # Extraction evaluation: precision, recall and F1
 
+> Scores after the Week 6 fixes: `week6-extraction-concept-fixes.md`. The scores below are
+> the earlier baseline.
+
 Week 5, GitHub #23 (owner: Rama). Measures how well the batch extraction worker
 (`batch-extraction.md`) finds the right values, by comparing its output with
 hand-made answer keys. The interruption and duplicate checks of #23 are in

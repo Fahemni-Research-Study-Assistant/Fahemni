@@ -6,7 +6,7 @@ from typing import Literal
 
 from pydantic import BaseModel, ConfigDict, Field, ValidationError
 
-PROMPT_VERSION = "concepts-v3"
+PROMPT_VERSION = "concepts-v4"
 
 SYSTEM_PROMPT = """You help a student understand a research paper.
 You receive passages from ONE paper, each labelled like [passage_id=P1 page=1].
@@ -30,7 +30,8 @@ every concept that builds on another one; most papers have several such links.
 Do not create circular prerequisites.
 
 Rules:
-- Return between 3 and 12 concepts.
+- Return between 3 and 12 concepts. Go through the paper from start to end and include
+  every idea that it defines, explains or names in a heading, not only the main one.
 - Concepts are ideas from the paper's subject. Never use words from these
   instructions or the JSON field names (such as "prerequisite" or "relevance") as concepts.
 - Reply with JSON only.
@@ -50,6 +51,48 @@ Example reply for a DIFFERENT paper (shows the format only; do not copy it):
    "importance": 5,
    "evidence": [{"passage_id": "P2", "quote": "photosynthesis rates fell by half under shade"}]}],
  "prerequisites": [{"prerequisite": "chlorophyll", "dependent": "photosynthesis"}]}"""
+
+
+# Second question, asked after the concepts are known. In the first reply Qwen 3B names
+# good concepts but few links; asked about one concept at a time, it finds more.
+LINKS_PROMPT_VERSION = "concept-links-v1"
+
+LINKS_SYSTEM_PROMPT = """You help a student decide in which order to learn concepts.
+You receive passages from ONE paper and a list of concepts from that paper.
+For EVERY concept in the list, name the other concepts that are needed to understand it
+("needs"): the ones the paper uses to define, calculate or explain it.
+- Give the direct needs only: if C is explained with B, and B with A, then C needs B.
+- If B needs A, then A does not need B.
+- Use an empty list for a concept that needs no other concept in the list.
+- Use only names from the list. Reply with JSON only.
+
+Example for a DIFFERENT paper with the concepts light, chlorophyll and photosynthesis:
+{"light": [], "chlorophyll": ["light"], "photosynthesis": ["chlorophyll", "light"]}"""
+
+
+def links_schema(names: list[str]) -> dict:
+    """One required list per concept, holding only names of other concepts."""
+    return {
+        "type": "object",
+        "properties": {name: {"type": "array", "maxItems": 3, "items": {
+            "type": "string", "enum": [other for other in names if other != name]}}
+            for name in names},
+        "required": names,
+        "additionalProperties": False,
+    }
+
+
+def build_links_prompt(names: list[str], paper_text: str) -> str:
+    return "Concepts:\n" + "\n".join(f"- {name}" for name in names) + "\n\n" + paper_text
+
+
+def parse_links(raw, names: list[str]) -> list["DraftPrerequisite"]:
+    """{"dependent": ["prerequisite", ...]} -> links. Other keys and values are ignored."""
+    if not isinstance(raw, dict) or not any(isinstance(raw.get(n), list) for n in names):
+        raise ReplyFormatError("The model reply has no list of needs per concept.")
+    return [DraftPrerequisite(prerequisite=need, dependent=name)
+            for name in names if isinstance(raw.get(name), list)
+            for need in raw[name] if isinstance(need, str) and need in names and need != name]
 
 
 class DraftEvidence(BaseModel):

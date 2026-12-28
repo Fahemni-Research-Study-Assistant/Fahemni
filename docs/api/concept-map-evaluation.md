@@ -1,5 +1,8 @@
 # Concept-map evaluation: answer keys and scoring
 
+> Scores after the Week 6 fixes: `week6-extraction-concept-fixes.md`. The scores below are
+> the earlier baseline.
+
 Week 4, GitHub #18 (owner: Rama), second task: "Map relationship evaluation
 fixtures". Week 2 showed by eye that the concept graph had few prerequisite links.
 This work makes that **measurable**: hand-labelled answer keys for three sample
