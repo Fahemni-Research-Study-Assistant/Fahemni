@@ -1,0 +1,656 @@
+"use client";
+
+import { useEffect, useRef, useState } from "react";
+import { Headphones } from "lucide-react";
+
+import AudioPlayer from "./AudioPlayer";
+import {
+  resolvePdfAudioSelection,
+  type AudioSelection,
+} from "../audioSelection";
+
+import type {
+  ResolvedAudioSource,
+} from "../audioApi";
+
+import {
+  AudioApiError,
+  createAudioRecord,
+  getAudioProgress,
+  getAudioRecord,
+  listAudioRecords,
+  loadWholePaperSource,
+  makeAudioRequest,
+  newAudioRequestKey,
+  retryAudio,
+  runAudio,
+  type AudioProgress,
+  type AudioRecord,
+  type AudioWrite,
+} from "../audioApi";
+
+type Props = {
+  paperId: string;
+  selection: AudioSelection | null;
+  onClearSelection: () => void;
+};
+
+type SourcePreview = {
+  selection: AudioSelection;
+  source?: ResolvedAudioSource;
+  error?: string;
+};
+
+const POLL_INTERVAL = 1500;
+
+function errorMessage(error: unknown): string {
+  return error instanceof Error
+    ? error.message
+    : "An unexpected audio error occurred.";
+}
+
+export default function AudioPanel({
+  paperId,
+  selection,
+  onClearSelection,
+}: Props) {
+  const [records, setRecords] = useState<AudioRecord[]>([]);
+  const [selected, setSelected] = useState<AudioRecord | null>(null);
+  const [progress, setProgress] = useState<AudioProgress | null>(null);
+
+  const [loading, setLoading] = useState(true);
+  const [busy, setBusy] = useState(false);
+  const [error, setError] = useState<string | null>(null);
+  const [refreshCount, setRefreshCount] = useState(0);
+  const [pollVersion, setPollVersion] = useState(0);
+
+  const lifecycle = useRef<AbortController | null>(null);
+  const [pendingRequest, setPendingRequest] =
+  useState<AudioWrite | null>(null);
+  const actionLock = useRef(false);
+  const [preview, setPreview] =
+  useState<SourcePreview | null>(null);
+
+const currentPreview =
+  preview?.selection === selection
+    ? preview
+    : null;
+
+  useEffect(() => {
+    const controller = new AbortController();
+
+    lifecycle.current = controller;
+
+    return () => controller.abort();
+  }, [paperId]);
+
+  useEffect(() => {
+    const controller = new AbortController();
+
+    async function load() {
+      try {
+        const saved = await listAudioRecords(
+          paperId,
+          controller.signal
+        );
+
+        if (controller.signal.aborted) return;
+
+        setRecords(
+          saved.filter(
+            (record) =>
+              record.paper_id === paperId &&
+              record.kind === "read_aloud"
+          )
+        );
+      } catch (error) {
+        if (!controller.signal.aborted) {
+          setError(errorMessage(error));
+        }
+      } finally {
+        if (!controller.signal.aborted) {
+          setLoading(false);
+        }
+      }
+    }
+
+    void load();
+
+    return () => controller.abort();
+  }, [paperId, refreshCount]);
+
+  const audioId = selected?.audio_id;
+  const status = selected?.job.status;
+
+  useEffect(() => {
+    if (
+      !audioId ||
+      status === "finished" ||
+      status === "failed"
+    ) {
+      return;
+    }
+
+    const controller = new AbortController();
+
+    let timer: ReturnType<typeof setTimeout>;
+
+    async function poll() {
+      try {
+        const update = await getAudioProgress(
+          audioId!,
+          controller.signal
+        );
+
+        if (controller.signal.aborted) return;
+
+        if (update.audio_id !== audioId) {
+          throw new Error("Unexpected audio progress response.");
+        }
+
+        setProgress(update);
+
+        if (
+          update.status === "finished" ||
+          update.status === "failed"
+        ) {
+          const record = await getAudioRecord(
+            audioId!,
+            controller.signal
+          );
+
+          if (controller.signal.aborted) return;
+
+          if (
+            record.paper_id !== paperId ||
+            record.audio_id !== audioId
+          ) {
+            throw new Error("Unexpected audio recording.");
+          }
+
+          setSelected(record);
+
+          setRecords((previous) =>
+            previous.map((item) =>
+              item.audio_id === record.audio_id
+                ? record
+                : item
+            )
+          );
+
+          return;
+        }
+
+        timer = setTimeout(poll, POLL_INTERVAL);
+      } catch (error) {
+        if (!controller.signal.aborted) {
+          setError(errorMessage(error));
+        }
+      }
+    }
+
+    void poll();
+
+    return () => {
+      controller.abort();
+      clearTimeout(timer);
+    };
+  }, [audioId, status, paperId, pollVersion]);
+
+  useEffect(() => {
+    if (!selection || selection.paperId !== paperId) return;
+    const controller = new AbortController();
+
+  async function resolve() {
+    try {
+      const source = await resolvePdfAudioSelection(
+        selection!,
+        controller.signal
+      );
+
+      if (controller.signal.aborted) return;
+
+      setPreview({
+        selection: selection!,
+        source,
+      });
+    } catch (error) {
+      if (controller.signal.aborted) return;
+
+      setPreview({
+        selection: selection!,
+        error: errorMessage(error),
+      });
+    }
+  }
+
+  void resolve();
+
+  return () => controller.abort();
+}, [selection, paperId]);
+
+  function rememberRecord(record: AudioRecord) {
+    if (record.paper_id !== paperId) {
+      throw new Error("Recording belongs to another paper.");
+    }
+
+    setSelected(record);
+
+    setRecords((previous) => [
+      record,
+      ...previous.filter(
+        (item) => item.audio_id !== record.audio_id
+      ),
+    ]);
+  }
+
+
+async function generate() {
+  const signal = lifecycle.current?.signal;
+
+  if (!signal || signal.aborted || actionLock.current) {
+    return;
+  }
+
+  if (
+    !pendingRequest &&
+    selection &&
+    !currentPreview?.source
+  ) {
+    return;
+  }
+
+  actionLock.current = true;
+  setBusy(true);
+  setError(null);
+  setProgress(null);
+
+  try {
+    let request = pendingRequest;
+
+    if (!request) {
+      const source = selection
+        ? currentPreview!.source!
+        : await loadWholePaperSource(paperId, signal);
+
+      if (signal.aborted) return;
+
+      request = makeAudioRequest(
+        source,
+        selection?.kind ?? "paper",
+        newAudioRequestKey()
+      );
+
+      setPendingRequest(request);
+    }
+
+    const record = await createAudioRecord(
+      paperId,
+      request,
+      signal
+    );
+
+    if (signal.aborted) return;
+
+    rememberRecord(record);
+    setPendingRequest(null);
+
+    if (record.job.status === "queued") {
+      await runAudio(record.audio_id, signal);
+    }
+
+    if (!signal.aborted) {
+      setPollVersion((previous) => previous + 1);
+    }
+  } catch (error) {
+    if (signal.aborted) return;
+
+    if (
+      error instanceof AudioApiError &&
+      [400, 404, 409, 413, 415, 422].includes(error.status)
+    ) {
+      setPendingRequest(null);
+    }
+
+    setError(errorMessage(error));
+  } finally {
+    if (!signal.aborted) {
+      actionLock.current = false;
+      setBusy(false);
+    }
+  }
+}
+
+
+  async function resumeOrRetry() {
+    const signal = lifecycle.current?.signal;
+
+    if (
+      !selected ||
+      !signal ||
+      signal.aborted ||
+      actionLock.current
+    ) {
+      return;
+    }
+
+    actionLock.current = true;
+    setBusy(true);
+    setError(null);
+
+    try {
+      // Read fresh durable state before choosing an action.
+      const current = await getAudioRecord(
+        selected.audio_id,
+        signal
+      );
+
+      if (signal.aborted) return;
+
+      if (current.paper_id !== paperId) {
+        throw new Error("Recording belongs to another paper.");
+      }
+
+      if (current.job.status === "failed") {
+        await retryAudio(current.audio_id, signal);
+      } else if (current.job.status === "queued") {
+        await runAudio(current.audio_id, signal);
+      }
+
+      if (signal.aborted) return;
+
+      const updated = await getAudioRecord(
+        current.audio_id,
+        signal
+      );
+
+      if (signal.aborted) return;
+
+      rememberRecord(updated);
+      setProgress(null);
+      setPollVersion((previous) => previous + 1);
+    } catch (error) {
+      if (!signal.aborted) {
+        setError(errorMessage(error));
+      }
+    } finally {
+      if (!signal.aborted) {
+        actionLock.current = false;
+        setBusy(false);
+      }
+    }
+  }
+
+  const active =
+    selected?.job.status === "queued" ||
+    selected?.job.status === "started";
+
+  const percent = Math.max(
+    0,
+    Math.min(100, progress?.percent ?? 0)
+  );
+
+  return (
+    <section className="fa-study-card">
+      <div className="flex items-center gap-2">
+        <Headphones size={18} />
+        <h3 className="fa-heading font-semibold">
+          Read aloud
+        </h3>
+      </div>
+
+      <p className="fa-muted mt-2 text-sm">
+        Generate spoken audio from your research paper
+        and listen while studying.
+      </p>
+
+
+<div className="mt-3 rounded-lg border border-[#d8cde8] p-3 text-sm">
+  <p className="fa-muted text-xs">Audio source</p>
+
+  {pendingRequest ? (
+    <>
+      <p className="font-medium">
+        Pending audio request
+      </p>
+
+      <p className="mt-1 text-xs">
+        Retry the previous request before generating
+        audio from a different source.
+      </p>
+
+      <p className="mt-2 max-h-40 overflow-y-auto whitespace-pre-wrap text-xs">
+        {pendingRequest.text}
+      </p>
+    </>
+  ) : selection ? (
+    <>
+      <p className="font-medium">
+        {selection.kind === "selection"
+          ? "Selected text"
+          : "Selected section"}
+        {" - Page "}
+        {selection.pageNumber}
+      </p>
+
+      {!currentPreview && (
+        <p role="status" className="mt-2 text-xs">
+          Resolving selected source...
+        </p>
+      )}
+
+      {currentPreview?.error && (
+        <p role="alert" className="mt-2 text-xs text-red-700">
+          {currentPreview.error}
+        </p>
+      )}
+
+      {currentPreview?.source && (
+        <>
+          <p className="fa-muted mt-2 text-xs">
+            Source preview
+          </p>
+
+          <div className="mt-1 max-h-48 overflow-y-auto whitespace-pre-wrap rounded-md bg-[#f3eff8] p-2 text-xs leading-5">
+            {currentPreview.source.text}
+          </div>
+
+          {selection.kind === "section" && (
+            <p className="fa-muted mt-2 text-xs">
+              Section boundaries are detected
+              automatically. Review the preview before
+              generating audio.
+            </p>
+          )}
+        </>
+      )}
+
+      <button
+        type="button"
+        disabled={busy}
+        onClick={onClearSelection}
+        className="mt-2 text-xs font-medium text-[#665185] underline disabled:opacity-50"
+      >
+        Use entire paper instead
+      </button>
+    </>
+  ) : (
+    <>
+      <p className="font-medium">Entire paper</p>
+
+      <p className="fa-muted mt-1 text-xs">
+        Highlight PDF text to read a selection, or
+        highlight a numbered heading to read a section.
+      </p>
+    </>
+  )}
+</div>
+
+<button
+  type="button"
+  disabled={
+    busy ||
+    active ||
+    loading ||
+    Boolean(
+      !pendingRequest &&
+      selection &&
+      !currentPreview?.source
+    )
+  }
+  onClick={() => void generate()}
+  className="mt-3 w-full rounded-lg bg-[#665185] px-3 py-2 text-sm font-medium text-white disabled:opacity-50"
+>
+  {busy
+    ? "Processing..."
+    : pendingRequest
+      ? "Retry audio request"
+      : "Generate audio"}
+</button>
+
+
+      {loading && (
+        <p role="status" className="fa-muted mt-2 text-xs">
+          Loading saved recordings...
+        </p>
+      )}
+
+      {error && (
+        <div
+          role="alert"
+          className="mt-3 rounded-lg bg-red-50 p-2 text-sm text-red-800"
+        >
+          <p>{error}</p>
+
+          <button
+            type="button"
+            className="mt-1 underline"
+            onClick={() => {
+              setError(null);
+              setRefreshCount((previous) => previous + 1);
+            }}
+          >
+            Refresh recordings
+          </button>
+        </div>
+      )}
+
+      {active && (
+        <div
+          role="status"
+          className="mt-3 space-y-2 rounded-lg border border-[#d8cde8] p-3"
+        >
+          <div className="flex justify-between text-sm">
+            <span>
+              {progress?.status === "started"
+                ? "Generating speech..."
+                : "Waiting for audio worker..."}
+            </span>
+
+            <span>{percent}%</span>
+          </div>
+
+          <progress
+            value={percent}
+            max={100}
+            aria-label="Audio generation progress"
+            className="w-full accent-[#665185]"
+          />
+
+          {progress && (
+            <p className="fa-muted text-xs">
+              Sources: {progress.done}/{progress.total}
+              {" · "}
+              Attempts: {progress.attempts}
+            </p>
+          )}
+
+          {progress?.synthesizer && (
+            <p className="fa-muted text-xs">
+              Engine: {progress.synthesizer}
+            </p>
+          )}
+
+          <button
+            type="button"
+            disabled={busy}
+            onClick={() => void resumeOrRetry()}
+            className="text-xs font-medium text-[#665185] underline"
+          >
+            Resume / check status
+          </button>
+        </div>
+      )}
+
+      {selected?.job.status === "failed" && (
+        <div
+          role="alert"
+          className="mt-3 rounded-lg bg-red-50 p-3 text-sm text-red-800"
+        >
+          <p>
+            {progress?.error ??
+              "Audio generation failed."}
+          </p>
+
+          <button
+            type="button"
+            disabled={busy}
+            onClick={() => void resumeOrRetry()}
+            className="mt-2 font-medium underline"
+          >
+            Retry generation
+          </button>
+        </div>
+      )}
+
+      {records.length > 0 && (
+        <div className="mt-4">
+          <h4 className="mb-2 text-sm font-semibold">
+            Saved recordings
+          </h4>
+
+          <div className="max-h-48 space-y-2 overflow-y-auto">
+            {records.map((record) => (
+              <button
+                key={record.audio_id}
+                type="button"
+                disabled={busy}
+                aria-pressed={
+                  selected?.audio_id === record.audio_id
+                }
+                onClick={() => {
+                  setSelected(record);
+                  setProgress(null);
+                  setError(null);
+                  setPollVersion((previous) => previous + 1);
+                }}
+                className={`w-full rounded-lg border p-2 text-left text-sm ${
+                  selected?.audio_id === record.audio_id
+                    ? "border-[#665185] bg-[#e6dff0]"
+                    : "border-[#d8cde8] bg-[#fffdf8]"
+                }`}
+              >
+                <span className="block font-medium">
+                  {new Date(record.created_at).toLocaleString()}
+                </span>
+
+                <span className="fa-muted text-xs">
+                  {record.source_kind}
+                  {" · "}
+                  {record.job.status}
+                </span>
+              </button>
+            ))}
+          </div>
+        </div>
+      )}
+
+      {selected?.job.status === "finished" && (
+        <AudioPlayer
+          key={selected.audio_id}
+          record={selected}
+        />
+      )}
+    </section>
+  );
+}
