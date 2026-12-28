@@ -178,14 +178,39 @@ jobs:
           curl --fail --silent --show-error \
             http://localhost:8000/ready
 
-      - name: Check Prometheus metrics endpoint
+      - name: Verify Prometheus request counter increases
         run: |
-          curl --silent --output /dev/null \
-            http://localhost:8000/monitoring-ci-probe
+          set -euo pipefail
 
-          curl --fail --silent --show-error \
-            http://localhost:8000/metrics \
-            | grep fahemni_http_requests_total
+          get_counter() {
+            curl --fail --silent --show-error \
+              http://localhost:8000/metrics |
+              awk '
+                /^fahemni_http_requests_total\{method="GET",route="unmatched",status="404"\}/ {
+                  value = $2
+                }
+                END {
+                  print value + 0
+                }
+              '
+          }
+
+          before=$(get_counter)
+
+          status=$(curl --silent --show-error \
+            --output /dev/null \
+            --write-out "%{http_code}" \
+            http://localhost:8000/monitoring-ci-probe)
+
+          test "$status" = "404"
+
+          after=$(get_counter)
+
+          echo "Counter before request: $before"
+          echo "Counter after request: $after"
+
+          awk -v before="$before" -v after="$after" \
+            'BEGIN { exit !(after >= before + 1) }'
 
       - name: Check Next.js frontend
         run: |

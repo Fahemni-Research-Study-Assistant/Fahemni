@@ -1,4 +1,4 @@
-# Week 5 — Monitoring, CI and Web Deployment
+# Week 5 - Monitoring, CI and Web Deployment
 
 ## Overview
 
@@ -82,8 +82,11 @@ Returns HTTP 200 when the API process is responsive.
 
 ### GET /ready
 
-Returns HTTP 200 when PostgreSQL and Redis are available.
-
+Returns HTTP 200 when PostgreSQL and Redis connectivity checks succeed.
+PostgreSQL readiness verifies connectivity using a `SELECT 1` query.
+It does not verify database schema readiness, migration completion or
+the existence of application tables. Alembic migrations must be applied
+separately before using database-dependent application features.
 ```json
 {
   "status": "ready",
@@ -133,6 +136,7 @@ Start the application with monitoring:
 
 ```bash
 docker compose -f compose.yaml -f compose.monitoring.yaml up -d --build --wait
+docker compose -f compose.yaml -f compose.monitoring.yaml exec -T api alembic upgrade head
 ```
 
 Local service addresses:
@@ -311,6 +315,7 @@ Docker environment variables are accessible to authorized Docker administrators.
 - API routes exposed through the frontend proxy still require appropriate access controls before public deployment.
 - Public HTTPS, centralized log aggregation and production secret stores are outside the current implementation.
 - BentoML and Kubernetes experiments are deferred because they are optional and not required for core delivery.
+- The `/ready` endpoint checks database connectivity, not schema readiness or Alembic migration status.
 
 ## 11. Release notes
 
