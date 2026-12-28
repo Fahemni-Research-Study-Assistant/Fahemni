@@ -10,6 +10,7 @@ from pydantic import ValidationError
 
 FIXTURES = Path(__file__).parent / "fixtures"
 GOLD_FILES = sorted((FIXTURES / "extraction_eval").glob("*.gold.json"))
+CHECK_FILES = sorted((FIXTURES / "extraction_eval" / "check").glob("*.gold.json"))  # Week 6, #28
 ALL_FIELDS = {"task", "model", "dataset", "accuracy", "optimizer"}
 
 
@@ -53,7 +54,7 @@ def total(report):
 
 # --- answer keys -----------------------------------------------------------
 
-@pytest.mark.parametrize("path", GOLD_FILES, ids=lambda p: p.name)
+@pytest.mark.parametrize("path", GOLD_FILES + CHECK_FILES, ids=lambda p: p.name)
 def test_answer_key_is_supported_by_its_paper(path):
     """Every quote is on the stated page and contains the value it proves."""
     gold = load_gold(path)

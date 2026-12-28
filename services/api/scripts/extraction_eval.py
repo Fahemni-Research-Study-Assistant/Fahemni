@@ -72,6 +72,8 @@ def main():
     score.add_argument("extraction", type=Path)
     run = commands.add_parser("run", help="extract and score every evaluation paper")
     run.add_argument("--model", help="Ollama model (default: OLLAMA_MODEL or qwen2.5:3b)")
+    run.add_argument("--set", choices=["dev", "check"], default="dev",
+                     help="dev: papers used for tuning; check: papers kept apart (#28)")
     run.add_argument("--save-extractions", type=Path, help="folder for the extractions")
     for sub in (score, run):
         sub.add_argument("--out", type=Path, help="save the report as JSON")
@@ -86,8 +88,9 @@ def main():
         from app.llm.ollama import LLMError, OllamaClient
 
         model = OllamaClient(model=args.model)
-        extra = {"model": model.model_name, "prompt_version": PROMPT_VERSION, "seconds": {}}
-        for gold_path in sorted(GOLD_DIR.glob("*.gold.json")):
+        extra = {"model": model.model_name, "set": args.set, "prompt_version": PROMPT_VERSION, "seconds": {}}
+        folder = GOLD_DIR / "check" if args.set == "check" else GOLD_DIR
+        for gold_path in sorted(folder.glob("*.gold.json")):
             gold = load_gold(gold_path)
             print(f"Reading {gold.paper} with {model.model_name}...", file=sys.stderr)
             started = time.perf_counter()
