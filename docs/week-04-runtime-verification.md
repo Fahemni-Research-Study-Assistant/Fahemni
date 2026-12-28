@@ -73,7 +73,7 @@ encoding rather than mocked synthesis alone.
 Two successful audio generation jobs were observed
 in the RQ worker logs.
 
-| Audio record | Execution time | Result |
+| RQ job identifier | Execution time | Result |
 |---|---:|---|
 | c3f38520-9c18-4146-a04b-0b5eaa651f8d | 22.903757 s | Job OK |
 | deba74b2-eb17-4801-b919-4fad19119773 | 6.238659 s | Job OK |
@@ -154,17 +154,81 @@ Paper ID:
 
 Audio ID:
 4b97519b-8209-4df2-87dc-f30819cce38c
-## Outstanding verification
 
-The following items require additional evidence
-before the review can be considered fully addressed:
+## Audio generation progress and loading verification
 
-- Explicit generation progress and loading verification.
-- Runtime failure and retry behavior.
-- Podcast compatibility against latest main.
-- Final branch-wide whitespace validation.
-- Final CI results after review corrections.
+Verified: December 26, 2026.
 
-The current Piper adapter implements read-aloud
-synthesis. Real podcast synthesis compatibility
-has not yet been established.
+During initial browser verification, the audio generation progress remained at 0% until completion.
+
+The worker heartbeat configuration was updated to persist progress more frequently.
+
+Implementation commit: `6099d32`
+
+Following the fix, real audio generation was verified again through the browser.
+
+| Scenario | Observed result |
+|---|---|
+| Audio generation loading state | PASS |
+| Generation controls disabled during processing | PASS |
+| Intermediate progress reporting | PASS |
+| Observed progress | 0% → 67% → 100% |
+| Generation completion | PASS |
+
+Progress is reported at source-processing boundaries and is not a continuous estimate of remaining synthesis time.
+
+## Post-integration automated verification
+
+After integrating upstream audio and podcast changes:
+
+- Backend audio job, persistence and podcast generation tests: 92 passed.
+- Frontend automated tests: 60 passed.
+- TypeScript validation: passed.
+- ESLint validation: passed.
+- Production frontend build: passed.
+
+These results are separate from the original independent review's 239 unique automated tests and should not be added to that total.
+
+Automated backend coverage includes temporary failure handling, automatic retry, manual retry, permanent errors and invalid transcript handling.
+
+Live browser failure and retry behavior has not yet been independently reproduced.
+
+## Podcast compatibility
+
+The upstream podcast implementation was integrated from main, and the podcast generation contract tests passed.
+
+The current real Piper adapter supports read-aloud synthesis. Real podcast audio synthesis remains unsupported by this adapter.
+
+Podcast script-generation compatibility and real podcast speech synthesis are distinct capabilities. Successful automated contract tests do not establish end-to-end real podcast audio generation.
+
+This limitation remains subject to reviewer acceptance or additional implementation.
+
+## Final branch verification
+
+Verified: December 28, 2026.
+
+- Remote branch commit: `28a6ccf`.
+- Latest fetched main: `a07ca23`.
+- Commits behind main: 0.
+- Branch-wide whitespace validation: passed.
+- Original trailing whitespace issue: corrected in commit `1d6df8a`.
+- Documentation updates: committed and pushed.
+
+Validation command:
+
+```bash
+git diff --check origin/main...origin/feat/issue-20-audio-and-concept-maps
+```
+
+The command completed without reporting whitespace errors.
+
+## Remaining verification and approval
+
+The following items remain outstanding:
+
+- Live browser failure and retry verification.
+- Reviewer acceptance or implementation of real podcast synthesis compatibility.
+- GitHub CI verification following the final documentation update.
+- Final reviewer approval.
+
+Real read-aloud speech synthesis, FFmpeg encoding, browser playback, transcript synchronization, generation progress, audio persistence and React Flow interaction have already been verified.
