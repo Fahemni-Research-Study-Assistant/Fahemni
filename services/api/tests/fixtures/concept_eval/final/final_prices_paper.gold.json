@@ -1,0 +1,177 @@
+{
+  "schema_version": "1.0",
+  "labelled_by": "prepared as a draft, checked by Rama",
+  "labelled_on": "2026-12-29",
+  "paper": "final_prices_paper.pdf",
+  "title": "Why Prices Move: From Demand to Inflation",
+  "concepts": [
+    {
+      "id": "demand",
+      "label": "demand",
+      "aliases": [],
+      "required": true,
+      "page": 1,
+      "evidence": "Demand is the amount of a product that people want to buy"
+    },
+    {
+      "id": "supply",
+      "label": "supply",
+      "aliases": [],
+      "required": true,
+      "page": 1,
+      "evidence": "Supply is the amount of a product that companies offer"
+    },
+    {
+      "id": "market-equilibrium",
+      "label": "market equilibrium",
+      "aliases": [
+        "equilibrium"
+      ],
+      "required": true,
+      "page": 2,
+      "evidence": "Market equilibrium is the point where supply equals demand."
+    },
+    {
+      "id": "shortage",
+      "label": "shortage",
+      "aliases": [
+        "shortages"
+      ],
+      "required": true,
+      "page": 2,
+      "evidence": "A shortage happens when demand is greater than supply."
+    },
+    {
+      "id": "price-index",
+      "label": "price index",
+      "aliases": [
+        "the price index"
+      ],
+      "required": true,
+      "page": 3,
+      "evidence": "A price index compares the cost of a fixed basket"
+    },
+    {
+      "id": "inflation",
+      "label": "inflation",
+      "aliases": [],
+      "required": true,
+      "page": 3,
+      "evidence": "Inflation is the yearly growth of the price index."
+    },
+    {
+      "id": "purchasing-power",
+      "label": "purchasing power",
+      "aliases": [],
+      "required": true,
+      "page": 3,
+      "evidence": "Purchasing power is the amount of products"
+    },
+    {
+      "id": "price",
+      "label": "price",
+      "aliases": [
+        "prices"
+      ],
+      "required": false,
+      "page": 1,
+      "evidence": "at a given price"
+    },
+    {
+      "id": "basket",
+      "label": "basket",
+      "aliases": [
+        "basket of products",
+        "fixed basket"
+      ],
+      "required": false,
+      "page": 3,
+      "evidence": "a fixed basket of products"
+    }
+  ],
+  "links": [
+    {
+      "prerequisite": "supply",
+      "dependent": "market-equilibrium",
+      "why": "Equilibrium compares supply with demand.",
+      "evidence": "the point where supply equals demand"
+    },
+    {
+      "prerequisite": "demand",
+      "dependent": "market-equilibrium",
+      "why": "Equilibrium compares supply with demand.",
+      "evidence": "the point where supply equals demand"
+    },
+    {
+      "prerequisite": "demand",
+      "dependent": "shortage",
+      "why": "A shortage compares demand with supply.",
+      "evidence": "when demand is greater than supply"
+    },
+    {
+      "prerequisite": "supply",
+      "dependent": "shortage",
+      "why": "A shortage compares demand with supply.",
+      "evidence": "when demand is greater than supply"
+    },
+    {
+      "prerequisite": "price-index",
+      "dependent": "inflation",
+      "why": "Inflation is growth of the index.",
+      "evidence": "Inflation is the yearly growth of the price index."
+    },
+    {
+      "prerequisite": "inflation",
+      "dependent": "purchasing-power",
+      "why": "Inflation lowers purchasing power.",
+      "evidence": "High inflation lowers purchasing power"
+    }
+  ],
+  "acceptable_links": [
+    {
+      "prerequisite": "price",
+      "dependent": "demand",
+      "why": "Demand depends on the price."
+    },
+    {
+      "prerequisite": "price",
+      "dependent": "supply",
+      "why": "Supply depends on the price."
+    },
+    {
+      "prerequisite": "price",
+      "dependent": "market-equilibrium",
+      "why": "The price moves towards it."
+    },
+    {
+      "prerequisite": "price",
+      "dependent": "price-index",
+      "why": "The index follows prices."
+    },
+    {
+      "prerequisite": "price",
+      "dependent": "inflation",
+      "why": "Inflation is about prices."
+    },
+    {
+      "prerequisite": "price",
+      "dependent": "shortage",
+      "why": "A shortage moves the price."
+    },
+    {
+      "prerequisite": "basket",
+      "dependent": "price-index",
+      "why": "The index uses a basket."
+    },
+    {
+      "prerequisite": "market-equilibrium",
+      "dependent": "shortage",
+      "why": "A shortage is a lack of equilibrium."
+    },
+    {
+      "prerequisite": "demand",
+      "dependent": "supply",
+      "why": "Usually taught in this order."
+    }
+  ]
+}

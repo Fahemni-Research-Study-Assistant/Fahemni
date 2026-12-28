@@ -1,0 +1,72 @@
+{
+  "schema_version": "1.0",
+  "labelled_by": "prepared as a draft, checked by Rama",
+  "labelled_on": "2026-12-29",
+  "paper": "2510.11243v1.pdf",
+  "title": "Nepali Sign Language Characters Recognition: Dataset Development and Deep Learning Approaches",
+  "paper_answers": {
+    "task": {
+      "value": "Nepali Sign Language Character Recognition",
+      "aliases": [
+        "sign language recognition",
+        "sign language classification",
+        "sign recognition",
+        "NSL recognition",
+        "NSL classification"
+      ],
+      "match": "contains",
+      "page": 2,
+      "evidence": "custom dataset for Nepali Sign Language Character Recognition"
+    },
+    "dataset": {
+      "value": "Nepali Sign Language",
+      "aliases": [
+        "NSL"
+      ],
+      "match": "contains",
+      "page": 2,
+      "evidence": "a custom dataset for Nepali Sign Language"
+    },
+    "optimizer": {
+      "value": "Adam",
+      "aliases": [],
+      "match": "equal",
+      "page": 4,
+      "evidence": "used the Adam optimizer"
+    }
+  },
+  "experiments": [
+    {
+      "model": {
+        "value": "MobileNetV2",
+        "aliases": [],
+        "match": "equal",
+        "page": 5,
+        "evidence": "MobileNetV2 was more effective"
+      },
+      "accuracy": {
+        "value": "90.45%",
+        "aliases": [],
+        "match": "equal",
+        "page": 5,
+        "evidence": "classification accuracy of 90.45%"
+      }
+    },
+    {
+      "model": {
+        "value": "ResNet50",
+        "aliases": [],
+        "match": "equal",
+        "page": 5,
+        "evidence": "compared to 88.78% for ResNet50"
+      },
+      "accuracy": {
+        "value": "88.78%",
+        "aliases": [],
+        "match": "equal",
+        "page": 5,
+        "evidence": "compared to 88.78% for ResNet50"
+      }
+    }
+  ]
+}

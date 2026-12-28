@@ -1,0 +1,182 @@
+{
+  "schema_version": "1.0",
+  "labelled_by": "prepared as a draft, checked by Rama",
+  "labelled_on": "2026-12-29",
+  "paper": "final_vaccines_paper.pdf",
+  "title": "How a Vaccine Teaches the Body",
+  "concepts": [
+    {
+      "id": "pathogen",
+      "label": "pathogen",
+      "aliases": [
+        "pathogens"
+      ],
+      "required": true,
+      "page": 1,
+      "evidence": "A pathogen is a tiny organism or virus"
+    },
+    {
+      "id": "antigen",
+      "label": "antigen",
+      "aliases": [
+        "antigens"
+      ],
+      "required": true,
+      "page": 1,
+      "evidence": "An antigen is a part of a pathogen"
+    },
+    {
+      "id": "immune-response",
+      "label": "immune response",
+      "aliases": [],
+      "required": true,
+      "page": 2,
+      "evidence": "The immune response is the reaction of the body"
+    },
+    {
+      "id": "antibody",
+      "label": "antibody",
+      "aliases": [
+        "antibodies"
+      ],
+      "required": true,
+      "page": 2,
+      "evidence": "An antibody is a protein made during the immune response"
+    },
+    {
+      "id": "memory-cell",
+      "label": "memory cell",
+      "aliases": [
+        "memory cells"
+      ],
+      "required": true,
+      "page": 3,
+      "evidence": "These memory cells recognise the same antigen"
+    },
+    {
+      "id": "vaccine",
+      "label": "vaccine",
+      "aliases": [
+        "vaccines",
+        "vaccination"
+      ],
+      "required": true,
+      "page": 3,
+      "evidence": "A vaccine contains a harmless antigen."
+    },
+    {
+      "id": "herd-immunity",
+      "label": "herd immunity",
+      "aliases": [],
+      "required": true,
+      "page": 3,
+      "evidence": "is called herd immunity"
+    },
+    {
+      "id": "white-blood-cell",
+      "label": "white blood cell",
+      "aliases": [
+        "white blood cells"
+      ],
+      "required": false,
+      "page": 2,
+      "evidence": "special white blood cells are produced"
+    },
+    {
+      "id": "protein",
+      "label": "protein",
+      "aliases": [
+        "proteins"
+      ],
+      "required": false,
+      "page": 1,
+      "evidence": "often a protein on its surface"
+    }
+  ],
+  "links": [
+    {
+      "prerequisite": "pathogen",
+      "dependent": "antigen",
+      "why": "An antigen is a part of a pathogen.",
+      "evidence": "An antigen is a part of a pathogen"
+    },
+    {
+      "prerequisite": "antigen",
+      "dependent": "immune-response",
+      "why": "The response is a reaction to an antigen.",
+      "evidence": "the reaction of the body to an antigen"
+    },
+    {
+      "prerequisite": "immune-response",
+      "dependent": "antibody",
+      "why": "Antibodies are made in the response.",
+      "evidence": "An antibody is a protein made during the immune response"
+    },
+    {
+      "prerequisite": "immune-response",
+      "dependent": "memory-cell",
+      "why": "Memory cells remain after the response.",
+      "evidence": "stay in the body after the immune response"
+    },
+    {
+      "prerequisite": "antigen",
+      "dependent": "vaccine",
+      "why": "A vaccine contains an antigen.",
+      "evidence": "A vaccine contains a harmless antigen."
+    },
+    {
+      "prerequisite": "memory-cell",
+      "dependent": "vaccine",
+      "why": "Memory cells are why a vaccine works.",
+      "evidence": "leaves memory cells behind"
+    },
+    {
+      "prerequisite": "vaccine",
+      "dependent": "herd-immunity",
+      "why": "Herd immunity comes from many vaccinated people.",
+      "evidence": "If most people have received a vaccine"
+    }
+  ],
+  "acceptable_links": [
+    {
+      "prerequisite": "antigen",
+      "dependent": "antibody",
+      "why": "An antibody sticks to one antigen."
+    },
+    {
+      "prerequisite": "antigen",
+      "dependent": "memory-cell",
+      "why": "Memory cells recognise the antigen."
+    },
+    {
+      "prerequisite": "pathogen",
+      "dependent": "antibody",
+      "why": "It marks the pathogen."
+    },
+    {
+      "prerequisite": "white-blood-cell",
+      "dependent": "memory-cell",
+      "why": "Memory cells are white blood cells."
+    },
+    {
+      "prerequisite": "white-blood-cell",
+      "dependent": "immune-response",
+      "why": "They act in the response."
+    },
+    {
+      "prerequisite": "immune-response",
+      "dependent": "white-blood-cell",
+      "why": "They are produced in the response."
+    },
+    {
+      "prerequisite": "protein",
+      "dependent": "antigen",
+      "why": "An antigen is often a protein."
+    },
+    {
+      "prerequisite": "protein",
+      "dependent": "antibody",
+      "why": "An antibody is a protein."
+    }
+  ]
+}

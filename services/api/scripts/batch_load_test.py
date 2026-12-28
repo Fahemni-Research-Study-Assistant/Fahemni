@@ -367,6 +367,9 @@ def main():
     os.environ["EXTRACTION_QUEUE"] = f"load-test-{uuid4().hex}"  # never the app's own queue
     if not args.real:
         os.environ["EXTRACTION_RETRY_DELAY"] = "1"
+        # Recovery waits longer than the longest retry of both kinds before it resumes a paper
+        # whose worker died between taking it from the queue and claiming it.
+        os.environ["AUDIO_RETRY_DELAY"] = "1"
     if args.auto_recover:  # the shortest lease, so that the test need not wait 5 minutes
         os.environ.setdefault("EXTRACTION_LEASE_SECONDS", "30")
     model = "fake"

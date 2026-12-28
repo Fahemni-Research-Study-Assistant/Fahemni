@@ -1,0 +1,71 @@
+{
+  "schema_version": "1.0",
+  "labelled_by": "prepared as a draft, checked by Rama",
+  "labelled_on": "2026-12-29",
+  "paper": "final_xray_paper.pdf",
+  "title": "Small Networks for Reading Chest Images",
+  "paper_answers": {
+    "task": {
+      "value": "pneumonia detection",
+      "aliases": [],
+      "match": "contains",
+      "page": 1,
+      "evidence": "The task is pneumonia detection"
+    },
+    "optimizer": {
+      "value": "Nadam",
+      "aliases": [],
+      "match": "equal",
+      "page": 2,
+      "evidence": "with the Nadam optimizer"
+    }
+  },
+  "experiments": [
+    {
+      "model": {
+        "value": "ChestLite",
+        "aliases": [],
+        "match": "equal",
+        "page": 3,
+        "evidence": "ChestLite 84.7%"
+      },
+      "dataset": {
+        "value": "WardImages",
+        "aliases": [],
+        "match": "equal",
+        "page": 3,
+        "evidence": "Accuracy on the WardImages test images."
+      },
+      "accuracy": {
+        "value": "84.7%",
+        "aliases": [],
+        "match": "equal",
+        "page": 3,
+        "evidence": "ChestLite 84.7%"
+      }
+    },
+    {
+      "model": {
+        "value": "ChestWide",
+        "aliases": [],
+        "match": "equal",
+        "page": 3,
+        "evidence": "ChestWide 90.6%"
+      },
+      "dataset": {
+        "value": "WardImages",
+        "aliases": [],
+        "match": "equal",
+        "page": 3,
+        "evidence": "Accuracy on the WardImages test images."
+      },
+      "accuracy": {
+        "value": "90.6%",
+        "aliases": [],
+        "match": "equal",
+        "page": 3,
+        "evidence": "ChestWide 90.6%"
+      }
+    }
+  ]
+}

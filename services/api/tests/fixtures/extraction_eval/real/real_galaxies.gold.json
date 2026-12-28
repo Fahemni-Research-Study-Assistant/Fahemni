@@ -1,0 +1,79 @@
+{
+  "schema_version": "1.0",
+  "labelled_by": "prepared as a draft, checked by Rama",
+  "labelled_on": "2026-12-29",
+  "paper": "2606.08826v1.pdf",
+  "title": "Classifying galaxies in the Galaxy10 DECals dataset using Inception and Residual CNNs",
+  "paper_answers": {
+    "task": {
+      "value": "galaxy classification",
+      "aliases": [
+        "classification of galaxies",
+        "classifying galaxies",
+        "classify galaxies",
+        "classification of galaxy images",
+        "galaxy image classification"
+      ],
+      "match": "contains",
+      "page": 1,
+      "evidence": "galactic morphology, galaxy classification"
+    },
+    "dataset": {
+      "value": "Galaxy10 DECals",
+      "aliases": [],
+      "match": "contains",
+      "page": 1,
+      "evidence": "spatially-augmented Galaxy10 DECals dataset"
+    },
+    "optimizer": {
+      "value": "Adam",
+      "aliases": [],
+      "match": "equal",
+      "page": 2,
+      "evidence": "Adam optimizer"
+    }
+  },
+  "experiments": [
+    {
+      "model": {
+        "value": "ResNet101",
+        "aliases": [],
+        "match": "equal",
+        "page": 3,
+        "evidence": "ResNet101 0.8944"
+      },
+      "accuracy": {
+        "value": "0.8944",
+        "aliases": [
+          "89.44%",
+          "89.4%",
+          "89.5%",
+          "90%"
+        ],
+        "match": "equal",
+        "page": 3,
+        "evidence": "ResNet101 0.8944"
+      }
+    },
+    {
+      "model": {
+        "value": "InceptionV4",
+        "aliases": [],
+        "match": "equal",
+        "page": 3,
+        "evidence": "InceptionV4 0.8872"
+      },
+      "accuracy": {
+        "value": "0.8872",
+        "aliases": [
+          "88.72%",
+          "88.7%",
+          "90%"
+        ],
+        "match": "equal",
+        "page": 3,
+        "evidence": "InceptionV4 0.8872"
+      }
+    }
+  ]
+}

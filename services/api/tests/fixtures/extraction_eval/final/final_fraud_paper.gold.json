@@ -1,0 +1,62 @@
+{
+  "schema_version": "1.0",
+  "labelled_by": "prepared as a draft, checked by Rama",
+  "labelled_on": "2026-12-29",
+  "paper": "final_fraud_paper.pdf",
+  "title": "Finding Stolen Cards in a Stream of Payments",
+  "paper_answers": {
+    "task": {
+      "value": "payment fraud detection",
+      "aliases": [
+        "fraud detection"
+      ],
+      "match": "contains",
+      "page": 1,
+      "evidence": "We study payment fraud detection."
+    },
+    "dataset": {
+      "value": "CardStream-3",
+      "aliases": [],
+      "match": "equal",
+      "page": 2,
+      "evidence": "All experiments use CardStream-3"
+    }
+  },
+  "experiments": [
+    {
+      "model": {
+        "value": "gradient boosting",
+        "aliases": [],
+        "match": "equal",
+        "page": 3,
+        "evidence": "Gradient boosting labels 95.8% of the test payments correctly."
+      },
+      "accuracy": {
+        "value": "95.8%",
+        "aliases": [],
+        "match": "equal",
+        "page": 3,
+        "evidence": "Gradient boosting labels 95.8% of the test payments correctly."
+      }
+    },
+    {
+      "model": {
+        "value": "logistic regression",
+        "aliases": [],
+        "match": "equal",
+        "page": 3,
+        "evidence": "Logistic regression is right for 91.3% of them."
+      },
+      "accuracy": {
+        "value": "91.3%",
+        "aliases": [],
+        "match": "equal",
+        "page": 3,
+        "evidence": "Logistic regression is right for 91.3% of them."
+      }
+    }
+  ],
+  "absent": {
+    "optimizer": "The paper never names an optimizer."
+  }
+}
