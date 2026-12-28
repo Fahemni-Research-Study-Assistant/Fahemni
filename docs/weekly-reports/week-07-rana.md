@@ -8,7 +8,7 @@ Evaluated the frozen Week 6 RAG baseline on ten project-declared held-out public
 
 Use `evaluation/week7-rag/manifest.json` with the original ten PDFs placed beside a copy of the manifest outside the repository. Verify the PDF hashes using the evaluator. Run `scripts/verify_week7.ps1 -Dataset <external manifest path> -Output <external results path> -ValidateOnly`, then repeat without `-ValidateOnly`. Keep full generated content and MLflow storage local. The manifest records held-out declarations; independent confirmation of no prior use or pretraining exposure is not established. Redistribution rights were not independently verified.
 
-- Dataset manifest SHA-256: `50e88f32b51302b10f0c46727323732545f5b6f34c118c00908dc3c2ef315aac`
+- Original evaluation manifest raw-byte SHA-256: `50e88f32b51302b10f0c46727323732545f5b6f34c118c00908dc3c2ef315aac`
 - MLflow experiment: `fahemni-week7-heldout`; run: `d9a28fb0bf6b4767a2e4b187222aa347` (reported FINISHED in local verification).
 - Model: Qwen2.5:3b, context 16384, temperature 0; Ollama timeout 600 s.
 - BGE-small-en-v1.5, normalized embeddings, FAISS IndexFlatIP, top-k 3, 6000-character context budget, 1000-character chunks and 150-character overlap.
@@ -16,7 +16,7 @@ Use `evaluation/week7-rag/manifest.json` with the original ten PDFs placed besid
 
 ## Automated results
 
-Ten papers, 40 answerable questions, ten unanswerable questions and ten summaries. Evidence matching uses annotated passage IDs; answer and summary coverage use lexical reference points. Missing citations count as zero for answerable questions.
+Ten papers, 40 answerable questions, ten unanswerable cases (one shared question across ten papers) and ten summaries. Evidence matching uses annotated passage IDs; answer and summary coverage use lexical reference points. Missing citations count as zero for answerable questions.
 
 | Metric | Result |
 |---|---:|
@@ -63,3 +63,12 @@ All ten summaries contain the extractive evidence marker; six start with it. Out
 ## Verification and next steps
 
 Local dependency check, CI-scoped Ruff, frozen inventory and 264 unit tests passed (one SQLAlchemy deprecation warning). Git diff check passed before documentation additions. Recheck staged files and remote CI before merge. Preserve the original results; do not tune against these papers. Future work should evaluate hybrid retrieval, citation recovery relevance and bounded summary fallback on separate development data and a fresh held-out set. Rama's concept-prompt revision, audible audio quality and staging acceptance are outside the verified scope of this run and remain unconfirmed here.
+
+
+## Portable manifest fingerprint
+
+The original evaluation used raw-byte SHA-256 `50e88f32b51302b10f0c46727323732545f5b6f34c118c00908dc3c2ef315aac`. Preserve that historical hash, aggregate results and MLflow run unchanged. Reproduction now uses SHA-256 of manifest bytes with CRLF and lone CR normalized to LF (`sha256-lf-v1`): `f4dfec5a4173e36b256665c172a2d09d199085cc93dad9381008af1669b3d2f2`. All other bytes, including whitespace and BOM, remain significant. Both validation-only and full runs reject a mismatching manifest before PDF or model processing; PDF hashes remain raw-byte hashes. New runs record the normalized hash, raw hash and scheme. Copy the committed benchmark manifest beside the original PDFs; do not reserialize it.
+
+The ten unanswerable cases repeat the same question about the first author's personal mobile phone serial number across ten different papers. The 100% abstention result is ten paper-specific cases, not ten distinct question formulations. This limits unknown-question diversity.
+
+This review correction changes fingerprint verification and documentation only; no live evaluation was repeated and no historical metrics were revised.

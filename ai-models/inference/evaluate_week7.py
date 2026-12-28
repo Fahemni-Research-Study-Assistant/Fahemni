@@ -29,13 +29,21 @@ def main():
         verify_identities,
         verify_retrieval,
     )
-    from app.rag.week7_metrics import citation_metrics, coverage, retrieval_metrics
+    from app.rag.week7_metrics import (
+        citation_metrics,
+        coverage,
+        retrieval_metrics,
+        verify_manifest_fingerprint,
+    )
 
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument('--dataset', type=Path, required=True)
     parser.add_argument('--output', type=Path, required=True)
     parser.add_argument('--validate-only', action='store_true')
     args = parser.parse_args()
+    manifest_bytes = args.dataset.read_bytes()
+    manifest_sha256 = verify_manifest_fingerprint(manifest_bytes)
+    print(f"Verified normalized manifest SHA-256: {manifest_sha256}")
     freeze = read_manifest(ROOT)
     verify_freeze(ROOT, freeze)
     for key, value in FROZEN_ENV.items():
@@ -46,7 +54,7 @@ def main():
     from app.rag.passage_preparation import prepare_passages
     from app.rag.week7_metrics import normalize
 
-    manifest = json.loads(args.dataset.read_text(encoding='utf-8-sig'))
+    manifest = json.loads(manifest_bytes.decode('utf-8-sig'))
     papers = manifest['papers']
     if len(papers) != 10 or len({p['id'] for p in papers}) != 10:
         raise ValueError('Require ten distinct paper IDs')
@@ -102,7 +110,9 @@ def main():
     from sentence_transformers import SentenceTransformer
 
     client = OllamaClient()
-    report = {'dataset_sha256': digest(args.dataset), 'freeze': freeze,
+    report = {'dataset_sha256': manifest_sha256,
+              'dataset_raw_sha256': hashlib.sha256(manifest_bytes).hexdigest(),
+              'dataset_fingerprint_scheme': 'sha256-lf-v1', 'freeze': freeze,
               'platform': platform.platform(), 'qa': [], 'summaries': [],
               'manual_semantic_review': 'pending'}
     try:
@@ -194,7 +204,10 @@ def main():
     with mlflow.start_run() as run:
         report['run_id'] = run.info.run_id
         args.output.write_text(json.dumps(report, indent=2), encoding='utf-8')
-        mlflow.log_params({**FROZEN_ENV, **identities, 'dataset_sha256': report['dataset_sha256']})
+        mlflow.log_params({**FROZEN_ENV, **identities,
+                           'dataset_sha256': manifest_sha256,
+                           'dataset_raw_sha256': report['dataset_raw_sha256'],
+                           'dataset_fingerprint_scheme': 'sha256-lf-v1'})
         mlflow.log_metrics(metrics)
         mlflow.log_artifact(str(args.output), artifact_path='evaluation')
     print(json.dumps(metrics, indent=2))
