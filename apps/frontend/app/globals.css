@@ -82,7 +82,7 @@ button:disabled {
 }
 
 :focus-visible {
-  outline: 2px solid #7192b2;
+  outline: 3px solid #29445f;
   outline-offset: 3px;
 }
 
@@ -566,18 +566,6 @@ button:disabled {
 
   .fa-home-title {
     font-size: 36px;
-  }
-}
-
-@media (prefers-reduced-motion: reduce) {
-  html {
-    scroll-behavior: auto;
-  }
-
-  *,
-  *::before,
-  *::after {
-    transition-duration: 0.01ms !important;
   }
 }
 
@@ -1229,4 +1217,49 @@ body {
 .fa-concept-flow .react-flow__attribution {
   background: rgba(255, 253, 248, 0.85);
   color: #665185;
+}
+
+/* Week 6 - keyboard navigation and motion preferences. */
+.fa-skip-link {
+  position: fixed;
+  top: 12px;
+  left: 12px;
+  z-index: 1000;
+  transform: translateY(calc(-100% - 24px));
+  padding: 12px 16px;
+  border-radius: 8px;
+  background: #fffdf8;
+  color: #172b43;
+  font-weight: 600;
+}
+
+.fa-skip-link:focus {
+  transform: none;
+  outline: 3px solid #29445f;
+  outline-offset: 3px;
+}
+
+.fa-sidebar :focus-visible {
+  outline-color: #fffdf8;
+}
+
+#main-content {
+  scroll-margin-top: 12px;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  html {
+    scroll-behavior: auto;
+  }
+
+  *,
+  *::before,
+  *::after {
+    scroll-behavior: auto !important;
+    transition-duration: 0.01ms !important;
+    transition-delay: 0ms !important;
+    animation-duration: 0.01ms !important;
+    animation-delay: 0ms !important;
+    animation-iteration-count: 1 !important;
+  }
 }

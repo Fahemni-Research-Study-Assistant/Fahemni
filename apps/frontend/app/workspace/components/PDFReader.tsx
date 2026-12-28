@@ -462,6 +462,7 @@ export default function PDFReader({
               type="button"
               onClick={resetZoom}
               className="min-w-[70px] rounded-lg border border-[#d8cde8] bg-[#e6dff0] px-3 py-2 text-xs font-semibold tabular-nums text-[#665185] transition hover:bg-[#d9cfea] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#8e80ad]"
+              aria-label={`Reset zoom (current ${Math.round(scale * 100)}%)`}
               title="Reset zoom"
             >
               {Math.round(scale * 100)}%
@@ -489,6 +490,7 @@ export default function PDFReader({
           if (event.shiftKey || event.key === "Shift") handleTextSelection();
         }}
         tabIndex={0}
+        role="region"
         aria-label="PDF reading area. Use browser caret browsing to select text with the keyboard."
 
         className="relative min-h-0 min-w-0 flex-1 overflow-auto bg-[#e1e7ee] p-4 md:p-6"

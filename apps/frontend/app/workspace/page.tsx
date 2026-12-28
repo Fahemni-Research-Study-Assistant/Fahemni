@@ -136,7 +136,7 @@ function handlePaperChange(id: string) {
   }
 
   return (
-    <main className="fa-study">
+    <main id="main-content" tabIndex={-1} className="fa-study">
       <header className="fa-panel fa-study-heading">
         <div className="fa-icon-tile bg-[#dce6f0] text-[#29445f]">
           <BookOpen size={25} strokeWidth={1.6} aria-hidden="true" />
