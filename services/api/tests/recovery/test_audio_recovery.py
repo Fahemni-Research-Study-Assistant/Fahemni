@@ -222,3 +222,50 @@ def test_job_waiting_for_its_automatic_retry_is_not_failed(audio):
         sleep=lambda seconds: seen.append(audio.progress()["status"]))
     assert seen == ["queued"] and outcome["status"] == "finished"
     audio.assert_finished(attempts=2, speech_calls=2)
+
+
+def test_automatic_recovery_resumes_audio_of_a_killed_worker(audio):
+    """The Week 6 recovery process (#28) also covers audio, without any request."""
+    from app import recovery
+
+    def go():
+        with SessionLocal() as db:
+            return audio.job_id in recovery.recover(db)["requeued"]
+
+    assert not go()  # never begun: left to the user
+    audio.run()
+    audio.crash("speech")
+    assert not go()  # the lease still protects it
+    audio.expire_lease()
+    assert go()
+    audio.work()
+    audio.assert_finished(attempts=2, speech_calls=2)
+
+
+@pytest.mark.parametrize("lost", ["queue", "worker"])
+def test_automatic_recovery_of_audio_lost_before_its_first_claim(audio, lost):
+    """Submitted audio is resumed although no worker ever claimed it."""
+    from app import recovery
+
+    def go():
+        with SessionLocal() as db:
+            return audio.job_id in recovery.recover(db)["requeued"]
+
+    def make_idle():
+        with SessionLocal.begin() as db:
+            workflow = db.get(WorkflowJob, UUID(audio.job_id))
+            workflow.updated_at = store.now(db) - timedelta(hours=1)
+
+    make_idle()
+    assert not go()  # never submitted: left to the user
+    audio.run()
+    if lost == "queue":
+        audio.queue.delete(delete_jobs=True)
+    else:
+        audio.crash("claim")
+    assert audio.progress()["attempts"] == 0
+    make_idle()
+    assert go()
+    assert not go()  # already waiting
+    audio.work()
+    audio.assert_finished(attempts=1, speech_calls=1)

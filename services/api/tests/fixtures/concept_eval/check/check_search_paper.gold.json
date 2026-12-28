@@ -1,0 +1,190 @@
+{
+  "schema_version": "1.0",
+  "labelled_by": "draft, not yet checked by a person",
+  "labelled_on": "2026-12-26",
+  "paper": "check_search_paper.pdf",
+  "title": "Finding Things Quickly: From Lists to Search Trees",
+  "concepts": [
+    {
+      "id": "array",
+      "label": "array",
+      "aliases": [
+        "arrays"
+      ],
+      "required": true,
+      "page": 1,
+      "evidence": "An array stores items next to each other"
+    },
+    {
+      "id": "linear-search",
+      "label": "linear search",
+      "aliases": [],
+      "required": true,
+      "page": 1,
+      "evidence": "Linear search checks the items of an array one by one"
+    },
+    {
+      "id": "sorting",
+      "label": "sorting",
+      "aliases": [
+        "sorted array",
+        "sort"
+      ],
+      "required": true,
+      "page": 2,
+      "evidence": "Sorting puts the items of an array in order"
+    },
+    {
+      "id": "binary-search",
+      "label": "binary search",
+      "aliases": [],
+      "required": true,
+      "page": 2,
+      "evidence": "Binary search works only on a sorted array."
+    },
+    {
+      "id": "time-complexity",
+      "label": "time complexity",
+      "aliases": [
+        "complexity"
+      ],
+      "required": true,
+      "page": 2,
+      "evidence": "Time complexity describes how the number of steps grows"
+    },
+    {
+      "id": "binary-search-tree",
+      "label": "binary search tree",
+      "aliases": [
+        "binary search trees"
+      ],
+      "required": true,
+      "page": 3,
+      "evidence": "tree that keeps smaller items on the left"
+    },
+    {
+      "id": "balanced-tree",
+      "label": "balanced tree",
+      "aliases": [
+        "balanced trees",
+        "balanced binary search tree"
+      ],
+      "required": true,
+      "page": 3,
+      "evidence": "A balanced tree avoids this"
+    },
+    {
+      "id": "tree",
+      "label": "tree",
+      "aliases": [
+        "trees"
+      ],
+      "required": false,
+      "page": 3,
+      "evidence": "A tree connects items with links"
+    },
+    {
+      "id": "index",
+      "label": "index",
+      "aliases": [],
+      "required": false,
+      "page": 1,
+      "evidence": "reached\ndirectly by its index"
+    }
+  ],
+  "links": [
+    {
+      "prerequisite": "array",
+      "dependent": "linear-search",
+      "why": "Linear search walks through an array.",
+      "evidence": "Linear search checks the items of an array one by one"
+    },
+    {
+      "prerequisite": "array",
+      "dependent": "sorting",
+      "why": "Sorting reorders an array.",
+      "evidence": "Sorting puts the items of an array in order"
+    },
+    {
+      "prerequisite": "sorting",
+      "dependent": "binary-search",
+      "why": "Binary search needs a sorted array.",
+      "evidence": "Binary search works only on a sorted array."
+    },
+    {
+      "prerequisite": "binary-search",
+      "dependent": "binary-search-tree",
+      "why": "The tree uses the idea of binary search.",
+      "evidence": "it can use the idea of binary search"
+    },
+    {
+      "prerequisite": "binary-search-tree",
+      "dependent": "balanced-tree",
+      "why": "Balancing repairs a search tree.",
+      "evidence": "If a binary search tree becomes a long chain"
+    },
+    {
+      "prerequisite": "time-complexity",
+      "dependent": "balanced-tree",
+      "why": "Balancing keeps the complexity low.",
+      "evidence": "its time complexity is no better"
+    }
+  ],
+  "acceptable_links": [
+    {
+      "prerequisite": "linear-search",
+      "dependent": "binary-search",
+      "why": "Usually taught first, for comparison."
+    },
+    {
+      "prerequisite": "linear-search",
+      "dependent": "time-complexity",
+      "why": "Its steps are the first example."
+    },
+    {
+      "prerequisite": "binary-search",
+      "dependent": "time-complexity",
+      "why": "Its steps are the second example."
+    },
+    {
+      "prerequisite": "time-complexity",
+      "dependent": "linear-search",
+      "why": "Complexity describes the search."
+    },
+    {
+      "prerequisite": "time-complexity",
+      "dependent": "binary-search",
+      "why": "Complexity explains why it is faster."
+    },
+    {
+      "prerequisite": "time-complexity",
+      "dependent": "binary-search-tree",
+      "why": "Complexity explains its purpose."
+    },
+    {
+      "prerequisite": "tree",
+      "dependent": "binary-search-tree",
+      "why": "A binary search tree is a tree."
+    },
+    {
+      "prerequisite": "tree",
+      "dependent": "balanced-tree",
+      "why": "A balanced tree is a tree."
+    },
+    {
+      "prerequisite": "index",
+      "dependent": "array",
+      "why": "Items are reached by index."
+    },
+    {
+      "prerequisite": "array",
+      "dependent": "index",
+      "why": "The index belongs to the array."
+    },
+    {
+      "prerequisite": "sorting",
+      "dependent": "binary-search-tree",
+      "why": "The tree keeps its items in order."
+    }
+  ]
+}

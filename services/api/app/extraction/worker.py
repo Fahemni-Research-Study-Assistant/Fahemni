@@ -61,9 +61,13 @@ def retry_delays() -> list[int]:
     return [base * (3 ** i) for i in range(max_attempts())]  # 10s, 30s, 90s ...
 
 
-def lease_seconds(model) -> int:
-    timeout = int(getattr(model, "timeout", 600))
-    return min(3600, max(300, timeout + 120))
+def lease_seconds() -> int:
+    """How long a paper stays reserved after its worker's last sign of life.
+
+    It may be shorter than a model call: the heartbeat renews it. After a crash, the
+    paper is free again when it runs out, so a long lease only delays the recovery.
+    """
+    return min(3600, max(30, _setting("EXTRACTION_LEASE_SECONDS", 300)))
 
 
 def heartbeat_seconds(lease: int) -> float:
@@ -187,7 +191,7 @@ def run_once(job_id: str, model, session_factory, allow_retry: bool = False) -> 
             from app.services.paper_store import get_stored_paper
 
             job, workflow = store.claim(
-                db, job_uuid, ClaimWrite(lease_seconds=lease_seconds(model),
+                db, job_uuid, ClaimWrite(lease_seconds=lease_seconds(),
                                          worker_job_id=_current_rq_id())
             )
             state = store.job_dict(db, job, workflow, token=True)
@@ -242,7 +246,7 @@ def run_once(job_id: str, model, session_factory, allow_retry: bool = False) -> 
         if paper is None:
             raise ExtractionError("The paper no longer exists.")
         cursor = state.get("cursor") or {}
-        lease = lease_seconds(model)
+        lease = lease_seconds()
 
         def renew():  # heartbeat: same cursor, fresh lease
             write("checkpoint", CheckpointWrite(owner_token=token, expected_revision=revision,

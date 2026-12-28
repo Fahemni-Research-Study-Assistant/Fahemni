@@ -116,10 +116,14 @@ in the sent text; concepts whose explanation or relevance is not a real sentence
 fewer than 4 words, only a passage reference such as `P1:1` or `page 4`, or just the
 concept name); concept names that are instruction words (such as "prerequisite");
 concepts left without evidence; links to unknown concepts; self-links; links removed to
-break cycles. If no valid concept remains, the request fails with 502.
+break cycles; links between concepts that no sentence names together. Links that contradict
+the paper's own explanation are turned around. If no valid concept remains, the request fails with 502.
 
-The prompt (`concepts-v3`) describes each field, says explanations must never contain
+The prompt (`concepts-v4`) describes each field, says explanations must never contain
 passage labels, and includes a complete example reply from a different subject.
+
+A second question (`concept-links-v1`) then asks what each kept concept needs; see
+`week6-extraction-concept-fixes.md`.
 
 Passages are labelled `P1`, `P2`, … in the prompt (small models copy long UUIDs
 badly) and mapped back to the real passage IDs in the result. The reply schema
@@ -212,7 +216,7 @@ A recorded end-to-end run (graph, time, grounding results, warnings) is in
 - **One passage per page** today, so evidence points to a page, not a paragraph.
 - **Docker:** inside Compose the API needs `OLLAMA_URL=http://host.docker.internal:11434`
   to reach Ollama on the host. Not added yet; agree with the Compose owner (Rawan).
-- **Not yet evaluated** against hand-labelled graphs; that is the evaluation milestone.
-  The recorded real run shows shallow prerequisite links from the 3B model.
+- **Links are not always right.** Scores against hand-labelled graphs:
+  `concept-map-evaluation.md` (Week 4) and `week6-extraction-concept-fixes.md` (Week 6).
 - **Shared client:** `app/llm/ollama.py` should become the one Ollama client for the
   project; agree with Rana before Q&A adds another.

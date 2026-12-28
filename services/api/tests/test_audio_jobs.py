@@ -15,6 +15,7 @@ from uuid import UUID, uuid4
 import pytest
 from app.audio import dispatch, worker
 from app.audio.synth import FakeSynthesizer, SpeechResult, SynthesisError, silent_wav
+from app.audio.worker import heartbeat_seconds
 from app.models import Paper, Passage
 from app.services import workflow_store as store
 from app.workflow_models import WorkflowJob
@@ -283,3 +284,15 @@ def test_queue_unavailable_returns_503(client, paper, monkeypatch):
 def test_missing_record_returns_404(client):
     assert client.get(f"/audio-records/{uuid4()}/progress").status_code == 404
     assert client.post(f"/audio-records/{uuid4()}/run").status_code == 404
+
+def test_audio_heartbeat_defaults_to_two_seconds(monkeypatch):
+    monkeypatch.delenv("AUDIO_HEARTBEAT_SECONDS", raising=False)
+
+    assert heartbeat_seconds(720) == 2.0
+    assert heartbeat_seconds(300) == 2.0
+
+
+def test_audio_heartbeat_respects_environment_override(monkeypatch):
+    monkeypatch.setenv("AUDIO_HEARTBEAT_SECONDS", "0.05")
+
+    assert heartbeat_seconds(720) == 0.05
