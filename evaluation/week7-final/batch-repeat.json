@@ -1,0 +1,41 @@
+{
+  "model": "qwen2.5:3b",
+  "system": "Windows-11-10.0.26300-SP0",
+  "processors": 16,
+  "batches": [
+    {
+      "papers": 60,
+      "workers": 1,
+      "finished": 59,
+      "failed": 1,
+      "unexpected_failures": {},
+      "extra_attempts": 1,
+      "upload_seconds": 0.8,
+      "seconds": 563.7,
+      "papers_per_minute": 6.4,
+      "progress_ms_median": 21.2,
+      "progress_ms_max": 326.9,
+      "workers_killed": 1,
+      "interrupted_papers": 1,
+      "recovery": "automatic",
+      "interrupted_done_after_seconds": 370.3,
+      "paper_seconds_median": 9.4,
+      "paper_seconds_max": 11.6,
+      "values": {
+        "correct": 432,
+        "wrong": 0,
+        "missed": 40,
+        "precision": 1.0,
+        "recall": 0.915,
+        "f1": 0.956,
+        "flagged": 0
+      },
+      "linked_experiments": {
+        "expected": 118,
+        "predicted": 118,
+        "complete": 118
+      },
+      "problems": []
+    }
+  ]
+}

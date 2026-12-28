@@ -2,9 +2,8 @@
 
 GitHub #33 (owner: Rama).
 
-**Status: prepared, checked and locked; not measured yet.** Rama checked the answer keys on
-29 December 2026, before any model read the papers. The measurement still needs the GPU. The
-numbers of the rehearsal are not scores.
+**Status: measured on 29 December 2026** with `qwen2.5:3b` on an RTX A2000 (4 GB). Rama checked
+the answer keys before any model read the papers. Nothing was changed after the scores.
 
 ## What is measured
 
@@ -105,14 +104,79 @@ Tests: `tests/test_final_evaluation.py` and `tests/recovery/test_final_evaluatio
 | `lock` | Fingerprints and settings that were used |
 | `rounds` | Per round and kind: papers attempted and successful, scores, every wrong or missed value, the model's answers, seconds |
 | `same_scores_in_every_round` | Whether the rounds agree |
-| `batch` | `attempted`, `successful`, `failed`, `not_accounted_for`, the target of 50, and the full load-test report |
+| `batch` | In this measurement the printed summary only, see "The batch". Normally: `attempted`, `successful`, `failed`, `not_accounted_for`, the target of 50, and the full load-test report |
 
 One blank page is added to the batch on purpose, to show that an unreadable paper fails alone.
 So 60 attempted papers can give at most 59 successful ones.
 
 ## Results
 
-Not measured yet.
+Round 1 is the result. All 18 papers were processed; none failed.
+
+| | Precision | Recall | F1 | Correct / wrong / missed |
+|---|---|---|---|---|
+| Extraction, 8 invented papers | 0.977 | 0.677 | **0.800** | 42 / 1 / 20 |
+| Extraction, 5 real papers | 0.833 | 0.588 | **0.690** | 20 / 4 / 14 |
+| Concepts, 5 invented papers | 1.000 | 0.921 | **0.959** | |
+| Links between concepts | 0.893 | 0.571 | **0.697** | 20 of 35 required links found |
+
+Precision: how much of what is shown is right. Recall: how much of what should be there is found.
+
+| Extraction by field (F1) | Invented | Real |
+|---|---|---|
+| Task | 1.000 | 1.000 |
+| Optimizer | 1.000 | 0.857 |
+| Dataset | 0.692 | 0.750 |
+| Model | 0.786 | 0.400 |
+| Accuracy | 0.720 | 0.667 |
+| Results complete (model, dataset and accuracy together) | 9 of 16 | 2 of 10 |
+| Not reported, and left empty | 6 of 6 | 1 of 1 |
+
+### What went wrong
+
+- **Mostly missing, rarely wrong.** The invented papers have one wrong value: three datasets
+  written as one. The four wrong values of the real papers are one correct result (GCViT-Tiny,
+  92.00%) listed three times.
+- **No result of another group was reported as the paper's own**, in either set.
+- **Several results in one paper** are the main weakness: handwriting has 0 of 3 complete,
+  languages 3 of 6 (the whole second dataset is missing), birds 1 of 2.
+- **Quotes that do not name the value.** On real papers the model often gives a value with a
+  sentence that does not contain it ("The optimized model ..." for "Optimized Deep Learning
+  Model"). The value is then withheld and marked for review: 6 of the 14 missed values.
+- **Nepali signs:** both results were withheld, because no quote for them was found in the paper.
+- **Maps:** no invented concept and no invented link. Every link error is a wrong direction
+  (3), and 15 required links are missing. The rules alone cost up to 5 of these (see below).
+
+### Does it repeat?
+
+Not completely, although the temperature is 0. In round 2 the 8 invented extraction papers gave
+exactly the same values. Two real papers and one map differed:
+
+| F1 | Round 1 (result) | Round 2 |
+|---|---|---|
+| Extraction, invented | 0.800 | 0.800 |
+| Extraction, real | 0.690 | 0.733 |
+| Links | 0.697 | 0.719 |
+
+### The batch
+
+**60 papers attempted, 59 successful, 1 failed** (the blank page that was added on purpose). The
+target of 50 is met. No paper was lost or saved twice.
+
+| | First run | Repeat |
+|---|---|---|
+| Attempted / successful / failed | 60 / 59 / 1 | 60 / 59 / 1 |
+| Time | 561.6 s (6.4 papers a minute) | 563.7 s (6.4 papers a minute) |
+| One paper, median and longest | 9.2 s, 11.3 s | 9.4 s, 11.6 s |
+| Worker killed with a paper in progress | 1 | 1 |
+| That paper was done, without anybody pressing run | 373 s after the crash | 370 s after the crash |
+
+The batch was run twice. The first one processed all papers, but its temporary folder was gone
+when the detailed report had to be saved, for a reason we could not find. `results.json` therefore
+holds an `error` with the printed summary in `batch`, and `run` ended with an error. Only the
+batch was repeated, with the same code and settings; its report is in
+`evaluation/week7-final/batch-repeat.json`. The quality scores above were already saved and were
+not measured again.
 
 ## Known limitations
 
@@ -129,7 +193,8 @@ Not measured yet.
   suits the requested fields. They do not stand for all research papers.
 - **Same author.** The prompts, the papers and the keys were prepared by the same workstream,
   with the known weak points in mind. An independent author would be a stronger test.
-- **Small.** 8, 5 and 5 papers: one mistake moves a score visibly.
+- **Small.** 8, 5 and 5 papers: one mistake moves a score visibly, and so does the small
+  difference between two rounds.
 - **A crash can cost up to about 6 minutes.** If a worker is killed in the moment between taking a
   paper from the queue and recording it, recovery waits 5.5 minutes before it resumes that
   paper, so that normal retries are not disturbed. The paper is not lost.
