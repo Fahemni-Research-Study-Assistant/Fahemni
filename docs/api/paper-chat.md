@@ -4,7 +4,7 @@
 
 Request: `{"question": "Summarize the paper", "history": [{"question": "...", "answer": "..."}]}`. `history` is optional: up to four earlier turns, oldest first, so that "make it shorter" works.
 
-Response: `{"answered": true, "answer": "...", "sources": [{"page_number": 1, "quote": "..."}]}`.
+Response: `{"answered": true, "answer": "...", "sources": [{"page_number": 1, "quote": "..."}], "general": false, "equations": []}`. `general` is true for answers from general knowledge, which have no sources.
 
 | Question | What the model may use |
 |---|---|
@@ -17,6 +17,20 @@ Response: `{"answered": true, "answer": "...", "sources": [{"page_number": 1, "q
 
 The sentences are given without numbers: with numbered ones the small model often answered "1" or "see sentence 5".
 
-Sentences whose words or numbers are not in the paper are removed. This does not prove that every paraphrase is right, so the reader sees the pages and quotations. When the paper does not contain the answer, `answered` is false and `sources` holds the closest sentences, if any. For a concept ("What is a Bayesian network?") the workspace then asks `/study/ask` and labels the answer as general knowledge.
+Sentences whose words or numbers are not in the paper are removed. This does not prove that every paraphrase is right, so the reader sees the pages and quotations. When the paper does not contain the answer, `answered` is false and `sources` holds the closest sentences, if any. If the question was not about the paper at all, the model answers from general knowledge and the workspace labels it.
+
+## Languages
+
+Questions may be English, Arabic or Franco (Egyptian Arabic in Latin letters). The model first turns an Arabic or Franco message into an English question, the answer is checked against the paper in English, and only then translated into simple Arabic.
+
+## Equations
+
+The text of a PDF loses the layout of an equation, and a model fills the gaps with guesses. So the workspace cuts a numbered equation out of the open PDF and sends it as `equation` (its number, such as `"6c"`) and `picture` (a PNG in base64). The model reads the picture and explains the symbols from the text around it, in English first and then translated for an Arabic or Franco question. The reader sees the same picture next to the answer. The explanation is not checked and may contain mistakes.
+
+A question about an equation without its number returns `answered: false` with `equations`, the numbers that fit best, which the workspace offers as buttons. Formulas in answers are LaTeX between dollar signs and are drawn with KaTeX.
+
+## Model
+
+The chat uses `CHAT_MODEL` (default `qwen3.5:4b`). Download it once with `ollama pull qwen3.5:4b` (3.3 GB); until then the chat uses `OLLAMA_MODEL`, which does not understand Franco. Every other feature and the Week 6 evaluation keep `OLLAMA_MODEL`.
 
 Errors: 404 unknown paper, 422 invalid question, 502 unusable model reply, 503 database or Ollama unavailable. `CHAT_NUM_CTX` (default 4096) keeps the model on a small GPU, and every reply has a length limit.

@@ -1,6 +1,5 @@
 """Chat about one stored paper."""
 
-import os
 from collections.abc import Iterator
 from typing import Annotated
 from uuid import UUID
@@ -9,19 +8,18 @@ from fastapi import APIRouter, Depends, HTTPException
 from sqlalchemy.exc import SQLAlchemyError
 from sqlalchemy.orm import Session
 
-from app.audio_ask import PodcastAnswer
 from app.database import get_db
-from app.llm.ollama import LLMConfigError, LLMError, LLMUnavailableError, OllamaClient
-from app.paper_chat import ChatRequest, chat
+from app.llm.chat_model import ChatModel
+from app.llm.ollama import LLMConfigError, LLMError, LLMUnavailableError
+from app.paper_chat import ChatAnswer, ChatRequest, chat
 from app.services.paper_store import get_stored_paper
 
 router = APIRouter(prefix="/papers", tags=["Paper chat"])
 
 
-def get_chat_model() -> Iterator[OllamaClient]:
+def get_chat_model() -> Iterator[ChatModel]:
     try:
-        # A small context keeps the whole model on a small GPU, so answers take seconds.
-        model = OllamaClient(num_ctx=os.getenv("CHAT_NUM_CTX") or "4096")
+        model = ChatModel()
     except LLMConfigError as exc:
         raise HTTPException(500, "Invalid language model configuration.") from exc
     try:
@@ -30,14 +28,14 @@ def get_chat_model() -> Iterator[OllamaClient]:
         model.client.close()
 
 
-@router.post("/{paper_id}/chat", response_model=PodcastAnswer)
+@router.post("/{paper_id}/chat", response_model=ChatAnswer)
 def chat_about_paper(
     paper_id: UUID,
     request: ChatRequest,
     db: Annotated[Session, Depends(get_db)],
-    model: Annotated[OllamaClient, Depends(get_chat_model)],
+    model: Annotated[ChatModel, Depends(get_chat_model)],
 ):
-    """Summaries and answers from the paper, each with the sentences and pages behind it."""
+    """Answers from the paper with its pages, or from general knowledge, marked as such."""
     try:
         paper = get_stored_paper(db, paper_id)
     except SQLAlchemyError as exc:

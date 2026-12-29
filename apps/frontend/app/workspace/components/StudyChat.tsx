@@ -3,18 +3,16 @@
 import { useEffect, useRef, useState } from "react";
 import { ArrowUp, MessageCircle } from "lucide-react";
 
-import { askGeneral, askPaper, type ChatMessage } from "../chatApi";
+import { askGeneral, askPaper, type ChatAnswer, type ChatMessage } from "../chatApi";
+import { askedEquation, type EquationPicture } from "../equation";
+import AnswerText from "./AnswerText";
 
 const MAX_QUESTION = 2000;
 const PAPER_EXAMPLES = ["Summarize the paper", "What did the authors find?", "What are the limitations?"];
 const GENERAL_EXAMPLES = ["What is a control group?", "What does a p-value mean?"];
 
-// "What is a Bayesian network?" can be explained without the paper; "What did they measure?" cannot.
-const CONCEPT = /^(?:what(?:'s| is| are| does| do)|explain|define|how (?:does|do))\b/i;
-const ABOUT_PAPER = /\b(?:papers?|authors?|study|they|their|this|it|here|figure|fig|table|section|results?)\b/i;
-
 /** Enter sends. With a paper open, answers come from that paper; otherwise from general knowledge. */
-export default function StudyChat({ paperId }: { paperId: string | null }) {
+export default function StudyChat({ paperId, fileUrl = null }: { paperId: string | null; fileUrl?: string | null }) {
   const [question, setQuestion] = useState("");
   const [messages, setMessages] = useState<ChatMessage[]>([]);
   const [waiting, setWaiting] = useState<string | null>(null);
@@ -41,11 +39,21 @@ export default function StudyChat({ paperId }: { paperId: string | null }) {
     setError("");
 
     try {
-      let answer = general || paperId === null
-        ? await askGeneral(asked, controller.signal)
-        : await askPaper(paperId, asked, messages, controller.signal);
-      if (!answer.answered && CONCEPT.test(asked) && !ABOUT_PAPER.test(asked)) {
+      let answer: ChatAnswer;
+      if (general || paperId === null) {
         answer = await askGeneral(asked, controller.signal);
+      } else {
+        const label = fileUrl ? askedEquation(asked) : null;
+        let picture: EquationPicture | null = null;
+        if (fileUrl && label) {
+          const { cutEquation } = await import("./PDFViewer");
+          picture = await cutEquation(fileUrl, label).catch(() => null);
+          if (controller.signal.aborted) return;
+        }
+        answer = label && !picture
+          // Without the picture the model would have to guess the equation.
+          ? { kind: "paper", answered: false, text: `I could not find an equation numbered (${label}) in this PDF.`, sources: [], equations: [] }
+          : await askPaper(paperId, asked, messages, controller.signal, picture ?? undefined);
       }
       if (controller.signal.aborted) return;
       const id = nextId.current++;
@@ -89,7 +97,7 @@ export default function StudyChat({ paperId }: { paperId: string | null }) {
 
       <p className="fa-muted mt-2 text-xs leading-5">
         {paperId
-          ? "Answers come from the open paper and show the pages they use."
+          ? "Answers from the paper show their pages. Other questions get general knowledge."
           : "These answers are general knowledge and may contain mistakes. Open a PDF to ask about a paper."}
       </p>
 
@@ -110,13 +118,33 @@ export default function StudyChat({ paperId }: { paperId: string | null }) {
           className="mt-3 max-h-[420px] space-y-3 overflow-y-auto pr-1">
           {messages.map(({ id, question: asked, answer }) => (
             <div key={id} className="space-y-2">
-              <p className={bubble}>{asked}</p>
+              <p dir="auto" className={bubble}>{asked}</p>
               <div className="w-fit max-w-[95%] space-y-2 rounded-2xl rounded-bl-md border border-[#d8cde8] bg-white px-3 py-2 text-sm leading-6">
                 {answer.kind === "general" && (
                   <p className="fa-muted text-xs">{paperId ? "General knowledge, not from this paper" : "General knowledge"}</p>
                 )}
-                <p className="whitespace-pre-wrap break-words">{answer.text}</p>
-                {answer.sources.length > 0 && (
+                {answer.picture && (
+                  <figure>
+                    {/* eslint-disable-next-line @next/next/no-img-element -- a data URL made in the browser */}
+                    <img src={answer.picture.url} alt={`Equation ${answer.picture.label} on page ${answer.picture.page} of the paper`}
+                      className="max-w-full rounded-lg border border-[#d8cde8]" />
+                    <figcaption className="fa-muted mt-1 text-xs">
+                      From page {answer.picture.page} of the paper. The explanation is written by AI and may contain mistakes.
+                    </figcaption>
+                  </figure>
+                )}
+                <AnswerText text={answer.text} />
+                {answer.equations.length > 0 && (
+                  <div className="flex flex-wrap gap-2">
+                    {answer.equations.map((label) => (
+                      <button key={label} type="button" disabled={waiting !== null} onClick={() => void send(`Explain equation (${label})`)}
+                        className="rounded-full border border-[#d8cde8] px-3 py-1 text-xs hover:border-[#665185] disabled:opacity-50">
+                        Explain equation ({label})
+                      </button>
+                    ))}
+                  </div>
+                )}
+                {answer.sources.length > 0 && !answer.picture && (
                   <details className="text-xs" open={!answer.answered}>
                     <summary className="cursor-pointer font-medium text-[#665185]">
                       From page {[...new Set(answer.sources.map((source) => source.page_number))].join(", ")}
@@ -137,7 +165,7 @@ export default function StudyChat({ paperId }: { paperId: string | null }) {
           ))}
           {waiting && (
             <div className="space-y-2">
-              <p className={bubble}>{waiting}</p>
+              <p dir="auto" className={bubble}>{waiting}</p>
               <p role="status" className="fa-muted flex items-center gap-3 text-sm">
                 <span className="animate-pulse">{paperId ? "Reading the paper…" : "Thinking…"}</span>
                 <button type="button" className="text-xs text-[#665185] underline" onClick={cancel}>Cancel</button>
@@ -152,12 +180,13 @@ export default function StudyChat({ paperId }: { paperId: string | null }) {
       <div className="relative mt-3">
       <textarea
         aria-label="Your question"
+        dir="auto"
         aria-describedby="study-chat-hint"
         value={question}
         maxLength={MAX_QUESTION}
         rows={2}
         enterKeyHint="send"
-        placeholder={paperId ? "Ask anything about this paper…" : "Explain a concept…"}
+        placeholder={paperId ? "Ask in English, Arabic or Franco…" : "Explain a concept…"}
         className="block w-full min-w-0 resize-none rounded-2xl border border-[#d8cde8] bg-white py-3 pl-3 pr-14 text-sm text-gray-900"
         onChange={(event) => setQuestion(event.target.value)}
         onKeyDown={(event) => {

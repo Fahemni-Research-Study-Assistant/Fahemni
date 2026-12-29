@@ -21,6 +21,7 @@ const INITIAL_PANEL_WIDTH = 346;
 
 export default function WorkspacePage() {
   const [paperId, setPaperId] = useState<string | null>(null);
+  const [fileUrl, setFileUrl] = useState<string | null>(null);
   const [notes, setNotes] = useState<StudyNote[]>([]);
   const [panelWidth, setPanelWidth] = useState(INITIAL_PANEL_WIDTH);
   const [isDragging, setIsDragging] = useState(false);
@@ -65,7 +66,8 @@ export default function WorkspacePage() {
     }
   }
 
-function handlePaperChange(id: string) {
+function handlePaperChange(id: string, url: string) {
+  setFileUrl(url);
   activePaper.current = id;
   setAudioSelection(null);
   setPaperId(id);
@@ -235,7 +237,7 @@ function handlePaperChange(id: string) {
 
           {/* Hidden, not removed, so work in progress in the panel continues. */}
           <div className="fa-study-assistant-body">
-            <StudyChat key={paperId ?? "general"} paperId={paperId} />
+            <StudyChat key={paperId ?? "general"} paperId={paperId} fileUrl={fileUrl} />
             <section className="fa-study-card">
               <div className="flex items-center justify-between gap-2">
                 <div className="flex items-center gap-2">

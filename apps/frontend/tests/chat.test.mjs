@@ -15,7 +15,9 @@ function load(path, imports = {}, globals = {}) {
 const plain = value => JSON.parse(JSON.stringify(value));
 const reply = (json, status = 200) => ({ ok: status < 400, status, json: async () => json });
 
-function render(props, api) {
+const equation = load('equation.ts');
+const math = load('math.ts');
+function render(props, api, cutEquation) {
   const slots = [], refs = [], started = new Set();
   let state = 0, ref = 0, effect = 0;
   const React = {
@@ -27,9 +29,10 @@ function render(props, api) {
     useRef(initial) { const i = ref++; return refs[i] ?? (refs[i] = { current: initial }); },
     useEffect(fn) { const i = effect++; if (!started.has(i)) { started.add(i); fn(); } },
   };
-  const jsx = (type, props) => ({ type, props });
+  const jsx = (type, props) => typeof type === 'function' ? type(props) : { type, props };
   const Chat = load('components/StudyChat.tsx', {
     react: React, 'lucide-react': { ArrowUp: 'svg', MessageCircle: 'svg' }, 'react/jsx-runtime': { jsx, jsxs: jsx }, '../chatApi': api,
+    '../equation': equation, './AnswerText': { default: ({ text }) => text }, './PDFViewer': { cutEquation },
   }).default;
   const walk = node => Array.isArray(node) ? node.flatMap(walk) : node?.props ? [node, ...walk(node.props.children)] : [];
   const text = node => Array.isArray(node) ? node.map(text).join('') : node?.props ? text(node.props.children) : typeof node === 'boolean' ? '' : String(node ?? '');
@@ -54,7 +57,7 @@ test('Enter sends the question to the open paper and keeps the conversation', as
   const chat = render({ paperId: 'paper' }, {
     askPaper: async (id, question, messages) => {
       calls.push([id, question, messages.length]);
-      return { kind: 'paper', answered: true, text: `Answer ${calls.length}`, sources: [{ page_number: 3, quote: 'Quote' }] };
+      return { kind: 'paper', answered: true, text: `Answer ${calls.length}`, sources: [{ page_number: 3, quote: 'Quote' }], equations: [] };
     },
   });
   chat.type('Summarize it');
@@ -81,7 +84,7 @@ test('Enter sends the question to the open paper and keeps the conversation', as
 test('without a paper the answer is general knowledge, and an error keeps the question', async () => {
   let fail = true;
   const chat = render({ paperId: null }, {
-    askGeneral: async () => { if (fail) throw new Error('Unavailable'); return { kind: 'general', answered: true, text: 'Ok', sources: [] }; },
+    askGeneral: async () => { if (fail) throw new Error('Unavailable'); return { kind: 'general', answered: true, text: 'Ok', sources: [], equations: [] }; },
   });
   chat.type('What is a mean?');
   await chat.key();
@@ -96,18 +99,14 @@ test('without a paper the answer is general knowledge, and an error keeps the qu
 
 test('a question the paper does not answer offers general knowledge, clearly labelled', async () => {
   const chat = render({ paperId: 'paper' }, {
-    askPaper: async () => ({ kind: 'paper', answered: false, text: 'Not found', sources: [] }),
-    askGeneral: async question => ({ kind: 'general', answered: true, text: `General: ${question}`, sources: [] }),
+    askPaper: async () => ({ kind: 'paper', answered: false, text: 'Not found', sources: [], equations: ['5'] }),
+    askGeneral: async question => ({ kind: 'general', answered: true, text: `General: ${question}`, sources: [], equations: [] }),
   });
   chat.type('What did they measure?');
   await chat.key();
   chat.button('Answer from general knowledge instead').props.onClick();
   await new Promise(resolve => setImmediate(resolve));
   assert.match(chat.page(), /General knowledge, not from this paper.*General: What did they measure\?/s);
-  // A concept the paper does not explain is explained at once.
-  chat.type('What is Python?');
-  await chat.key();
-  assert.match(chat.page(), /General: What is Python\?/);
 });
 
 test('a cancelled answer never appears and the question can be edited', async () => {
@@ -116,19 +115,21 @@ test('a cancelled answer never appears and the question can be edited', async ()
   chat.type('First');
   await chat.key();
   chat.button('Cancel').props.onClick();
-  finish({ kind: 'paper', answered: true, text: 'Stale', sources: [] });
+  finish({ kind: 'paper', answered: true, text: 'Stale', sources: [], equations: [] });
   await new Promise(resolve => setImmediate(resolve));
   assert.equal(chat.box().value, 'First');
   assert.ok(!chat.page().includes('Stale'));
 });
 
-test('requests carry only answered paper history, and invalid replies are refused', async () => {
+test('requests carry only answered history, and invalid replies are refused', async () => {
   const calls = [];
   let next = reply({ answered: true, answer: 'Yes', sources: [] });
   const api = load('chatApi.ts', {}, { fetch: async (url, options) => { calls.push([url, JSON.parse(options.body)]); return next; } });
   const message = (id, kind, answered) => ({ id, question: `q${id}`, answer: { kind, answered, text: `a${id}`, sources: [] } });
   await api.askPaper('a b', 'Why?', [message(1, 'paper', true), message(2, 'general', true), message(3, 'paper', false)]);
-  assert.deepEqual(calls[0], ['/backend/papers/a%20b/chat', { question: 'Why?', history: [{ question: 'q1', answer: 'a1' }] }]);
+  assert.deepEqual(calls[0], ['/backend/papers/a%20b/chat', { question: 'Why?', history: [{ question: 'q1', answer: 'a1', general: false }, { question: 'q2', answer: 'a2', general: true }] }]);
+  next = reply({ answered: true, answer: 'Paris', sources: [], general: true });
+  assert.equal((await api.askPaper('p', 'Capital?', [])).kind, 'general');
   next = reply({ answered: true });
   await assert.rejects(api.askPaper('p', 'Why?', []), /invalid answer/);
   next = reply({}, 503);
@@ -136,5 +137,66 @@ test('requests carry only answered paper history, and invalid replies are refuse
   next = reply({ mode: 'general_knowledge', answer: 'x', citations: [{ page_number: 1 }] });
   await assert.rejects(api.askGeneral('Why?'), /invalid general study response/);
   next = reply({ mode: 'general_knowledge', answer: 'x', citations: [] });
-  assert.deepEqual(plain(await api.askGeneral('Why?')), { kind: 'general', answered: true, text: 'x', sources: [] });
+  assert.deepEqual(plain(await api.askGeneral('Why?')), { kind: 'general', answered: true, text: 'x', sources: [], equations: [] });
+});
+
+test('the number of an equation is found in English, Franco and Arabic', () => {
+  const cases = {
+    'explain equation 5': '5', 'What does Eq. (6c) mean?': '6c', 'formula number 3 please': '3', 'equation (2.1)': '2.1',
+    'eshra7 mo3adla 4': '4', 'اشرح المعادلة رقم ٥': '5', 'معادلة 7': '7',
+    'What is the Lindblad equation?': null, 'explain figure 5': null, 'the equation has 3 terms': null, 'solve 2x = 4': null,
+  };
+  for (const [question, label] of Object.entries(cases)) assert.equal(equation.askedEquation(question), label, question);
+});
+
+test('an equation is cut between the text above and below, in its own column', () => {
+  const item = (str, x, y, width) => ({ str, width, height: 10, transform: [10, 0, 0, 10, x, y] });
+  const items = [
+    item('Some words above the equation go here', 50, 700, 240), item('x = y', 120, 670, 40), item('(5)', 278, 670, 12),
+    item('and the words below follow in (5)', 50, 640, 240), item('z = w', 120, 600, 40), item('(6a)', 272, 600, 18), item('u = v', 120, 570, 40), item('(6b)', 272, 570, 18),
+    item('The other column has words as well', 310, 670, 240),
+  ];
+  const box = equation.equationBox(items, '5', 600);
+  assert.ok(box.left < 50 && box.left > 30 && box.right > 290 && box.right < 310);
+  assert.ok(box.top > 678 && box.top <= 700 && box.bottom < 668 && box.bottom >= 640);
+  const parts = equation.equationBox(items, '6', 600);
+  assert.ok(parts.top > 608 && parts.bottom < 568);
+  assert.ok(equation.equationBox(items, '6a', 600).bottom > 578); // not its neighbour (6b)
+  assert.equal(equation.equationBox(items, '9', 600), null);
+});
+
+test('formulas are separated from text, and money is not a formula', () => {
+  const parts = text => plain(math.answerParts(text)).map(({ kind, value }) => [kind, value]);
+  assert.deepEqual(parts('It is\n$$E = mc^2$$\n\nwhere $m$ is mass.'), [
+    ['text', 'It is'], ['block', 'E = mc^2'], ['text', 'where '], ['inline', 'm'], ['text', ' is mass.'],
+  ]);
+  assert.deepEqual(parts('$ \\nu = D $\nand'), [['inline', '\\nu = D'], ['text', '\nand']]);
+  assert.deepEqual(parts('It costs $5 and $10.'), [['text', 'It costs $5 and $10.']]);
+  assert.deepEqual(parts('\\(a\\) or \\[b\\]'), [['inline', 'a'], ['text', ' or'], ['block', 'b']]);
+});
+
+test('a question about an equation sends its picture, and never guesses without one', async () => {
+  const calls = [];
+  const picture = { label: '5', page: 4, url: 'data:image/png;base64,AAAA' };
+  const chat = render({ paperId: 'paper', fileUrl: 'blob:x' }, {
+    askPaper: async (id, question, messages, signal, sent) => { calls.push(sent); return { kind: 'equation', answered: true, text: '$x$', sources: [], equations: [], picture: sent }; },
+  }, async (url, label) => (label === '5' ? picture : null));
+  chat.type('explain equation 5');
+  await chat.key();
+  await new Promise(resolve => setTimeout(resolve, 5));
+  assert.deepEqual(calls, [picture]);
+  assert.equal(chat.nodes().find(node => node.type === 'img').props.src, picture.url);
+  assert.match(chat.page(), /From page 4 of the paper.*may contain mistakes/s);
+  chat.type('explain equation 99');
+  await chat.key();
+  await new Promise(resolve => setTimeout(resolve, 5));
+  assert.equal(calls.length, 1);
+  assert.match(chat.page(), /could not find an equation numbered \(99\)/);
+});
+
+test('the picture is sent without its data URL prefix', async () => {
+  let body;
+  const api = load('chatApi.ts', {}, { fetch: async (url, options) => { body = JSON.parse(options.body); return reply({ answered: true, answer: 'x', sources: [], equations: ['5'] }); } });
+  const answer = await api.askPaper('p', 'explain equation 5', [], undefined, { label: '5', page: 4, url: 'data:image/png;base64,AAAA' });
+  assert.deepEqual([body.equation, body.picture, answer.kind], ['5', 'AAAA', 'equation']);
 });

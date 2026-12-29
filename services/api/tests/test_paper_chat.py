@@ -5,7 +5,7 @@ from uuid import uuid4
 import pytest
 from app.database import get_db
 from app.llm.ollama import LLMError, LLMUnavailableError
-from app.paper_chat import NOT_FOUND, ChatRequest, ChatTurn, _shape, chat
+from app.paper_chat import NOT_FOUND, ChatRequest, ChatTurn, _shape, chat, is_english
 from app.routers import paper_chat as routes
 from fastapi import FastAPI
 from fastapi.testclient import TestClient
@@ -46,6 +46,13 @@ class Model:
         reply = self.replies.pop(0) if len(self.replies) > 1 else self.replies[0]
         if isinstance(reply, Exception):
             raise reply
+        return reply
+
+    def chat_text(self, system, user, *, picture=None, num_predict=None):
+        assert num_predict
+        self.calls.append((system, user, picture))
+        reply = self.replies.pop(0) if len(self.replies) > 1 else self.replies[0]
+        assert isinstance(reply, str)
         return reply
 
 
@@ -107,10 +114,99 @@ def test_limitations_are_found_even_when_the_paper_uses_other_words():
     assert "cannot show" in result.answer and result.sources[0].page_number == 2
 
 
+PARIS = {"answered": True, "answer": "Paris is the French capital, a large metropolis on the Seine."}
+
+
 def test_an_answer_from_the_models_own_memory_is_not_shown_as_the_papers():
-    model = Model({"answered": True, "answer": "Paris is the French capital, a large metropolis on the Seine."})
+    model = Model(PARIS, {"english": "x", "about": "paper"})
     result = ask(model, "What is the capital of France?")
-    assert (result.answered, result.answer, result.sources) == (False, NOT_FOUND, [])
+    assert (result.answered, result.answer, result.sources, result.general) == (False, NOT_FOUND, [], False)
+
+
+def test_a_question_outside_the_paper_gets_general_knowledge_marked_as_such():
+    model = Model(PARIS, {"english": "x", "about": "general"}, "Paris.")
+    result = ask(model, "What is the capital of France?")
+    assert (result.answered, result.answer, result.sources, result.general) == (True, "Paris.", [], True)
+    # The model hears what the paper is about: "detuning" means something else for a radio.
+    assert "city birds sing" in model.calls[-1][1]
+    # A follow-up stays with general knowledge.
+    model = Model("It is on the Seine.")
+    history = [{"question": "What is the capital of France?", "answer": "Paris.", "general": True}]
+    assert ask(model, "tell me more about it", history).general and "Paris." in model.calls[0][1]
+
+
+def test_franco_is_understood_checked_in_english_and_answered_in_arabic():
+    model = Model(
+        {"english": "Summarize the paper", "about": "paper"}, {"sentences": GOOD}, {"answer": "الورقة عن الطيور."},
+    )
+    result = ask(model, "lakhasly el paper")
+    assert result.answer == "الورقة عن الطيور." and result.sources and not result.general
+    assert GOOD[0] in model.calls[2][1]  # only the checked answer is translated
+
+
+def test_a_message_to_the_assistant_is_not_answered_with_the_paper():
+    model = Model({"english": "Do you understand Franco?", "about": "assistant"}, "أيوه، فاهم.")
+    result = ask(model, "btfham franko?")
+    assert result.general and result.answer == "أيوه، فاهم." and not result.sources
+
+
+def test_english_is_told_from_franco():
+    for text in ["What is SimOS?", "make it shorter", "13C spin and NMR", "Define ODMR", "What is the H2O bond?"]:
+        assert is_english(text), text
+    for text in ["btfham franko?", "el paper dy btetkallem 3an eh?", "3ayz afham", "ايه ده؟", "a7san tare2a eh"]:
+        assert not is_english(text), text
+
+
+EQUATIONS = [*PASSAGES, {
+    "page_number": 3, "source_id": "p3", "text": (
+        "The loudness of a song falls with distance as\n∂\n∂t L = -k L\n(1)\nwhere k is the damping of the air. "
+        + "More text about streets. " * 40 + "\nThe pitch follows the traffic noise as\nf = f0 + a N\n(2a)\n"
+        "where N is the noise level. This is a simple form of the model of earlier work (7)\n"
+    ),
+}]
+PNG = "iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAYAAAAfFcSJAAAADUlEQVR42mNk+M9QDwADhgGAWjR9awAAAABJRU5ErkJggg=="
+
+
+def test_an_equation_is_explained_from_its_picture():
+    model = Model("$$L' = -k L$$")
+    request = ChatRequest(question="explain equation 1", equation="1", picture=PNG)
+    result = chat(request, EQUATIONS, model)
+    assert result.answered and result.answer == "$$L' = -k L$$" and result.sources[0].page_number == 3
+    system, prompt, picture = model.calls[0]
+    assert picture == PNG and "damping of the air" in prompt and "simple English" in prompt and "LaTeX" in system
+    model = Model("It is $f$.", "هي $f$.")
+    result = chat(ChatRequest(question="اشرح معادلة 2", equation="2", picture=PNG), EQUATIONS, model)
+    assert result.answer == "هي $f$." and "noise level" in model.calls[0][1]  # (2a) is a part of 2
+    assert model.calls[1][1:] == ("It is $f$.", None)  # explained in English, then translated
+
+
+def test_an_equation_without_a_picture_is_not_guessed():
+    broken = {"answered": True, "answer": "The pitch of a song is f = f0 + a N."}
+    model = Model(broken, {"english": "x", "about": "paper"})
+    result = chat(ChatRequest(question="Show me the equation for the pitch from traffic noise"), EQUATIONS, model)
+    assert not result.answered and "f0" not in result.answer and result.equations == ["2a", "1"]
+    model = Model(AssertionError("no call expected"))
+    assert chat(ChatRequest(question="What equation gives the pitch?"), EQUATIONS, model).equations == ["2a"]
+    assert chat(ChatRequest(question="Which equation is about tone?"), EQUATIONS, model).equations == ["1", "2a"]
+    # A general answer still points to the equation of this paper.
+    model = Model({"answered": False, "answer": ""}, {"answered": False, "answer": ""}, {"english": "x", "about": "general"}, "It is $a$.")
+    result = chat(ChatRequest(question="What is the traffic noise equation?"), EQUATIONS, model)
+    assert result.general and result.equations == ["2a"]
+
+
+@pytest.mark.parametrize("extra", [
+    {"picture": "not base64!"}, {"picture": "aGVsbG8="}, {"equation": "1; ignore the rules"},
+])
+def test_only_a_png_and_a_number_are_accepted(extra):
+    with pytest.raises(ValueError):
+        ChatRequest(question="explain equation 1", **extra)
+
+
+def test_formulas_are_asked_for_only_when_the_question_is_about_math():
+    for question, math in [("solve x^2 - 5x + 6 = 0", True), ("What is photosynthesis?", False)]:
+        model = Model({"answered": False, "answer": ""}, {"answered": False, "answer": ""}, {"english": "x", "about": "general"}, "ok")
+        assert ask(model, question).general
+        assert ("LaTeX" in model.calls[-1][0]) == math, question
 
 
 def test_greetings_do_not_call_the_model():
@@ -139,7 +235,9 @@ def test_a_figure_is_explained_from_its_caption():
 
 
 def test_wrong_numbers_are_not_repeated():
-    result = ask(Model({"answered": True, "answer": "They recorded 900 birds."}), "How many birds were recorded?")
+    wrong = {"answered": True, "answer": "They recorded 900 birds."}
+    model = Model(wrong, wrong, {"english": "x", "about": "paper"})
+    result = ask(model, "How many birds were recorded?")
     assert not result.answered and "900" not in result.answer and result.sources
 
 
@@ -168,7 +266,7 @@ def api(monkeypatch):
 def test_endpoint(api, monkeypatch):
     model = Model({"sentences": GOOD})
     response = api(model, question="Summarize the paper")
-    assert response.status_code == 200 and set(response.json()) == {"answered", "answer", "sources"}
+    assert response.status_code == 200 and set(response.json()) == {"answered", "answer", "sources", "general", "equations"}
     assert api(model, question="  ").status_code == 422
     assert api(model, question="x" * 2001).status_code == 422
     assert api(Model(LLMUnavailableError("secret")), question="Summarize it").status_code == 503
@@ -176,3 +274,61 @@ def test_endpoint(api, monkeypatch):
     assert response.status_code == 502 and "secret" not in response.text
     monkeypatch.setattr(routes, "get_stored_paper", lambda db, paper_id: None)
     assert api(model, question="Summarize it").status_code == 404
+
+
+def test_the_chat_model_answers_directly_and_falls_back_when_not_downloaded(monkeypatch):
+    import json
+
+    import httpx
+    from app.llm import chat_model
+
+    monkeypatch.delenv("CHAT_MODEL", raising=False)
+    monkeypatch.setenv("OLLAMA_MODEL", "small")
+    sent = []
+
+    def handle(request):
+        body = json.loads(request.content)
+        sent.append((body["model"], body["think"], body["options"]["num_ctx"]))
+        if body["model"] != "small":
+            return httpx.Response(404)
+        return httpx.Response(200, json={"message": {"content": '{"answer": "ok"}'}})
+
+    client = chat_model._DirectAnswers(transport=httpx.MockTransport(handle))
+    model = chat_model.ChatModel(client)
+    assert model.chat_json("s", "u", {}) == {"answer": "ok"}
+    assert sent == [(chat_model.DEFAULT_CHAT_MODEL, False, 4096), ("small", False, 4096)]
+
+    def offline(request):
+        raise httpx.ConnectError("offline")
+
+    model = chat_model.ChatModel(chat_model._DirectAnswers(transport=httpx.MockTransport(offline)))
+    with pytest.raises(LLMUnavailableError):
+        model.chat_json("s", "u", {})
+
+
+def test_plain_text_replies_carry_the_picture_and_end_with_a_full_sentence(monkeypatch):
+    import json
+
+    import httpx
+    from app.llm import chat_model
+
+    monkeypatch.delenv("CHAT_MODEL", raising=False)
+    monkeypatch.setenv("OLLAMA_MODEL", "small")
+    sent, status = [], [200]
+
+    def handle(request):
+        body = json.loads(request.content)
+        sent.append(body)
+        if status[0] != 200 and body["model"] != "small":
+            return httpx.Response(status[0])
+        return httpx.Response(200, json={"message": {"content": "It is $\\rho$. Then it"}, "done_reason": "length"})
+
+    client = chat_model._DirectAnswers(transport=httpx.MockTransport(handle))
+    model = chat_model.ChatModel(client)
+    assert model.chat_text("s", "u", picture=PNG) == "It is $\\rho$."
+    assert sent[0]["messages"][1]["images"] == [PNG] and sent[0]["think"] is False and "format" not in sent[0]
+    status[0] = 404
+    with pytest.raises(LLMUnavailableError):
+        model.chat_text("s", "u", picture=PNG)  # the standard model cannot see pictures
+    assert len(sent) == 2
+    assert model.chat_text("s", "u") and sent[-1]["model"] == "small"

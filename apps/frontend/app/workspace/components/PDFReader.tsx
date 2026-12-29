@@ -32,7 +32,7 @@ interface PDFReaderProps {
   onSaveNote: (note: NoteDraft) => Promise<void>;
   onClearNotes: () => void;
   paperId: string | null;
-  onPaperChange: (id: string) => void;
+  onPaperChange: (id: string, fileUrl: string) => void;
   onAudioSelection: (selection: AudioSelection) => void;
 }
 
@@ -190,7 +190,7 @@ export default function PDFReader({
     setLoadError(null);
     window.getSelection()?.removeAllRanges();
     onClearNotes();
-    onPaperChange(storedPaperId);
+    onPaperChange(storedPaperId, candidate.url);
   }
 
   function rejectReplacement(url: string) {

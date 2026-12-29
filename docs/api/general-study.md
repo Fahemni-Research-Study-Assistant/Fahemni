@@ -14,7 +14,7 @@ Validation: missing, blank or over-2000-character questions, and unknown request
 
 ## Configuration and test
 
-The endpoint uses the existing `OLLAMA_URL`, `OLLAMA_MODEL`, and `OLLAMA_TIMEOUT` settings, with a context of `CHAT_NUM_CTX` tokens (default 4096). To run live, start Ollama and download the configured model. No database migrations are introduced.
+The endpoint uses the existing `OLLAMA_URL` and `OLLAMA_TIMEOUT` settings, with the chat model described in [paper-chat.md](paper-chat.md). To run live, start Ollama and download the configured model. No database migrations are introduced.
 
 From `services/api`: `python -m pytest tests/test_general_study_api.py -v`, followed by `python -m pytest tests/ -q`.
 

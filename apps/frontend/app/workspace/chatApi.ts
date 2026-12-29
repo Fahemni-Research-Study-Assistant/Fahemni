@@ -1,13 +1,19 @@
 // Questions about the open paper, or general study questions without a paper.
 
+import type { EquationPicture } from "./equation";
+
 export type ChatSource = { page_number: number; quote: string };
 
 export type ChatAnswer = {
-  kind: "paper" | "general";
+  /** "equation" is read by the model from the picture of an equation. */
+  kind: "paper" | "general" | "equation";
   /** False when the paper does not contain the answer. */
   answered: boolean;
   text: string;
   sources: ChatSource[];
+  /** Numbers of equations of this paper that the reader could ask about. */
+  equations: string[];
+  picture?: EquationPicture;
 };
 
 export type ChatMessage = { id: number; question: string; answer: ChatAnswer };
@@ -38,25 +44,30 @@ async function post(url: string, body: unknown, signal?: AbortSignal): Promise<R
   return data && typeof data === "object" ? data as Record<string, unknown> : {};
 }
 
-/** Earlier answers from the paper, so that "explain it more simply" works. */
+/** Earlier answers, so that "explain it more simply" works. */
 export function chatHistory(messages: ChatMessage[]) {
   return messages
-    .filter(({ answer }) => answer.kind === "paper" && answer.answered)
+    .filter(({ answer }) => answer.answered)
     .slice(-MAX_HISTORY)
-    .map(({ question, answer }) => ({ question, answer: Array.from(answer.text).slice(0, 4000).join("") }));
+    .map(({ question, answer }) => ({ question, answer: Array.from(answer.text).slice(0, 4000).join(""), general: answer.kind !== "paper" }));
 }
 
 export async function askPaper(
-  paperId: string, question: string, messages: ChatMessage[], signal?: AbortSignal,
+  paperId: string, question: string, messages: ChatMessage[], signal?: AbortSignal, picture?: EquationPicture,
 ): Promise<ChatAnswer> {
   const data = await post(
-    `/backend/papers/${encodeURIComponent(paperId)}/chat`, { question, history: chatHistory(messages) }, signal,
+    `/backend/papers/${encodeURIComponent(paperId)}/chat`, {
+      question, history: chatHistory(messages),
+      ...(picture && { equation: picture.label, picture: picture.url.slice(picture.url.indexOf(",") + 1) }),
+    }, signal,
   );
   if (typeof data.answer !== "string" || !data.answer.trim() || !Array.isArray(data.sources)) {
     throw new Error("The API returned an invalid answer.");
   }
   return {
-    kind: "paper", answered: data.answered === true, text: data.answer, sources: data.sources as ChatSource[],
+    kind: picture ? "equation" : data.general === true ? "general" : "paper", answered: data.answered === true, text: data.answer,
+    sources: data.sources as ChatSource[], equations: Array.isArray(data.equations) ? data.equations as string[] : [],
+    ...(picture && { picture }),
   };
 }
 
@@ -69,5 +80,5 @@ export async function askGeneral(question: string, signal?: AbortSignal): Promis
   ) {
     throw new Error("The API returned an invalid general study response.");
   }
-  return { kind: "general", answered: true, text: data.answer, sources: [] };
+  return { kind: "general", answered: true, text: data.answer, sources: [], equations: [] };
 }
