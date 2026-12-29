@@ -12,6 +12,9 @@ export default function AppShell({
 }: AppShellProps) {
   return (
     <div className="fa-app-shell">
+      <a className="fa-skip-link" href="#main-content" tabIndex={0}>
+        Skip to main content
+      </a>
       <Sidebar />
 
       <div className="fa-app-content">

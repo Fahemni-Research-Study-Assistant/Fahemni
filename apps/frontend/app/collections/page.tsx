@@ -209,7 +209,7 @@ export default function CollectionsPage() {
   }
 
   return (
-    <main className="mx-auto w-full min-w-0 max-w-[1600px] space-y-4">
+    <main id="main-content" tabIndex={-1} className="mx-auto w-full min-w-0 max-w-[1600px] space-y-4">
       <header className="fa-panel flex flex-wrap items-center justify-between gap-5">
         <div className="min-w-0">
           <div className="fa-home-eyebrow flex items-center gap-2">

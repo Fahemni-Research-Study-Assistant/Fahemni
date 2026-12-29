@@ -87,7 +87,7 @@ export default function Home() {
   }, []);
 
   return (
-    <main className="fa-home">
+    <main id="main-content" tabIndex={-1} className="fa-home">
       {/* Hero section */}
       <section className="fa-panel fa-home-hero">
         <div className="flex items-center gap-2 fa-home-eyebrow">
@@ -112,7 +112,7 @@ export default function Home() {
         {/* Main navigation actions */}
         <div className="mt-6 flex flex-wrap gap-3">
           <Link
-            href="/workspace"
+            href="/workspace" tabIndex={0}
             className="fa-button fa-button-primary"
           >
             <BookOpen size={18} />
@@ -121,7 +121,7 @@ export default function Home() {
           </Link>
 
           <Link
-            href="/collections"
+            href="/collections" tabIndex={0}
             className="fa-button fa-button-secondary"
           >
             <Layers size={18} />

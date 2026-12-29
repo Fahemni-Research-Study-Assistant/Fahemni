@@ -39,7 +39,7 @@ export default function Sidebar() {
   return (
     <aside className={`fa-sidebar ${collapsed ? "fa-sidebar-collapsed" : ""}`}>
       {/* Custom Fahemni brand */}
-      <Link href="/" className="fa-brand" aria-label="Fahemni home">
+      <Link href="/" className="fa-brand">
         <div className="fa-brand-icon">
           <Image
             src="/images/fahemni-logo.svg"
@@ -98,6 +98,7 @@ export default function Sidebar() {
               <Link
                 key={href}
                 href={href}
+                aria-label={label}
                 title={collapsed ? label : undefined}
                 aria-current={
                   active ? "page" : undefined
@@ -109,6 +110,7 @@ export default function Sidebar() {
                 <Icon
                   size={20}
                   strokeWidth={1.65}
+                  aria-hidden="true"
                 />
 
                 <span className="fa-nav-text">{label}</span>
