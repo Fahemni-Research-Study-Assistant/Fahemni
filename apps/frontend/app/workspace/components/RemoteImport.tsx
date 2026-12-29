@@ -1,5 +1,9 @@
 "use client";
 
+import { Label } from "@/components/ui/label";
+import { Input } from "@/components/ui/input";
+import { Button } from "@/components/ui/button";
+
 import { useEffect, useRef, useState } from "react";
 
 type Metadata = { title: string; authors: string[]; pdf_url: string | null };
@@ -56,14 +60,14 @@ export default function RemoteImport() {
     <h2 className="fa-heading text-lg">Import by identifier</h2>
     <p className="fa-muted text-sm">Imported text is stored for research processing. This does not replace the PDF currently open in the reader.</p>
     <form className="mt-3 grid gap-2" onSubmit={event => { event.preventDefault(); void run("lookup"); }}>
-      <label htmlFor="remote-kind">Identifier type</label>
+      <Label htmlFor="remote-kind">Identifier type</Label>
       <select id="remote-kind" disabled={busy} value={kind} onChange={event => { setKind(event.target.value as "doi" | "arxiv"); setIdentifier(""); reset(); }}>
         <option value="doi">DOI</option><option value="arxiv">arXiv ID</option>
       </select>
-      <label htmlFor="remote-id">{kind === "doi" ? "DOI" : "arXiv ID"}</label>
-      <input id="remote-id" className="border rounded p-2" required disabled={busy} value={identifier} onChange={event => { setIdentifier(event.target.value); reset(); }} placeholder={kind === "doi" ? "10.21105/joss.03021" : "1706.03762"} />
-      <button className="fa-button fa-button-secondary" disabled={busy || !identifier.trim()} type="submit">Look up paper</button>
-      <button className="fa-button fa-button-secondary" disabled={busy || !identifier.trim()} type="button" onClick={() => void run("import")}>Import paper</button>
+      <Label htmlFor="remote-id">{kind === "doi" ? "DOI" : "arXiv ID"}</Label>
+      <Input id="remote-id" className="min-h-11 bg-white" required disabled={busy} value={identifier} onChange={event => { setIdentifier(event.target.value); reset(); }} placeholder={kind === "doi" ? "10.21105/joss.03021" : "1706.03762"} />
+      <Button variant="secondary" className="min-h-11 whitespace-normal" disabled={busy || !identifier.trim()} type="submit">Look up paper</Button>
+      <Button variant="secondary" className="min-h-11 whitespace-normal" disabled={busy || !identifier.trim()} type="button" onClick={() => void run("import")}>Import paper</Button>
     </form>
     {busy && <p role="status">Request in progress...</p>}
     {metadata && <div className="mt-3"><p className="font-semibold">{metadata.title}</p><p>{metadata.authors.join(", ")}</p></div>}

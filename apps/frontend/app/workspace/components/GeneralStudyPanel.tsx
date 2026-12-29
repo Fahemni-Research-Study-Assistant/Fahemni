@@ -1,5 +1,9 @@
 "use client";
 
+import { Label } from "@/components/ui/label";
+import { Textarea } from "@/components/ui/textarea";
+import { Button } from "@/components/ui/button";
+
 import { useEffect, useRef, useState } from "react";
 import type { FormEvent } from "react";
 
@@ -142,14 +146,14 @@ export default function GeneralStudyPanel() {
       </p>
 
       <form onSubmit={submit} className="mt-3 space-y-3">
-        <label
+        <Label
           htmlFor="general-study-question"
           className="block text-sm font-medium"
         >
           General study question
-        </label>
+        </Label>
 
-        <textarea
+        <Textarea
           id="general-study-question"
           value={question}
           onChange={(event) => setQuestion(event.target.value)}
@@ -157,7 +161,7 @@ export default function GeneralStudyPanel() {
           rows={4}
           required
           disabled={loading}
-          className="w-full min-w-0 rounded-lg border border-gray-400 bg-white p-3 text-sm text-gray-900"
+          className="min-h-24 bg-white p-3 text-sm"
           placeholder="Explain a concept..."
         />
 
@@ -165,22 +169,22 @@ export default function GeneralStudyPanel() {
           {question.length}/2000 characters
         </p>
 
-        <button
+        <Button
           type="submit"
           disabled={loading || !question.trim()}
-          className="fa-button fa-button-secondary w-full disabled:opacity-60"
+          variant="secondary" className="min-h-11 w-full whitespace-normal"
         >
           {loading ? "Generating answer..." : "Ask general question"}
-        </button>
+        </Button>
 
         {loading && (
-          <button
+          <Button
             type="button"
             onClick={cancel}
-            className="fa-button fa-button-secondary w-full"
+            variant="outline" className="min-h-11 w-full whitespace-normal"
           >
             Cancel request
-          </button>
+          </Button>
         )}
       </form>
 
