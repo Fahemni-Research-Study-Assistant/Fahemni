@@ -216,3 +216,11 @@ publish real data for this issue. The approved backup retention policy and real
 release cutover remain with the agreed owners. Use Refs #34 until review,
 passing CI, permitted artifact handoff and project acceptance are agreed.
 The final release and held-out evidence are independent team responsibilities.
+
+## Follow-up on the final evaluation handoff
+
+The table in Section 5 describes the original Week 7 candidate state. The
+later integrated repository contains owner-reported evaluation artifacts from
+Rana, Rama and Wesal. See [Week 7 evaluation handoff](week7-evaluation-handoff.md)
+for the separately versioned v2 catalog linking them and its remaining review
+and staging gates. The original v1 bundle and provenance checks are unchanged.

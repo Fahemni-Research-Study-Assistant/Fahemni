@@ -335,15 +335,38 @@ def verify_records(rows, approved, audio_bytes, *, require_coverage=False):
     }
 
 
-def audit(url, expected_head, *, require_coverage=False, root=ROOT):
-    url = release.database_url(url)
-    files = approved_payload(root)
-    snapshot = json.loads(files["evaluation/snapshots/v1.json"])
+def approved_pages(root=ROOT, catalog_version="v1"):
+    """Map only local project-original PDF bytes; never import held-out metadata."""
+    if catalog_version == "v1":
+        files = approved_payload(root)
+        snapshot = json.loads(files["evaluation/snapshots/v1.json"])
+        papers = snapshot["papers"]
+
+        def get_pdf(item):
+            return files[item["path"]]
+    elif catalog_version == "v2":
+        from scripts import week7_handoff as handoff
+
+        snapshot = json.loads(handoff.verified_payload(root)[handoff.SNAPSHOT])
+        papers = snapshot["development"]
+
+        def get_pdf(item):
+            data = handoff.read(root, item["path"], binary=True)
+            if sha(data) != item["sha256"]:
+                raise ValueError("Development PDF changed during verification.")
+            return data
+    else:
+        raise ValueError("Unsupported catalog version.")
     approved = {}
-    for item in snapshot["papers"]:
-        data = files[item["path"]]
-        with pymupdf.open(stream=data, filetype="pdf") as pdf:
+    for item in papers:
+        with pymupdf.open(stream=get_pdf(item), filetype="pdf") as pdf:
             approved[item["sha256"]] = [p.get_text("text") for p in pdf]
+    return approved
+
+
+def audit(url, expected_head, *, require_coverage=False, root=ROOT, catalog_version="v1"):
+    url = release.database_url(url)
+    approved = approved_pages(root, catalog_version)
     release.migration_preflight(expected_head, expected_head)
     engine = create_engine(url, isolation_level="REPEATABLE READ", connect_args={"connect_timeout": 10})
     try:
@@ -368,6 +391,8 @@ def audit(url, expected_head, *, require_coverage=False, root=ROOT):
 
             result = verify_records(records, approved, audio_bytes, require_coverage=require_coverage)
             result["alembic_revision"] = expected_head
+            if catalog_version == "v2":
+                result["catalog_version"] = catalog_version
             return result
     finally:
         engine.dispose()
@@ -377,9 +402,11 @@ def main():
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("--expected-head", required=True)
     parser.add_argument("--require-coverage", action="store_true")
+    parser.add_argument("--catalog-version", choices=["v1", "v2"], default="v1")
     args = parser.parse_args()
     try:
-        result = audit(os.environ["DATABASE_URL"], args.expected_head, require_coverage=args.require_coverage)
+        result = audit(os.environ["DATABASE_URL"], args.expected_head,
+                       require_coverage=args.require_coverage, catalog_version=args.catalog_version)
         print(json.dumps(result, indent=2))
         if result["status"] != "passed":
             parser.exit(1, "PROVENANCE BLOCKED: inspect the fixed rule counts locally.\n")

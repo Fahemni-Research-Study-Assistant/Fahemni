@@ -42,7 +42,7 @@ jobs:
       - name: Install isolated database and router test dependencies
         run: python -m pip install --no-cache-dir -r requirements-week7.txt
       - name: Lint final verification
-        run: python -m ruff check scripts/week7_artifacts.py scripts/week7_provenance.py tests/week7
+        run: python -m ruff check scripts/week7_artifacts.py scripts/week7_provenance.py scripts/week7_handoff.py evaluation/development/v2/make_papers.py tests/week7
       - name: Verify final saved records, provenance and restore
         env:
           WEEK7_POSTGRES_CONTAINER: ${{ job.services.postgres.id }}
@@ -51,3 +51,11 @@ jobs:
         run: |
           python -m scripts.week7_artifacts build --bundle "$RUNNER_TEMP/fahemni-evaluation-v1.zip"
           python -m scripts.week7_artifacts verify --bundle "$RUNNER_TEMP/fahemni-evaluation-v1.zip"
+      - name: Verify candidate v2 evaluation metadata and DVC pointer
+        run: |
+          python -m scripts.week7_handoff materialize
+          dvc add evaluation/snapshots/v2.json
+          git diff --exit-code -- evaluation/snapshots/v2.json.dvc
+          python -m scripts.week7_handoff verify
+          python -m scripts.week7_handoff bundle --bundle "$RUNNER_TEMP/fahemni-evaluation-v2-metadata.zip"
+          python -m scripts.week7_handoff verify-bundle --bundle "$RUNNER_TEMP/fahemni-evaluation-v2-metadata.zip"
