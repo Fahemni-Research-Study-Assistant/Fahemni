@@ -12,7 +12,7 @@ Week 6 focuses on three backend requirements:
 
 **Implementation status: Complete and locally verified.**
 
-The general study endpoint is implemented, and all targeted regression tests passed. Final integration remains subject to GitHub CI, reviewer approval, and merging PR #78.
+The general study endpoint is implemented. The targeted regression tests and full backend suite were rerun successfully against baseline `817a991` on 2026-12-29.
 
 ## Verified Results
 
@@ -26,17 +26,17 @@ python -m pytest tests/test_general_study_api.py -v --tb=short
 python -m pytest tests/ -q --tb=short
 ```
 
-Previously verified local results:
+Latest verified local results (2026-12-29):
 
 | Test Suite | Passed | Failed | Skipped |
 |---|---:|---:|---:|
 | Week 6 import hardening | 19 | 0 | 0 |
 | General study API | 14 | 0 | 0 |
-| Full backend regression suite | 482 | 0 | 2 |
+| Full backend regression suite | 789 | 0 | 7 |
 
-One non-blocking OpenTelemetry deprecation warning was reported.
+Earlier verification reported a non-blocking OpenTelemetry deprecation warning. The latest execution log records current warnings and skip reasons.
 
-These results were recorded before the latest documentation and lint corrections. The full suite should be rerun before finalizing the PR.
+The latest results were obtained using isolated PostgreSQL 17 and Redis 7 containers after applying database migrations. The targeted test files also passed Ruff lint checks.
 
 ## General Study Mode
 
@@ -124,4 +124,35 @@ PR #78 includes:
 
 **Release requirements:** Passing GitHub CI, reviewer approval, and successful integration into `main`.
 
-Issue #26 is considered implementation-complete locally, with final acceptance pending review and merge.
+The Week 6 backend has been reverified. The corrective documentation changes remain subject to GitHub CI, reviewer approval, and merge.
+## Corrective Verification Scope
+
+This verification covers the backend implementation and its
+automated regression tests.
+
+General study frontend integration has been implemented and verified using synthetic browser API responses.
+Live Ollama answer quality, live infrastructure outage recovery,
+and remaining skipped-test limitations are not established by
+this backend verification.
+
+
+## General Study Frontend Verification
+
+The workspace General Study panel supports questions without
+an uploaded paper, validates the API response, rejects unexpected
+citations, and provides loading, cancellation and retry controls.
+
+Verification completed:
+
+- Frontend ESLint checks.
+- Frontend unit test suite.
+- Production Next.js build.
+- TypeScript validation.
+- Four general study browser scenarios in Chromium and Firefox.
+- Full browser regression in Chromium and Firefox.
+- Production dependency audit.
+
+Browser tests use synthetic API responses. They do not establish
+live Ollama answer quality or server-side inference cancellation.
+WebKit and live end-to-end integration remain separate verification
+tasks.

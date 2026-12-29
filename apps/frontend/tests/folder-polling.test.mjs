@@ -79,3 +79,12 @@ test('nonterminal file details keep polling and unmount clears the timer', async
   assert.equal(h.timers.size, 0);
   assert.equal(h.requests[1].options.signal.aborted, true);
 });
+
+test('unregistered submissions stop polling after registered files finish', async () => {
+  const h = harness();
+  await respond(h.requests[0], { total: 2, processed: 1 });
+  await respond(h.requests[1], { files: [{ file_id: 'one', status: 'imported' }] });
+  assert.equal(h.timers.size, 0);
+  assert.equal(h.updates.some(([i, value]) => i === 5 && value === false), true);
+  h.cleanup();
+});

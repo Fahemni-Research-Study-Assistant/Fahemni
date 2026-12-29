@@ -21,7 +21,7 @@ The evaluation relies on the repository's existing sanitized fixture `services/a
 
 ## Recorded Week 5 evaluation results
 
-User's local run (Python 3.11.16, pytest 9.2.0): **18 passed, 0 failed, 1 warning, 0.56 s** for `tests/test_week5_ingestion_evaluation.py`.
+Final corrective verification against baseline `d98b096` (Python 3.11.16, pytest 9.2.0): **18 passed, 0 failed, 0 skipped, 0.56 s** for `tests/test_week5_ingestion_evaluation.py`.
 
 | Evaluation | Test coverage | Observed result |
 | --- | --- | --- |
@@ -33,10 +33,9 @@ User's local run (Python 3.11.16, pytest 9.2.0): **18 passed, 0 failed, 1 warnin
 | Invalid remote identifier requests | Missing identifier, conflicting DOI/arXiv, malformed DOI, invalid arXiv | 4 passed; HTTP 400 as expected |
 | Remote transport timeout | Mocked timeout handling | Passed; HTTP 502 as expected |
 | Missing paper | Unknown UUID | Passed; HTTP 404 as expected |
+| Full-text access classification | Mocked HEAD responses: PDF 200 → accessible, 403 → restricted, 404 → unavailable, HTML 200 → unknown | 4 passed; all expected classifications verified |
 
-| Full-text access classification | Mocked HEAD responses: PDF 200 → accessible, 403 → restricted, 404 → unavailable, HTML 200 → unknown | Added; awaiting rerun |
-
-**Full backend regression baseline:** 467 passed, 2 skipped, 0 failed, 1 OpenTelemetry warning (14.41 s), recorded before Salma’s requested changes. After adding the four access-status scenarios, rerun targeted and full suites and replace the previous results with new output before submitting for rereview.
+**Final backend regression:** 789 passed, 7 skipped, 0 failed, 0 errors (193.29 s). Executed against freshly migrated disposable PostgreSQL 17 and isolated Redis 7.
 
 ## API/data contracts observed in tests
 
@@ -53,9 +52,9 @@ These contracts describe the tested scenarios, not a comprehensive OpenAPI speci
 - External DOI/arXiv lookup and PDF download were mocked; perform separately approved network-enabled checks for live provider behavior, response latency, access restrictions, and rate limits.
 - One third-party FastAPI/OpenTelemetry deprecation warning remains; it does not fail these tests.
 - A successful HEAD response does not guarantee that a later GET download succeeds; redirect and network errors remain separate concerns.
-- Results are for the local disposable test database and sample fixture. Large PDFs, scanned/image-only PDFs, encrypted PDFs, rotated text, poorly structured files, and real-world publisher restrictions are not comprehensively benchmarked by this 14-case suite.
-- The pre-review full suite passed (467 passed, 2 skipped); revised tests require fresh results before approval.
+- Results are for the local disposable test database and sample fixture. Large PDFs, scanned/image-only PDFs, encrypted PDFs, rotated text, poorly structured files, and real-world publisher restrictions are not comprehensively benchmarked by this 18-case suite.
+- All four access-classification scenarios were rerun successfully. Live external-provider verification remains separate from this deterministic evaluation.
 
 ## GitHub release note
 
-Added deterministic acquisition-and-parsing regression coverage for DOI/arXiv normalization, deduplication, stable page anchors, malformed files, invalid requests, timeout handling, and paper-not-found responses. No private PDFs, secrets, model weights, or external live-network calls are required by this evaluation suite.
+Added deterministic acquisition-and-parsing regression coverage for DOI/arXiv normalization, deduplication, stable page anchors, malformed files, invalid requests, timeout handling, paper-not-found responses, and all four full-text access classifications. No private PDFs, secrets, model weights, or external live-network calls are required by this evaluation suite.

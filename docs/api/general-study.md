@@ -22,4 +22,4 @@ For a manual smoke test, run the API and POST `/study/ask` with the JSON request
 
 ## Limitations
 
-This endpoint is backend-only; it does not add a user interface switch. General-mode output is not grounded in a PDF, has no verified citations, and must not be presented as retrieved research evidence. The endpoint is synchronous and inherits existing Ollama timeouts; deployment security controls and usage quotas remain the responsibility of the host application.
+The workspace provides a General Study panel that calls this endpoint through `/backend/study/ask`. The panel is available without selecting or uploading a paper. It validates the response, displays the model name and explicitly distinguishes general knowledge from paper-grounded evidence. Cancelling a browser request does not guarantee cancellation of server-side inference. General-mode output is not grounded in a PDF, has no verified citations, and must not be presented as retrieved research evidence. The endpoint is synchronous and inherits existing Ollama timeouts; deployment security controls and usage quotas remain the responsibility of the host application.
