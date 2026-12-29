@@ -209,6 +209,52 @@ def test_formulas_are_asked_for_only_when_the_question_is_about_math():
         assert ("LaTeX" in model.calls[-1][0]) == math, question
 
 
+TOPIC_PAPER = [{
+    "page_number": 1, "source_id": "t1", "text": (
+        "1 Introduction\nMany groups have studied food and health in large European projects. "
+        "The analysis below used no CoDiet data from any person at all. "
+        "It reports a power of 0.8 for the first plan (CoDiet Consortium, 2024, p. 12). "
+        "CoDiet is a European project on food and long illness. "
+        "It began in 2022 and joins seventeen partners from ten countries. "
+        "CoDiet planned to build a tool that gives personal advice about food.\n"
+    ),
+}]
+
+
+@pytest.mark.parametrize("question", ["explain CoDiet  moree", "Explain CoDiet", "can you tell me more about CoDiet?"])
+def test_explain_uses_the_sentences_that_introduce_the_topic(question):
+    model = Model({"sentences": ["CoDiet is a European project on food and long illness.", "CoDiet planned to build a tool that gives advice about food."]})
+    result = chat(ChatRequest(question=question), TOPIC_PAPER, model)
+    assert result.answered and not result.general and "European project" in result.answer
+    listed = [line for line in model.calls[0][1].splitlines() if line.startswith("- ")]
+    assert listed[0].startswith("- CoDiet is a European project") and listed[1].startswith("- It began in 2022")
+    assert not any(line.endswith("p.") for line in listed)
+    # Never ask for more sentences than there are facts, or the model invents the rest.
+    assert model.calls[0][2]["properties"]["sentences"]["minItems"] == min(5, len(listed))
+
+
+def test_a_name_from_the_paper_is_never_answered_from_general_knowledge():
+    facts = {"sentences": ["CoDiet is a European project on food and long illness."]}
+    model = Model({"english": "Explain CoDiet in more detail", "about": "general"}, facts, {"answer": "مشروع أوروبي."})
+    result = chat(ChatRequest(question="eshra7ly CoDiet aktar"), TOPIC_PAPER, model)
+    assert result.answer == "مشروع أوروبي." and not result.general and result.sources
+    no = {"answered": False, "answer": ""}
+    result = chat(ChatRequest(question="Is CoDiet tasty?"), TOPIC_PAPER, Model(no, no, {"english": "x", "about": "general"}))
+    assert not result.answered and not result.general
+
+
+def test_a_plan_is_not_reported_as_done():
+    model = Model({"sentences": ["CoDiet is a European project on food and long illness.", "CoDiet built a tool that gives personal advice about food."]})
+    result = chat(ChatRequest(question="explain CoDiet"), TOPIC_PAPER, model)
+    assert "European project" in result.answer and "built" not in result.answer
+
+
+def test_what_is_starts_from_the_definition():
+    model = Model({"answered": True, "answer": "CoDiet is a European project on food and long illness."})
+    assert chat(ChatRequest(question="What is CoDiet?"), TOPIC_PAPER, model).answered
+    assert "from the paper:\n- CoDiet is a European project" in model.calls[0][1]
+
+
 def test_greetings_do_not_call_the_model():
     assert ask(Model(AssertionError("no call expected")), "Hello!").answered
 
