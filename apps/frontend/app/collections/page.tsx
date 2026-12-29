@@ -41,6 +41,7 @@ import {
   type Evidence,
   type Batch,
   type FieldStatus,
+  deleteQuestion,
 } from './liveApi';
 
 import { xlsxFile } from './xlsx';
@@ -178,18 +179,32 @@ export default function CollectionsPage() {
   }
 
   async function remove() {
-    if (
-      !active ||
-      !window.confirm('Delete this empty collection?')
-    ) {
-      return;
-    }
+    if (!active || busy) return;
 
     setBusy(true);
     setError('');
+    setNotice('');
 
     try {
-      await api<void>(collectionPath(active), {
+      const path = collectionPath(active);
+      const [detail, results] = await Promise.all([
+        api<Detail>(path),
+        all<Extraction>(path + '/extractions'),
+      ]);
+
+      if (
+        !window.confirm(
+          deleteQuestion(
+            detail.name,
+            detail.paper_ids.length,
+            results.length
+          )
+        )
+      ) {
+        return;
+      }
+
+      await api<void>(path + '?include_results=true', {
         method: 'DELETE',
       });
 
@@ -336,7 +351,7 @@ export default function CollectionsPage() {
               disabled={!active || busy}
               onClick={() => void remove()}
             >
-              Delete empty collection
+              Delete collection
             </button>
 
             <button

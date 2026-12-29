@@ -106,3 +106,10 @@ test('CSV cells escape quotes, preserve multiline content and neutralize formula
   assert.equal(csvCell('=1+1'), '"\'=1+1"');
   assert.equal(csvCell('  @SUM(A1)'), '"\'  @SUM(A1)"');
 });
+
+test('deleting a collection says exactly what is lost and what stays', () => {
+  const h = harness();
+  assert.match(h.deleteQuestion('New', 0, 0), /empty collection "New"/);
+  assert.match(h.deleteQuestion('trial', 3, 2), /corrections of 2 paper[^]*3 paper\(s\) stay[^]*cannot be undone/);
+  assert.doesNotMatch(h.deleteQuestion('trial', 3, 0), /permanently deletes/);
+});

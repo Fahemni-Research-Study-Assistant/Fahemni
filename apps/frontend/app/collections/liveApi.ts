@@ -195,6 +195,24 @@ export function dispatchError(
   } could not confirm whether the extraction started. Check the progress below and click "Resume extraction" if papers are still waiting. Finished papers are not repeated.`;
 }
 
+// Asked before a collection is deleted, with exactly what will be lost.
+export function deleteQuestion(
+  name: string,
+  paperCount: number,
+  resultCount: number
+): string {
+  if (!paperCount) return `Delete the empty collection "${name}"?`;
+
+  return [
+    `Delete "${name}"?`,
+    resultCount
+      ? `This permanently deletes the results, evidence and corrections of ${resultCount} paper(s) in this collection. To keep a copy, cancel and download the CSV or Excel file first.`
+      : 'It has no saved results.',
+    `The ${paperCount} paper(s) stay in Fahemni and in your other collections.`,
+    'This cannot be undone.',
+  ].join('\n\n');
+}
+
 // One plain sentence describing where a batch is.
 export function batchSummary(
   counts: Batch['counts'],
