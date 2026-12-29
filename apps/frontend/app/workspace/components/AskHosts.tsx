@@ -104,7 +104,7 @@ export default function AskHosts({ audioId, pause, resume }: Props) {
         <div role="status" className="space-y-1 rounded-lg bg-[#fffdf8] p-2">
           <p className="whitespace-pre-wrap break-words">{answer.answer}</p>
           {answer.sources.length > 0 && (
-            <details className="text-xs">
+            <details className="text-xs" open={!answer.answered}>
               <summary className="cursor-pointer font-medium">
                 From page {[...new Set(answer.sources.map((item) => item.page_number))].join(", ")}
               </summary>

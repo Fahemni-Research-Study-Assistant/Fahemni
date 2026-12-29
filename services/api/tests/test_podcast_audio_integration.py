@@ -332,18 +332,66 @@ def test_a_listener_question_is_answered_from_the_paper(ask):
     "reply",
     [
         {"answered": False, "answer": "I think it is five.", "sentences": []},
-        {"answered": True, "answer": "Gradient descent lowers the loss.", "sentences": [99]},
         {"answered": True, "answer": "Gradient descent lowers the loss by 40%.", "sentences": [1]},
         {"answered": True, "answer": "Telescopes measure starlight.", "sentences": [1]},
     ],
 )
 def test_an_answer_the_paper_does_not_support_is_not_given(ask, reply):
     response, _ = ask(reply)
+    body = response.json()
+    # The wrong answer is not shown; the sentences that match the question are.
+    assert body["answered"] is False
+    assert "not sure enough" in body["answer"]
+    assert body["sources"] == [{"page_number": 1, "quote": QUOTE}]
+
+
+def test_a_question_about_something_else_gets_no_sentences(ask):
+    response, prompts = ask({"answered": False, "answer": "", "sentences": []}, "Who won the cup?")
     assert response.json() == {
         "answered": False,
         "answer": "The paper does not say enough to answer that.",
         "sources": [],
     }
+    assert len(prompts) == 2  # it looks once more before giving up
+
+
+SLEEP = [
+    (1, "The investigators fitted graphical models to 16 sleep, activity and food variables."),
+    (5, "They selected three sleep variables, five activity variables and eight dietary variables."),
+    (8, "Imagine taking 16 sleep records from independent people."),
+]
+
+
+@pytest.mark.parametrize(
+    "answer,cited,pages",
+    [
+        ("16", [2], [1]),  # a bare number is an answer, and the wrong citation is corrected
+        ("They used 3 sleep variables.", [1], [5]),  # "three" is 3
+        ("They used 23 sleep variables.", [2], []),  # the model's own sum
+        ("Telescopes measure starlight.", [1], []),
+    ],
+)
+def test_answers_are_matched_to_the_sentences_that_support_them(answer, cited, pages):
+    from app.audio_ask import supporting_sentences
+
+    found = supporting_sentences(answer, "How many sleep variables were fitted?", cited, SLEEP)
+    assert [page for page, _ in found][:1] == pages
+
+
+def test_a_bare_number_is_explained_with_the_sentence(ask):
+    from app.audio_ask import supporting_sentences
+
+    assert supporting_sentences("16", "How many sleep variables?", [], SLEEP)[0] == SLEEP[0]
+    response, _ = ask({"answered": True, "answer": "The loss", "sentences": [1]})
+    assert response.json()["answer"] == f"The loss. The paper says: {QUOTE}"
+
+
+def test_a_definition_question_finds_where_the_term_is_introduced():
+    from app.audio_ask import choose_sentences
+
+    facts = [(n, f"The ODMR signal number {n} was recorded.") for n in range(1, 30)]
+    facts.append((30, "We use a method called optically detected magnetic resonance (ODMR) in the lab."))
+    assert choose_sentences("What is ODMR?", "", [], facts)[0][0] == 30
 
 
 def test_a_question_without_a_topic_uses_only_the_part_being_played():
