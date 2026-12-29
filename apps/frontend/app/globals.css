@@ -91,6 +91,12 @@ button:disabled {
   color: var(--fa-navy);
 }
 
+/* The PDF page is a picture with invisible text on top. The colour above would
+   show that text when it is selected, so every word would appear twice. */
+.textLayer ::selection {
+  color: transparent;
+}
+
 /* ========================================
    APPLICATION SHELL
    ======================================== */

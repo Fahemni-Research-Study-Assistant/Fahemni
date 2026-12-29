@@ -256,12 +256,20 @@ export default function PDFReader({
 
     setSelectedText(text);
 
+    // Above the selection, or below it when there is no room, so the words stay readable.
+    const menuHeight = 84;
+    const gap = 8;
+    const above = rect.top - container.top - menuHeight - gap;
+    const below = rect.bottom - container.top + gap;
+    const top =
+      above >= gap
+        ? above
+        : below + menuHeight <= container.height
+          ? below
+          : gap;
+
     setToolbarPosition({
-      top:
-        rect.top -
-        container.top +
-        readerRef.current.scrollTop -
-        48,
+      top: top + readerRef.current.scrollTop,
       left: Math.max(
         8,
         Math.min(

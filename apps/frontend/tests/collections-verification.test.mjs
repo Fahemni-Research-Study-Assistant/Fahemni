@@ -130,3 +130,8 @@ test('no page uses the plain browser pop-ups', () => {
     }
   }
 });
+
+test('selected PDF text stays invisible, so words are not drawn twice', () => {
+  const css = fs.readFileSync(new URL('../app/globals.css', import.meta.url), 'utf8');
+  assert.match(css, /\.textLayer ::selection \{\s*color: transparent;/);
+});
