@@ -13,7 +13,7 @@ from collections import Counter
 from pydantic import BaseModel, ConfigDict, Field, ValidationError
 
 from app.audio_podcast import PodcastScriptResponse, _facts, _spoken
-from app.llm.ollama import LLMError
+from app.llm.ollama import LLMError, LLMUnavailableError
 
 MAX_SENTENCES = 16
 NO_ANSWER = "The paper does not say enough to answer that."
@@ -172,26 +172,40 @@ def answer_question(request, script, segments, passages, model) -> PodcastAnswer
     evidence = list(dict.fromkeys(
         (item.page_number, item.quote) for turn in reversed(turns) for item in turn.evidence
     ))
+    sentences = choose_sentences(request.question, heard, evidence, paper_sentences(passages))
+    before = f"The listener just heard: {json.dumps(heard, ensure_ascii=False)}\n"
+    return grounded_answer(SYSTEM, before, request.question, sentences, model)
+
+
+def paper_sentences(passages) -> list[tuple[int, str]]:
+    """The readable sentences of the paper with their page numbers, without the references."""
     labelled = {str(i): p for i, p in enumerate(passages) if (p.get("text") or "").strip()}
-    facts = [(labelled[f.passage_id]["page_number"], f.quote) for f in _facts(labelled)]
-    sentences = choose_sentences(request.question, heard, evidence, facts)
+    return [(labelled[f.passage_id]["page_number"], f.quote) for f in _facts(labelled)]
+
+
+def grounded_answer(system, before, question, sentences, model, asked_about=None) -> PodcastAnswer:
+    """An answer that the given sentences support, else the sentences that match the question."""
+    asked_about = asked_about or question
     numbered = "\n".join(f"{i}. {_spoken(quote)}" for i, (_, quote) in enumerate(sentences, 1))
     prompt = (
-        f"The listener just heard: {json.dumps(heard, ensure_ascii=False)}\n"
-        f"Sentences from the paper:\n{numbered}\n"
-        f"Question: {json.dumps(request.question, ensure_ascii=False)}"
+        f"{before}Sentences from the paper:\n{numbered}\n"
+        f"Question: {json.dumps(question, ensure_ascii=False)}"
     )
     problem = ""
     for _ in range(2):
         try:
             reply = _Reply.model_validate(
-                model.chat_json(SYSTEM, prompt + problem, _Reply.model_json_schema())
+                model.chat_json(system, prompt + problem, _Reply.model_json_schema(), num_predict=500)
             )
         except ValidationError as exc:
             raise LLMError("The model reply did not match the answer format.") from exc
+        except LLMUnavailableError:
+            raise
+        except LLMError:
+            continue  # an endless reply was cut off; the paper's own sentences remain
         answer = re.sub(r"\s*[\[(](?:sentences? )?\d+(?:, ?\d+)*[\])]", "", reply.answer).strip()
         if reply.answered and answer:
-            used = supporting_sentences(answer, request.question, reply.sentences, sentences)
+            used = supporting_sentences(answer, asked_about, reply.sentences, sentences)
             if used:
                 if len(answer.split()) < 4:
                     # "16" alone can mislead; the sentence says 16 of what.
@@ -204,11 +218,12 @@ def answer_question(request, script, segments, passages, model) -> PodcastAnswer
         else:
             problem = "\nLook at every sentence again. Answer if one of them helps, even partly."
     # Never a dead end: the listener can read the sentences that match the question.
-    asked = _terms(request.question)
+    asked = _terms(asked_about)
     close = sorted(
-        (x for x in sentences if len(_terms(x[1]) & asked) >= min(2, len(asked)) and asked),
-        key=lambda x: -len(_terms(x[1]) & asked),
+        (x for x in sentences if _terms(x[1]) & asked), key=lambda x: -len(_terms(x[1]) & asked)
     )[:3]
+    if close and len(asked) > 1 and len(_terms(close[0][1]) & asked) > 1:
+        close = [x for x in close if len(_terms(x[1]) & asked) > 1]
     if close:
         return PodcastAnswer(answered=False, answer=CLOSEST, sources=_sources(close))
     return PodcastAnswer(answered=False, answer=NO_ANSWER, sources=[])

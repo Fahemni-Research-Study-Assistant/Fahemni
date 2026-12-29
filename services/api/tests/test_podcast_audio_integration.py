@@ -300,7 +300,7 @@ def ask(client, saved_input):
         class Model:
             prompts = []
 
-            def chat_json(self, system, user, schema):
+            def chat_json(self, system, user, schema, **_):
                 self.prompts.append(user)
                 if isinstance(reply, Exception):
                     raise reply
@@ -467,7 +467,7 @@ def test_script_endpoint_output_is_accepted_by_audio_persistence(client, saved_i
         num_ctx = 4096
         temperature = 0.2
 
-        def chat_json(self, system, user, schema):
+        def chat_json(self, system, user, schema, **_):
             return {}
 
     app.dependency_overrides[get_podcast_model] = OfflineModel
@@ -500,7 +500,7 @@ def test_a_podcast_about_one_section_is_saved_with_only_that_section(client, sav
         num_ctx = 4096
         temperature = 0.2
 
-        def chat_json(self, system, user, schema):
+        def chat_json(self, system, user, schema, **_):
             return {}
 
     paper_id, _, source_id = saved_input

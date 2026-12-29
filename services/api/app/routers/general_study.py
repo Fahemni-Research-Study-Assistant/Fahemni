@@ -1,6 +1,7 @@
 """Paper-independent study questions; answers are not paper-grounded."""
 
 import logging
+import os
 from typing import Literal
 
 from fastapi import APIRouter, HTTPException
@@ -42,7 +43,8 @@ SYSTEM_PROMPT = (
 def ask_general_study(request: GeneralStudyRequest) -> GeneralStudyResponse:
     """Answer a question without accessing papers, PostgreSQL, or FAISS."""
     try:
-        llm = OllamaClient()
+        # A small context keeps the whole model on a small GPU, as in the paper chat.
+        llm = OllamaClient(num_ctx=os.getenv("CHAT_NUM_CTX") or "4096")
     except LLMConfigError as exc:
         raise HTTPException(500, "Invalid language model configuration.") from exc
 

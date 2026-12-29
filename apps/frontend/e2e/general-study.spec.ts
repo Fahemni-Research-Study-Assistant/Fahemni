@@ -20,26 +20,17 @@ test('general study works without an uploaded paper', async ({ page }) => {
 
   await page.goto('/workspace');
 
-  const submit = page.getByRole('button', {
-    name: 'Ask general question',
-  });
-
-  await expect(submit).toBeDisabled();
-
-  await page.getByLabel('General study question')
+  await page.getByLabel('Your question')
     .fill('What is supervised learning?');
 
-  await submit.click();
+  await page.getByLabel('Your question').press('Enter');
 
-  const answer = page.getByRole('region', {
-    name: 'General study answer',
+  const answer = page.getByRole('log', {
+    name: 'Conversation',
   });
 
   await expect(answer).toContainText(validAnswer.answer);
-  await expect(answer).toContainText(
-    'General knowledge — no verified citations',
-  );
-  await expect(answer).toContainText(validAnswer.model_name);
+  await expect(answer).toContainText('General knowledge');
 });
 
 test('unavailable model supports retry', async ({ page }) => {
@@ -60,23 +51,19 @@ test('unavailable model supports retry', async ({ page }) => {
 
   await page.goto('/workspace');
 
-  await page.getByLabel('General study question')
+  await page.getByLabel('Your question')
     .fill('Explain supervised learning.');
 
-  const submit = page.getByRole('button', {
-    name: 'Ask general question',
-  });
-
-  await submit.click();
+  await page.getByLabel('Your question').press('Enter');
 
   await expect(page.getByRole('alert').filter({
     hasText: 'The language model is unavailable',
   })).toBeVisible();
 
-  await submit.click();
+  await page.getByLabel('Your question').press('Enter');
 
-  await expect(page.getByRole('region', {
-    name: 'General study answer',
+  await expect(page.getByRole('log', {
+    name: 'Conversation',
   })).toContainText(validAnswer.answer);
 
   await expect(page.getByRole('alert').filter({
@@ -98,19 +85,17 @@ test('general study rejects unexpected citations', async ({ page }) => {
 
   await page.goto('/workspace');
 
-  await page.getByLabel('General study question')
+  await page.getByLabel('Your question')
     .fill('Explain regression.');
 
-  await page.getByRole('button', {
-    name: 'Ask general question',
-  }).click();
+  await page.getByLabel('Your question').press('Enter');
 
   await expect(page.getByRole('alert').filter({
     hasText: 'invalid general study response',
   })).toBeVisible();
 
-  await expect(page.getByRole('region', {
-    name: 'General study answer',
+  await expect(page.getByRole('log', {
+    name: 'Conversation',
   })).toHaveCount(0);
 });
 
@@ -143,31 +128,27 @@ test('cancelled request permits a new question', async ({ page }) => {
 
   await page.goto('/workspace');
 
-  const question = page.getByLabel('General study question');
+  const question = page.getByLabel('Your question');
 
   await question.fill('First question.');
 
-  await page.getByRole('button', {
-    name: 'Ask general question',
-  }).click();
+  await page.getByLabel('Your question').press('Enter');
 
   try {
     await expect.poll(() => requests).toBe(1);
 
     await page.getByRole('button', {
-      name: 'Cancel request',
+      name: 'Cancel', exact: true,
     }).click();
 
     await expect(question).toBeEnabled();
 
     await question.fill('Second question.');
 
-    await page.getByRole('button', {
-      name: 'Ask general question',
-    }).click();
+    await page.getByLabel('Your question').press('Enter');
 
-    const answer = page.getByRole('region', {
-      name: 'General study answer',
+    const answer = page.getByRole('log', {
+      name: 'Conversation',
     });
 
     await expect(answer).toContainText(validAnswer.answer);

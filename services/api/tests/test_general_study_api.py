@@ -39,7 +39,7 @@ class FakeLLM:
 
 def test_general_question_succeeds_without_paper(monkeypatch, api):
     llm = FakeLLM()
-    monkeypatch.setattr(general_study, "OllamaClient", lambda: llm)
+    monkeypatch.setattr(general_study, "OllamaClient", lambda **_: llm)
     response = api.post("/study/ask", json={"question": "Explain gravity"})
     assert response.status_code == 200
     assert response.json() == {
@@ -64,7 +64,7 @@ def test_general_question_validation(api, body):
 ])
 def test_invalid_model_reply_is_safe_502(monkeypatch, api, invalid):
     llm = FakeLLM(result=invalid)
-    monkeypatch.setattr(general_study, "OllamaClient", lambda: llm)
+    monkeypatch.setattr(general_study, "OllamaClient", lambda **_: llm)
     response = api.post("/study/ask", json={"question": "Explain gravity"})
     assert response.status_code == 502
     assert "valid general study response" in response.json()["detail"]
@@ -77,7 +77,7 @@ def test_invalid_model_reply_is_safe_502(monkeypatch, api, invalid):
 ])
 def test_model_errors_are_safe(monkeypatch, api, error, status):
     llm = FakeLLM(error=error)
-    monkeypatch.setattr(general_study, "OllamaClient", lambda: llm)
+    monkeypatch.setattr(general_study, "OllamaClient", lambda **_: llm)
     response = api.post("/study/ask", json={"question": "Explain gravity"})
     assert response.status_code == status
     assert "secret" not in response.text
@@ -85,7 +85,7 @@ def test_model_errors_are_safe(monkeypatch, api, error, status):
 
 
 def test_invalid_model_configuration_is_safe(monkeypatch, api):
-    def fail():
+    def fail(**_):
         raise LLMConfigError("secret configuration")
     monkeypatch.setattr(general_study, "OllamaClient", fail)
     response = api.post("/study/ask", json={"question": "Explain gravity"})
