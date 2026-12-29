@@ -8,6 +8,8 @@ import PDFReader, {
 } from "./components/PDFReader";
 import ConceptsPanel from "./components/ConceptsPanel";
 import AudioPanel from "./components/AudioPanel";
+import FolderImport from "../../components/FolderImport";
+import RemoteImport from "./components/RemoteImport";
 import GeneralStudyPanel from "./components/GeneralStudyPanel";
 import type { AudioSelection } from "./audioSelection";
 
@@ -154,6 +156,14 @@ function handlePaperChange(id: string) {
           Open Collections
         </Link>
       </header>
+
+      <details className="fa-panel p-4">
+        <summary className="cursor-pointer font-semibold">Import research papers</summary>
+        <div className="mt-3 grid gap-3">
+          <RemoteImport />
+          <FolderImport />
+        </div>
+      </details>
 
       <section
         ref={workspaceRef}
