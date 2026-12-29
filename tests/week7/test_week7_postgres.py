@@ -15,6 +15,7 @@ from scripts import week4_backup as w4
 from scripts import week5_backup as w5
 from scripts import week6_release as release
 from scripts import week7_artifacts as artifacts
+from scripts import week7_handoff as handoff
 from scripts import week7_provenance as provenance
 
 HEAD = "a4190c190004"
@@ -233,18 +234,30 @@ def read_all(client, routes, audio_path):
     return values
 
 
-def test_final_api_records_provenance_backup_rollback_and_resume(database, tmp_path):
+@pytest.mark.parametrize("catalog_version", ["v1", "v2"])
+def test_final_api_records_provenance_backup_rollback_and_resume(database, tmp_path, catalog_version):
     tools, url, source = database
     source_url = url.set(database=source)
     with client_for(source_url) as client:
         routes, audio_path, jobs, pending_payload, extraction_path, batch_path = seed(client)
+        if catalog_version == "v2":
+            snapshot = json.loads(handoff.verified_payload()[handoff.SNAPSHOT])
+            for item in snapshot["development"]:
+                pdf = handoff.read(handoff.ROOT, item["path"], binary=True)
+                upload = {"file": (item["path"].split("/")[-1], pdf, "application/pdf")}
+                result = client.post("/papers", files=upload)
+                assert result.status_code in (200, 201), result.text
+                page = request(client, "GET", "/papers/" + result.json()["paper_id"])
+                q = item["question"]
+                passage = next(p for p in page["passages"] if p["page_number"] == q["page"])
+                assert passage["text"][q["start_offset"]:q["end_offset"]] == q["quote"]
         before = read_all(client, routes, audio_path)
     # Reopen all sessions (no reuse of ORM identity map or in-memory frontend state).
     with client_for(source_url) as client:
         assert read_all(client, routes, audio_path) == before
-    initial = provenance.audit(source_url, HEAD, require_coverage=True)
+    initial = provenance.audit(source_url, HEAD, require_coverage=True, catalog_version=catalog_version)
     assert initial["status"] == "passed", initial
-    assert initial["coverage"]["approved_papers_mapped"] == 2
+    assert initial["coverage"]["approved_papers_mapped"] == (10 if catalog_version == "v2" else 2)
     baseline = w4.snapshot(tools)
     archive = w5.backup(tools, tmp_path / "managed")
     run = release.rehearse(tools, source_url, archive, tmp_path / "release", HEAD)
@@ -253,7 +266,7 @@ def test_final_api_records_provenance_backup_rollback_and_resume(database, tmp_p
     for label in ("upgrade", "candidate_restore", "rollback"):
         alias = run["scratch_databases"][label]
         target = url.set(database=alias)
-        assert provenance.audit(target, HEAD, require_coverage=True) == initial
+        assert provenance.audit(target, HEAD, require_coverage=True, catalog_version=catalog_version) == initial
         assert w4.snapshot(tools, database=alias) == baseline
         with client_for(target) as client:
             assert read_all(client, routes, audio_path) == before
@@ -270,7 +283,7 @@ def test_final_api_records_provenance_backup_rollback_and_resume(database, tmp_p
         assert request(client, "POST", jobs[1] + "/complete-extraction", json=complete) == first
         assert request(client, "GET", extraction_path) == before[extraction_path]
         assert request(client, "GET", batch_path)["counts"]["finished"] == 2
-    resumed = provenance.audit(url.set(database=candidate), HEAD)
+    resumed = provenance.audit(url.set(database=candidate), HEAD, catalog_version=catalog_version)
     assert resumed["status"] == "passed", resumed
     assert resumed["coverage"]["completed_extractions"] == 2
 
@@ -286,13 +299,13 @@ def test_final_api_records_provenance_backup_rollback_and_resume(database, tmp_p
         UPDATE workflow_jobs SET result = '{"kind":"extraction","extraction_id":"wrong"}'
             WHERE batch_id IS NOT NULL AND result IS NOT NULL;
     """, database=candidate)
-    bad = provenance.audit(url.set(database=candidate), HEAD)
+    bad = provenance.audit(url.set(database=candidate), HEAD, catalog_version=catalog_version)
     assert bad["status"] == "failed"
     assert {"source-page-matches", "quote-in-passage", "correction-current-state",
             "audio-source-snapshot", "audio-bytes-integrity", "audio-segment-source-positions",
             "finished-job-result-origin"} <= bad["violations"].keys()
     assert "synthetic wrong quote" not in json.dumps(bad)
     assert w4.snapshot(tools) == baseline
-    assert provenance.audit(source_url, HEAD, require_coverage=True) == initial
+    assert provenance.audit(source_url, HEAD, require_coverage=True, catalog_version=catalog_version) == initial
     assert provenance.audit(url.set(database=run["scratch_databases"]["rollback"]), HEAD,
-                            require_coverage=True) == initial
+                            require_coverage=True, catalog_version=catalog_version) == initial

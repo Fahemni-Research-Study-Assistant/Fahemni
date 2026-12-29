@@ -56,3 +56,11 @@ extending the catalog requires a reviewed change to its source allowlist and
 permission/split policy first. Preserve v1 rather than silently editing it:
 make a new catalog/version and a new DVC pointer for reviewed changes.
 Do not commit generated data, the DVC cache, raw experiment logs or backups.
+
+## Final handoff candidate (v2, issue #34 follow-up)
+
+The v1 catalog and pointer above remain unchanged. See
+[the final handoff guide](../docs/api/week7-evaluation-handoff.md) for the
+separate v2 catalog, DVC snapshot, recorded evaluation links, and release gates.
+This is a metadata handoff, not a new model evaluation or a redistribution
+license. The held-out PDFs and raw result content are deliberately excluded.
