@@ -123,17 +123,17 @@ export default function StudyChat({ paperId, fileUrl = null }: { paperId: string
                 {answer.kind === "general" && (
                   <p className="fa-muted text-xs">{paperId ? "General knowledge, not from this paper" : "General knowledge"}</p>
                 )}
+                <AnswerText text={answer.text} />
                 {answer.picture && (
-                  <figure>
+                  <details className="text-xs">
+                    <summary className="cursor-pointer font-medium text-[#665185]">
+                      From page {answer.picture.page}. AI can make mistakes: compare with the paper
+                    </summary>
                     {/* eslint-disable-next-line @next/next/no-img-element -- a data URL made in the browser */}
                     <img src={answer.picture.url} alt={`Equation ${answer.picture.label} on page ${answer.picture.page} of the paper`}
-                      className="max-w-full rounded-lg border border-[#d8cde8]" />
-                    <figcaption className="fa-muted mt-1 text-xs">
-                      From page {answer.picture.page} of the paper. The explanation is written by AI and may contain mistakes.
-                    </figcaption>
-                  </figure>
+                      className="mt-2 max-w-full rounded-lg border border-[#d8cde8]" />
+                  </details>
                 )}
-                <AnswerText text={answer.text} />
                 {answer.equations.length > 0 && (
                   <div className="flex flex-wrap gap-2">
                     {answer.equations.map((label) => (

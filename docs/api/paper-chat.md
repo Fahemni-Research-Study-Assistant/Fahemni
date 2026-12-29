@@ -25,7 +25,7 @@ Questions may be English, Arabic or Franco (Egyptian Arabic in Latin letters). T
 
 ## Equations
 
-The text of a PDF loses the layout of an equation, and a model fills the gaps with guesses. So the workspace cuts a numbered equation out of the open PDF and sends it as `equation` (its number, such as `"6c"`) and `picture` (a PNG in base64). The model reads the picture and explains the symbols from the text around it, in English first and then translated for an Arabic or Franco question. The reader sees the same picture next to the answer. The explanation is not checked and may contain mistakes.
+The text of a PDF loses the layout of an equation, and a model fills the gaps with guesses. So the workspace cuts a numbered equation out of the open PDF and sends it as `equation` (its number, such as `"6c"`) and `picture` (a PNG in base64). The model reads the picture and explains the symbols from the text around it, in English first and then translated for an Arabic or Franco question. The reader can open the same picture below the answer. The explanation is not checked and may contain mistakes.
 
 A question about an equation without its number returns `answered: false` with `equations`, the numbers that fit best, which the workspace offers as buttons. Formulas in answers are LaTeX between dollar signs and are drawn with KaTeX.
 

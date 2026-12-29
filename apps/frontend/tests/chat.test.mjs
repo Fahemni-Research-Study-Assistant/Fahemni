@@ -186,7 +186,7 @@ test('a question about an equation sends its picture, and never guesses without 
   await new Promise(resolve => setTimeout(resolve, 5));
   assert.deepEqual(calls, [picture]);
   assert.equal(chat.nodes().find(node => node.type === 'img').props.src, picture.url);
-  assert.match(chat.page(), /From page 4 of the paper.*may contain mistakes/s);
+  assert.match(chat.page(), /From page 4\. AI can make mistakes: compare with the paper/);
   chat.type('explain equation 99');
   await chat.key();
   await new Promise(resolve => setTimeout(resolve, 5));
