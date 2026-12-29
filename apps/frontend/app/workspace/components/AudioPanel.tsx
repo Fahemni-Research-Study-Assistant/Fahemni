@@ -541,7 +541,8 @@ async function generate() {
 
       <p className="fa-muted mt-1 text-xs">
         Highlight PDF text to read a selection, or
-        highlight a numbered heading to read a section.
+        highlight a heading, such as Abstract or
+        1. Introduction, to read a section.
       </p>
     </>
   )}

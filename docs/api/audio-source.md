@@ -4,7 +4,7 @@
 
 `POST /papers/{paper_id}/audio-source`
 
-Maps a PDF text selection or numbered section to the original stored PDF text.
+Maps a PDF text selection or section to the original stored PDF text.
 
 The response includes:
 - Extracted text
@@ -23,6 +23,14 @@ For a section request, provide:
 A section can span multiple pages and include its numbered subsections.
 
 Section boundaries are detected using expected consecutive section numbers. For example, section `3` stops at section `4`, rather than at unrelated numbered content such as `90 Accuracy`.
+
+Headings that can be selected:
+
+- Numbered headings, such as `1. Introduction` or `2.1 Data`.
+- Roman numbered headings in capitals, such as `IV. METHODOLOGY`. They end at the next Roman number.
+- Well-known unnumbered headings on their own line, such as `Abstract`, `Introduction`, `Summary` or `References`, and `Abstract`, `Index Terms` or `Keywords` followed by text on the same line. They end at the next unnumbered or Roman heading, or where section `1` or `2` begins.
+
+The last numbered section ends before the acknowledgments, references or appendix.
 
 ## Section detection limitations
 
