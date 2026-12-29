@@ -1,4 +1,6 @@
 
+import type { ConfirmOptions } from '../../components/ConfirmDialog';
+
 export type Collection = {
   collection_id: string;
   name: string;
@@ -200,17 +202,30 @@ export function deleteQuestion(
   name: string,
   paperCount: number,
   resultCount: number
-): string {
-  if (!paperCount) return `Delete the empty collection "${name}"?`;
+): ConfirmOptions {
+  const question = {
+    title: `Delete "${name}"?`,
+    confirmLabel: 'Delete collection',
+    tone: 'danger' as const,
+  };
 
-  return [
-    `Delete "${name}"?`,
-    resultCount
-      ? `This permanently deletes the results, evidence and corrections of ${resultCount} paper(s) in this collection. To keep a copy, cancel and download the CSV or Excel file first.`
-      : 'It has no saved results.',
-    `The ${paperCount} paper(s) stay in Fahemni and in your other collections.`,
-    'This cannot be undone.',
-  ].join('\n\n');
+  if (!paperCount) {
+    return { ...question, message: 'This collection is empty.' };
+  }
+
+  return {
+    ...question,
+    ...(resultCount
+      ? {
+          lost: `the results, evidence and corrections of ${resultCount} paper(s) in this collection.`,
+          note: 'This cannot be undone. To keep a copy, cancel and download the CSV or Excel file first.',
+        }
+      : {
+          message: 'This collection has no saved results.',
+          note: 'This cannot be undone.',
+        }),
+    kept: `the ${paperCount} paper(s), in Fahemni and in your other collections.`,
+  };
 }
 
 // One plain sentence describing where a batch is.

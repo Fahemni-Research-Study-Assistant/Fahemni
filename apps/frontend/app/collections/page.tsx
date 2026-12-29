@@ -55,6 +55,7 @@ import {
   comparisonTable,
 } from './comparison';
 import EvidenceSource from './EvidenceSource';
+import { useConfirm } from '../../components/ConfirmDialog';
 
 const panel =
   'fa-panel min-w-0 !p-5 sm:!p-6';
@@ -178,10 +179,14 @@ export default function CollectionsPage() {
     }
   }
 
-  async function remove() {
-    if (!active || busy) return;
+  const { ask, dialog } = useConfirm();
+  const asking = useRef(false);
 
-    setBusy(true);
+  async function remove() {
+    if (!active || busy || asking.current) return;
+
+    // Not "busy" yet: a disabled button could not take the focus back on Cancel.
+    asking.current = true;
     setError('');
     setNotice('');
 
@@ -193,16 +198,18 @@ export default function CollectionsPage() {
       ]);
 
       if (
-        !window.confirm(
+        !(await ask(
           deleteQuestion(
             detail.name,
             detail.paper_ids.length,
             results.length
           )
-        )
+        ))
       ) {
         return;
       }
+
+      setBusy(true);
 
       await api<void>(path + '?include_results=true', {
         method: 'DELETE',
@@ -221,12 +228,15 @@ export default function CollectionsPage() {
     } catch (e) {
       setError(message(e));
     } finally {
+      asking.current = false;
       setBusy(false);
     }
   }
 
   return (
     <main id="main-content" tabIndex={-1} className="mx-auto w-full min-w-0 max-w-[1600px] space-y-4">
+      {dialog}
+
       <header className="fa-panel flex flex-wrap items-center justify-between gap-5">
         <div className="min-w-0">
           <div className="fa-home-eyebrow flex items-center gap-2">
@@ -422,6 +432,8 @@ function CollectionView({ id }: { id: string }) {
       reviewPanel.current?.scrollIntoView({ block: 'start', behavior: 'instant' });
     }
   }, [edit]);
+
+  const { ask, dialog } = useConfirm();
 
   const [pendingRequest, setPendingRequest] =
     useState<BatchRequest | null>(null);
@@ -831,6 +843,8 @@ function CollectionView({ id }: { id: string }) {
 
   return (
     <div className="space-y-4">
+      {dialog}
+
       {error && (
         <p
           role="alert"
@@ -1310,13 +1324,19 @@ function CollectionView({ id }: { id: string }) {
               <button
                 className={`${secondary} mt-3`}
                 disabled={busy}
-                onClick={() => {
+                onClick={async () => {
                   if (
                     batch &&
                     !batchDone &&
-                    !window.confirm(
-                      'Some papers are not done yet. Starting another extraction for them would do the same work twice. Close the progress anyway?'
-                    )
+                    !(await ask({
+                      title: 'Close the progress?',
+                      message:
+                        'Some papers are not done yet. They keep processing, but you will not see their progress here.',
+                      note: 'Do not start another extraction for them: it would do the same work twice.',
+                      confirmLabel: 'Close progress',
+                      cancelLabel: 'Keep watching',
+                      tone: 'warning',
+                    }))
                   ) {
                     return;
                   }

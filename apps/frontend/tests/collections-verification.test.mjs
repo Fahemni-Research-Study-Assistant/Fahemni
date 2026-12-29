@@ -109,7 +109,24 @@ test('CSV cells escape quotes, preserve multiline content and neutralize formula
 
 test('deleting a collection says exactly what is lost and what stays', () => {
   const h = harness();
-  assert.match(h.deleteQuestion('New', 0, 0), /empty collection "New"/);
-  assert.match(h.deleteQuestion('trial', 3, 2), /corrections of 2 paper[^]*3 paper\(s\) stay[^]*cannot be undone/);
-  assert.doesNotMatch(h.deleteQuestion('trial', 3, 0), /permanently deletes/);
+  const empty = h.deleteQuestion('New', 0, 0);
+  assert.match(empty.title, /"New"/);
+  assert.match(empty.message, /empty/);
+  assert.equal(empty.lost, undefined);
+
+  const full = h.deleteQuestion('trial', 3, 2);
+  assert.match(full.lost, /corrections of 2 paper/);
+  assert.match(full.kept, /3 paper\(s\)/);
+  assert.match(full.note, /cannot be undone/);
+  assert.equal(h.deleteQuestion('trial', 3, 0).lost, undefined);
+});
+
+test('no page uses the plain browser pop-ups', () => {
+  for (const folder of ['app', 'components']) {
+    const root = new URL(`../${folder}/`, import.meta.url);
+    for (const file of fs.readdirSync(root, { recursive: true }).filter(name => /\.tsx?$/.test(name))) {
+      const code = fs.readFileSync(new URL(file.replaceAll('\\', '/'), root), 'utf8');
+      assert.doesNotMatch(code, /window\.(confirm|alert|prompt)\(/, file);
+    }
+  }
 });
