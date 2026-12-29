@@ -1,5 +1,7 @@
 # Week 3 frontend verification — Issue #15
 
+> Follow-up: see [Week 3–4 collection and audio follow-up](week3-week4-frontend-followup.md) for the additional CSV, collection imports and podcast playback integration. The historical verification below is unchanged.
+
 Original implementation: [PR #59](https://github.com/Fahemni-Research-Study-Assistant/Fahemni/pull/59).
 This follow-up documents evidence navigation and the outstanding collection UI acceptance checks.
 

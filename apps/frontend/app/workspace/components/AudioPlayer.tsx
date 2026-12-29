@@ -101,6 +101,12 @@ export default function AudioPlayer({ record }: Props) {
         </h3>
       </div>
 
+      {record.job.cursor?.synthesizer === "fake-silent" && (
+        <p role="status" className="rounded bg-amber-50 p-2 text-xs text-amber-900">
+          Test recording: the configured fake speech engine produces silence, not audible speech.
+        </p>
+      )}
+
       {record.byte_count != null && (
         <p className="fa-muted text-xs">
           {record.media_type ?? "Audio"} ·{" "}
@@ -254,6 +260,15 @@ export default function AudioPlayer({ record }: Props) {
                   <p className="whitespace-pre-wrap break-words text-sm">
                     {segment.text}
                   </p>
+                  {segment.evidence && segment.evidence.length > 0 && (
+                    <details className="mt-1 text-xs">
+                      <summary className="cursor-pointer font-medium">Source quotations</summary>
+                      {segment.evidence.map((item, n) => {
+                        const source = record.sources.find(value => value.position === item.source_position);
+                        return <p key={n} className="fa-muted mt-1 break-words">Page {source?.page_number ?? "unknown"}: {item.quote}</p>;
+                      })}
+                    </details>
+                  )}
                 </div>
               );
             })}

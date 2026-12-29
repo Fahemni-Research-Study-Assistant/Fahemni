@@ -1,0 +1,131 @@
+import test from 'node:test';
+import assert from 'node:assert/strict';
+import fs from 'node:fs';
+import vm from 'node:vm';
+import ts from 'typescript';
+
+function load(path, imports = {}, globals = {}) {
+  const exports = {};
+  const source = fs.readFileSync(new URL('../app/workspace/' + path, import.meta.url), 'utf8');
+  vm.runInNewContext(ts.transpileModule(source, {
+    compilerOptions: { module: ts.ModuleKind.CommonJS, target: ts.ScriptTarget.ES2022, jsx: ts.JsxEmit.ReactJSX },
+  }).outputText, { exports, Error, AbortController, ...globals, require(name) {
+    assert.ok(name in imports, `Unexpected import: ${name}`);
+    return imports[name];
+  } });
+  return exports;
+}
+const plain = value => JSON.parse(JSON.stringify(value));
+const script = mode => ({
+  paper_id: 'paper', mode, title: 'Example', transcript: 'Example script',
+  sources: [{ position: 0, passage_id: 'passage', page_number: 1, source_id: 'page', start_offset: 1, end_offset: 3 }],
+  segments: [{ speaker_role: 'narrator', text: 'Example script', source_positions: [0], evidence: [{ quote: 'Source quote', source_position: 0, page_number: 1 }] }],
+  warnings: [], generation: { generation_strategy: 'llm', estimated_duration_minutes: 3 },
+});
+const passages = [{ page_number: 1, source_id: 'page', text: 'A𝛼 B' }];
+
+for (const mode of ['two_host', 'interview', 'lecture']) {
+  test(`script request for ${mode} preserves offsets and exact source slices`, async () => {
+    const calls = [];
+    const audioApi = { AudioApiError: Error, loadPaperPassages: async () => passages };
+    const api = load('podcastApi.ts', { './audioApi': audioApi }, { fetch: async (url, options) => {
+      calls.push({ url, body: JSON.parse(options.body) });
+      return { ok: true, json: async () => script(mode) };
+    } });
+    const result = await api.generatePodcastScript('paper', mode, 3);
+    assert.deepEqual(plain(calls), [{url: '/backend/papers/paper/podcast-script', body: { mode, duration_minutes: 3 }}]);
+    const request = await api.preparePodcastRequest('paper', result, 'stable-key');
+    assert.equal(request.text, '𝛼 ');
+    assert.equal(request.kind, 'podcast');
+    assert.equal(request.podcast_mode, mode);
+    assert.equal(request.request_key, 'stable-key');
+    assert.deepEqual(plain(request.sources), [{ page_number: 1, source_id: 'page', start_offset: 1, end_offset: 3 }]);
+    assert.deepEqual(plain(request.generation.podcast_script), script(mode));
+  });
+}
+
+test('rejects cross-paper scripts and changed or invalid source offsets', async () => {
+  const api = load('podcastApi.ts', { './audioApi': { loadPaperPassages: async () => passages } });
+  await assert.rejects(() => api.preparePodcastRequest('another', script('lecture'), 'key'), /another paper/);
+  assert.throws(() => api.makePodcastRequest(script('lecture'), [], 'key'), /no longer matches/);
+  const bad = script('lecture');
+  bad.sources[0].end_offset = 20;
+  assert.throws(() => api.makePodcastRequest(bad, passages, 'key'), /offsets/);
+});
+
+test('backend errors surface without generating or saving fake output', async () => {
+  class ApiError extends Error { constructor(message, status) { super(message); this.status = status; } }
+  const api = load('podcastApi.ts', { './audioApi': { AudioApiError: ApiError } }, {
+    fetch: async () => ({ ok: false, status: 503, json: async () => ({ detail: 'Model unavailable' }) })
+  });
+  await assert.rejects(() => api.generatePodcastScript('paper', 'lecture', 3), /Model unavailable/);
+});
+
+test('podcast panel previews before persisting and reuses the stored record for playback', async () => {
+  const slots = [], effects = [], refs = [];
+  let stateIndex = 0, effectIndex = 0, refIndex = 0;
+  const React = {
+    useState(initial) {
+      const i = stateIndex++;
+      if (!(i in slots)) slots[i] = initial;
+      return [slots[i], value => { slots[i] = typeof value === 'function' ? value(slots[i]) : value; }];
+    },
+    useRef(initial) { const i = refIndex++; return refs[i] ?? (refs[i] = { current: initial }); },
+    useEffect(fn, deps) {
+      const i = effectIndex++;
+      const old = effects[i];
+      if (!old || deps.some((value, n) => value !== old.deps[n])) {
+        old?.cleanup?.();
+        effects[i] = { deps, fn, pending: true };
+      }
+    },
+  };
+  const calls = [];
+  const finished = { audio_id: 'audio', paper_id: 'paper', kind: 'podcast', podcast_mode: 'lecture', created_at: '2026-01-01', source_kind: 'paper', job: { status: 'finished' }, generation: {}, content_url: '/audio-records/audio/content' };
+  const imports = {
+    react: React,
+    'lucide-react': { Headphones: 'svg' },
+    'react/jsx-runtime': { jsx: (type, props) => ({ type, props }), jsxs: (type, props) => ({ type, props }), Fragment: 'fragment' },
+    './AudioPlayer': { default: 'audio-player' },
+    '../audioSelection': {},
+    '../audioApi': {
+      listAudioRecords: async () => [],
+      newAudioRequestKey: () => 'key',
+      createAudioRecord: async (_, request) => { calls.push(['create', request]); return finished; },
+      getAudioRecord: async () => finished,
+    },
+    '../podcastApi': {
+      podcastModes: { two_host: 'Two hosts', interview: 'Interview', lecture: 'Lecture' },
+      generatePodcastScript: async (_, mode) => { calls.push(['script', mode]); return script(mode); },
+      preparePodcastRequest: async (_, selected, key) => ({ kind: 'podcast', podcast_mode: selected.mode, request_key: key }),
+    },
+  };
+  const Panel = load('components/AudioPanel.tsx', imports, { setTimeout, clearTimeout }).default;
+  const walk = node => Array.isArray(node) ? node.flatMap(walk) :
+    node && typeof node === 'object' ? [node, ...walk(node.props.children)] : [];
+  const text = node => Array.isArray(node) ? node.map(text).join('') :
+    node && typeof node === 'object' ? text(node.props.children) : String(node ?? '');
+  const render = () => {
+    stateIndex = refIndex = effectIndex = 0;
+    const tree = Panel({ paperId: 'paper', selection: null, onClearSelection() {} });
+    for (const effect of effects) if (effect.pending) { effect.pending = false; effect.cleanup = effect.fn(); }
+    return walk(tree);
+  };
+  const flush = async () => { await new Promise(resolve => setImmediate(resolve)); return render(); };
+  const click = async label => {
+    const target = render().find(node => node.type === 'button' && text(node) === label);
+    assert.ok(target && !target.props.disabled, `Missing enabled button: ${label}`);
+    target.props.onClick();
+    return flush();
+  };
+  render(); await flush();
+  await click('Podcast');
+  render().find(node => node.type === 'select' && node.props.value === 'two_host').props.onChange({ target: { value: 'lecture' } });
+  await click('Generate podcast script');
+  assert.deepEqual(plain(calls), [['script', 'lecture']]);
+  assert.ok(render().some(node => node.type === 'h4' && text(node) === 'Example'));
+  const nodes = await click('Generate podcast audio');
+  assert.deepEqual(plain(calls), [['script', 'lecture'], ['create', { kind: 'podcast', podcast_mode: 'lecture', request_key: 'key' }]]);
+  assert.ok(nodes.some(node => node.type === 'audio-player' && node.props.record.audio_id === 'audio'));
+  effects.forEach(effect => effect.cleanup?.());
+});

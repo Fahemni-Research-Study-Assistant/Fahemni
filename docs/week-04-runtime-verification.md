@@ -1,5 +1,7 @@
 # Week 4 — Runtime Verification
 
+> Follow-up: see [Week 3–4 collection and audio follow-up](week3-week4-frontend-followup.md) for the additional CSV, collection imports and podcast playback integration. The historical verification below is unchanged.
+
 Issue: #20
 Pull request: #80
 

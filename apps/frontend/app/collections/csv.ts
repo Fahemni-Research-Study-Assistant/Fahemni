@@ -10,3 +10,8 @@ export function csvCell(value: string): string {
 
   return `"${safe.replace(/"/g, '""')}"`;
 }
+
+/** UTF-8 spreadsheet-safe CSV, preserving commas, newlines and quotes. */
+export function csvFile(rows: string[][]): string {
+  return '\uFEFF' + rows.map(row => row.map(csvCell).join(',')).join('\r\n') + '\r\n';
+}

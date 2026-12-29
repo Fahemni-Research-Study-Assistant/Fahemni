@@ -4,6 +4,7 @@ import { useEffect, useRef, useState } from "react";
 import { Headphones } from "lucide-react";
 
 import AudioPlayer from "./AudioPlayer";
+import { generatePodcastScript, preparePodcastRequest, podcastModes, type PodcastMode, type PodcastScript } from "../podcastApi";
 import {
   resolvePdfAudioSelection,
   type AudioSelection,
@@ -54,6 +55,10 @@ export default function AudioPanel({
   selection,
   onClearSelection,
 }: Props) {
+  const [kind, setKind] = useState<"read_aloud" | "podcast">("read_aloud");
+  const [mode, setMode] = useState<PodcastMode>("two_host");
+  const [duration, setDuration] = useState(3);
+  const [script, setScript] = useState<PodcastScript | null>(null);
   const [records, setRecords] = useState<AudioRecord[]>([]);
   const [selected, setSelected] = useState<AudioRecord | null>(null);
   const [progress, setProgress] = useState<AudioProgress | null>(null);
@@ -89,18 +94,20 @@ const currentPreview =
 
     async function load() {
       try {
-        const saved = await listAudioRecords(
-          paperId,
-          controller.signal
-        );
+        const saved: AudioRecord[] = [];
+        for (let offset = 0; ; offset += 100) {
+          const page = await listAudioRecords(paperId, controller.signal, offset);
+          if (controller.signal.aborted) return;
+          saved.push(...page);
+          if (page.length < 100) break;
+        }
 
         if (controller.signal.aborted) return;
 
         setRecords(
           saved.filter(
             (record) =>
-              record.paper_id === paperId &&
-              record.kind === "read_aloud"
+              record.paper_id === paperId
           )
         );
       } catch (error) {
@@ -254,6 +261,7 @@ async function generate() {
 
   if (
     !pendingRequest &&
+    kind === "read_aloud" &&
     selection &&
     !currentPreview?.source
   ) {
@@ -267,6 +275,17 @@ async function generate() {
 
   try {
     let request = pendingRequest;
+
+    if (!request && kind === "podcast") {
+      if (!script) {
+        const generated = await generatePodcastScript(paperId, mode, duration, signal);
+        if (!signal.aborted) setScript(generated);
+        return;
+      }
+      request = await preparePodcastRequest(paperId, script, newAudioRequestKey(), signal);
+      if (signal.aborted) return;
+      setPendingRequest(request);
+    }
 
     if (!request) {
       const source = selection
@@ -294,6 +313,7 @@ async function generate() {
 
     rememberRecord(record);
     setPendingRequest(null);
+    setScript(null);
 
     if (record.job.status === "queued") {
       await runAudio(record.audio_id, signal);
@@ -395,7 +415,7 @@ async function generate() {
       <div className="flex items-center gap-2">
         <Headphones size={18} />
         <h3 className="fa-heading font-semibold">
-          Read aloud
+          Research audio
         </h3>
       </div>
 
@@ -405,6 +425,45 @@ async function generate() {
       </p>
 
 
+<div className="mt-3 flex flex-wrap gap-2">
+  {(["read_aloud", "podcast"] as const).map(value => (
+    <button key={value} type="button" className="fa-button fa-button-secondary"
+      aria-pressed={kind === value} disabled={busy || active || Boolean(pendingRequest)}
+      onClick={() => { setKind(value); setScript(null); setError(null); }}>
+      {value === "read_aloud" ? "Read aloud" : "Podcast"}
+    </button>
+  ))}
+</div>
+
+{kind === "podcast" && !pendingRequest ? (
+  <div className="mt-3 space-y-2 rounded-lg border border-[#d8cde8] p-3 text-sm">
+    <label className="block">Podcast format
+      <select className="mt-1 block w-full rounded border bg-white p-2" value={mode} disabled={busy || active}
+        onChange={event => { setMode(event.target.value as PodcastMode); setScript(null); }}>
+        {Object.entries(podcastModes).map(([value, label]) => <option key={value} value={value}>{label}</option>)}
+      </select>
+    </label>
+    <label className="block">Target duration (minutes)
+      <select className="mt-1 block w-full rounded border bg-white p-2" value={duration} disabled={busy || active}
+        onChange={event => { setDuration(Number(event.target.value)); setScript(null); }}>
+        {[3, 5, 10, 15].map(value => <option key={value} value={value}>{value}</option>)}
+      </select>
+    </label>
+    <p className="fa-muted text-xs">Podcasts use the whole paper. The configured speech voice announces dialogue roles; actual duration may differ.</p>
+    {script && <div className="space-y-2">
+      <h4 className="font-semibold">{script.title}</h4>
+      <p className="text-xs">Estimated duration: {script.generation.estimated_duration_minutes} min · {script.generation.generation_strategy === "extractive_fallback" ? "Extractive fallback (not LLM-written)" : "LLM-written script"}</p>
+      {script.warnings.length > 0 && <ul className="list-disc pl-4 text-xs">{script.warnings.map((warning, i) => <li key={i}>{warning}</li>)}</ul>}
+      <div className="max-h-64 space-y-2 overflow-auto">
+        {script.segments.map((turn, i) => <div key={i} className="rounded bg-[#f3eff8] p-2 text-xs">
+          <p className="font-medium">{turn.speaker_role.replaceAll("_", " ")}</p><p>{turn.text}</p>
+          {turn.evidence.map((item, n) => <p key={n} className="fa-muted mt-1">Page {item.page_number}: {item.quote}</p>)}
+        </div>)}
+      </div>
+      <button type="button" className="underline text-xs" disabled={busy || active} onClick={() => setScript(null)}>Discard script</button>
+    </div>}
+  </div>
+) : (
 <div className="mt-3 rounded-lg border border-[#d8cde8] p-3 text-sm">
   <p className="fa-muted text-xs">Audio source</p>
 
@@ -420,7 +479,9 @@ async function generate() {
       </p>
 
       <p className="mt-2 max-h-40 overflow-y-auto whitespace-pre-wrap text-xs">
-        {pendingRequest.text}
+        {pendingRequest.kind === "podcast"
+          ? (pendingRequest.generation.podcast_script as PodcastScript).transcript
+          : pendingRequest.text}
       </p>
     </>
   ) : selection ? (
@@ -485,6 +546,7 @@ async function generate() {
     </>
   )}
 </div>
+)}
 
 <button
   type="button"
@@ -494,6 +556,7 @@ async function generate() {
     loading ||
     Boolean(
       !pendingRequest &&
+      kind === "read_aloud" &&
       selection &&
       !currentPreview?.source
     )
@@ -502,10 +565,12 @@ async function generate() {
   className="mt-3 w-full rounded-lg bg-[#665185] px-3 py-2 text-sm font-medium text-white disabled:opacity-50"
 >
   {busy
-    ? "Processing..."
+    ? kind === "podcast" && !script && !pendingRequest ? "Generating script…" : "Processing..."
     : pendingRequest
       ? "Retry audio request"
-      : "Generate audio"}
+      : kind === "podcast"
+        ? script ? "Generate podcast audio" : "Generate podcast script"
+        : "Generate audio"}
 </button>
 
 
@@ -559,7 +624,7 @@ async function generate() {
 
           {progress && (
             <p className="fa-muted text-xs">
-              Sources: {progress.done}/{progress.total}
+              Steps: {progress.done}/{progress.total}
               {" · "}
               Attempts: {progress.attempts}
             </p>
@@ -589,6 +654,7 @@ async function generate() {
         >
           <p>
             {progress?.error ??
+              selected.job.error_message ??
               "Audio generation failed."}
           </p>
 
@@ -635,7 +701,7 @@ async function generate() {
                 </span>
 
                 <span className="fa-muted text-xs">
-                  {record.source_kind}
+                  {record.kind === "podcast" ? `Podcast · ${record.podcast_mode ?? "unknown"}` : record.source_kind}
                   {" · "}
                   {record.job.status}
                 </span>
@@ -645,6 +711,13 @@ async function generate() {
         </div>
       )}
 
+      {selected?.job.status === "finished" && selected.kind === "podcast" && (
+        <p className="fa-muted mt-3 text-xs">
+          {((selected.generation.podcast_script as PodcastScript | undefined)?.generation?.generation_strategy === "extractive_fallback")
+            ? "This podcast uses an extractive source overview, not an accepted LLM-written script."
+            : "Podcast audio uses the configured speech engine."}
+        </p>
+      )}
       {selected?.job.status === "finished" && (
         <AudioPlayer
           key={selected.audio_id}
