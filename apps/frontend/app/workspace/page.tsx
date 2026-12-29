@@ -8,6 +8,9 @@ import PDFReader, {
 } from "./components/PDFReader";
 import ConceptsPanel from "./components/ConceptsPanel";
 import AudioPanel from "./components/AudioPanel";
+import FolderImport from "../../components/FolderImport";
+import RemoteImport from "./components/RemoteImport";
+import GeneralStudyPanel from "./components/GeneralStudyPanel";
 import type { AudioSelection } from "./audioSelection";
 
 import { createNote, listNotes, type NoteDraft } from "./notesApi";
@@ -154,6 +157,14 @@ function handlePaperChange(id: string) {
         </Link>
       </header>
 
+      <details className="fa-panel p-4">
+        <summary className="cursor-pointer font-semibold">Import research papers</summary>
+        <div className="mt-3 grid gap-3">
+          <RemoteImport />
+          <FolderImport />
+        </div>
+      </details>
+
       <section
         ref={workspaceRef}
         className={`fa-study-grid ${isDragging ? "select-none" : ""}`}
@@ -224,6 +235,7 @@ function handlePaperChange(id: string) {
 
           {/* Hidden, not removed, so work in progress in the panel continues. */}
           <div className="fa-study-assistant-body">
+            <GeneralStudyPanel />
             <section className="fa-study-card">
               <div className="flex items-center justify-between gap-2">
                 <div className="flex items-center gap-2">

@@ -23,6 +23,8 @@ export default function FolderImport() {
   const [fileNames, setFileNames] = useState<Record<string, string>>({});
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState("");
+  const [pollError, setPollError] = useState("");
+  const [notice, setNotice] = useState("");
 
   useEffect(() => {
     inputRef.current?.setAttribute("webkitdirectory", "");
@@ -35,9 +37,11 @@ export default function FolderImport() {
     const controller = new AbortController();
 
     let timer: ReturnType<typeof setTimeout> | undefined;
+    let attempts = 0;
 
     async function poll() {
       let complete = false;
+      attempts += 1;
       try {
         const response = await fetch(
           `/backend/papers/imports/${importId}`,
@@ -59,23 +63,30 @@ export default function FolderImport() {
         const results: typeof fileStatuses = (await details.json()).files;
         if (controller.signal.aborted) return;
         setFileStatuses(results);
+        setPollError("");
 
-        if (data.processed >= data.total && results.length === data.total &&
+        if (data.processed >= results.length &&
             results.every(file => ["imported", "duplicates", "failed", "rejected"].includes(file.status))) {
           complete = true;
+          if (results.length !== data.total || data.processed !== data.total) {
+            setNotice("Import incomplete: some submissions were not registered. Registered results are shown; retry only missing files.");
+          }
           setBusy(false);
         }
       } catch (err) {
         if (!controller.signal.aborted) {
           console.error("Progress check failed:", err);
-          setError(
+          setPollError(
             err instanceof Error
               ? err.message
               : "Progress check failed."
           );
         }
       } finally {
-        if (!complete && !controller.signal.aborted) {
+        if (!complete && !controller.signal.aborted && attempts >= 120) {
+          setNotice("Monitoring paused after repeated checks. Server jobs may still be running.");
+          setBusy(false);
+        } else if (!complete && !controller.signal.aborted) {
           timer = setTimeout(() => { void poll(); }, 1500);
         }
       }
@@ -104,6 +115,8 @@ export default function FolderImport() {
     setFileNames({});
     setImportId(null);
     setProgress(null);
+    setPollError("");
+    setNotice("");
     setError(selected.length > eligible.length ? `${selected.length - eligible.length} PDF(s) exceed 25 MB and were excluded.` : "");
   }
 
@@ -112,6 +125,10 @@ export default function FolderImport() {
 
     setBusy(true);
     setError("");
+    setPollError("");
+    setNotice("");
+    setFileStatuses([]);
+    setFileNames({});
     setProgress(null);
     setImportId(null);
 
@@ -138,7 +155,6 @@ export default function FolderImport() {
       const session: { import_id: string } =
         await response.json();
 
-      setImportId(session.import_id);
 
       let uploadFailures = 0;
       const failureMessages: string[] = [];
@@ -208,10 +224,10 @@ export default function FolderImport() {
         }
       }
 
+      setImportId(session.import_id);
       if (uploadFailures > 0) {
-        setBusy(false);
         setError(
-          `${uploadFailures} file(s) could not be queued:\n` +
+          `${uploadFailures} file submission(s) returned an error:\n` +
             failureMessages.join("\n")
         );
       }
@@ -227,12 +243,12 @@ export default function FolderImport() {
   }
 
   return (
-    <section className="mt-12 rounded-2xl border border-white/10 bg-white/5 p-6">
+    <section className="fa-panel p-4">
       <h2 className="text-2xl font-semibold">
         Import PDF folder
       </h2>
 
-      <p className="mt-2 text-sm text-slate-300">
+      <p className="mt-2 text-sm fa-muted">
         Select a folder containing research PDFs.
         Files in nested folders are included.
         Each PDF must be 25 MB or smaller.
@@ -254,14 +270,14 @@ export default function FolderImport() {
         type="button"
         onClick={() => inputRef.current?.click()}
         disabled={busy}
-        className="rounded-xl border border-white/20 bg-white/10 px-5 py-3 font-medium text-white disabled:opacity-50"
+        className="fa-button fa-button-secondary disabled:opacity-50"
     >
         Choose PDF folder
     </button>
     </div>
 
 
-      <p className="mt-3 text-sm text-slate-300">
+      <p className="mt-3 text-sm fa-muted">
         {files.length} PDF file(s) selected
       </p>
 
@@ -269,7 +285,7 @@ export default function FolderImport() {
         type="button"
         onClick={startImport}
         disabled={!files.length || busy}
-        className="mt-4 rounded-xl bg-[#8B5CF6] px-5 py-3 font-medium disabled:opacity-50"
+        className="fa-button fa-button-secondary mt-4 disabled:opacity-50"
       >
         {busy ? "Importing..." : "Start import"}
       </button>
@@ -281,6 +297,7 @@ export default function FolderImport() {
           </p>
 
           <progress
+            aria-label="Folder import progress"
             value={progress.processed}
             max={progress.total}
             className="w-full"
@@ -306,10 +323,13 @@ export default function FolderImport() {
           {file.paper_id && <span> — Paper {file.paper_id}</span>}
         </li>)}
       </ul>
+      {notice && <p role="status" className="mt-2 text-sm">{notice}</p>}
+      {pollError && <p role="alert" className="mt-2 text-sm text-red-800">{pollError}</p>}
+      {busy && importId && <button type="button" className="fa-button fa-button-secondary mt-2" onClick={() => { setImportId(null); setBusy(false); setNotice("Monitoring stopped. Server jobs may still be running."); }}>Stop monitoring</button>}
       {error && (
         <p
           role="alert"
-          className="mt-4 whitespace-pre-wrap text-sm text-red-300"
+          className="mt-4 whitespace-pre-wrap text-sm text-red-800"
         >
           {error}
         </p>
