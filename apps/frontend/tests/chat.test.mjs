@@ -17,13 +17,17 @@ const reply = (json, status = 200) => ({ ok: status < 400, status, json: async (
 
 const equation = load('equation.ts');
 const math = load('math.ts');
-function render(props, api, cutEquation) {
+function memory() {
+  const saved = new Map();
+  return { saved, getItem: key => saved.get(key) ?? null, setItem: (key, value) => saved.set(key, value), removeItem: key => saved.delete(key) };
+}
+function render(props, api, cutEquation, localStorage = memory()) {
   const slots = [], refs = [], started = new Set();
   let state = 0, ref = 0, effect = 0;
   const React = {
     useState(initial) {
       const i = state++;
-      if (!(i in slots)) slots[i] = initial;
+      if (!(i in slots)) slots[i] = typeof initial === 'function' ? initial() : initial;
       return [slots[i], value => { slots[i] = typeof value === 'function' ? value(slots[i]) : value; }];
     },
     useRef(initial) { const i = ref++; return refs[i] ?? (refs[i] = { current: initial }); },
@@ -31,7 +35,7 @@ function render(props, api, cutEquation) {
   };
   const jsx = (type, props) => typeof type === 'function' ? type(props) : { type, props };
   const Chat = load('components/StudyChat.tsx', {
-    react: React, 'lucide-react': { ArrowUp: 'svg', MessageCircle: 'svg' }, 'react/jsx-runtime': { jsx, jsxs: jsx }, '../chatApi': api,
+    react: React, 'lucide-react': { ArrowUp: 'svg', MessageCircle: 'svg' }, 'react/jsx-runtime': { jsx, jsxs: jsx }, '../chatApi': api, '../chatStorage': load('chatStorage.ts', {}, { localStorage }),
     '../equation': equation, './AnswerText': { default: ({ text }) => text }, './PDFViewer': { cutEquation },
   }).default;
   const walk = node => Array.isArray(node) ? node.flatMap(walk) : node?.props ? [node, ...walk(node.props.children)] : [];
@@ -199,4 +203,37 @@ test('the picture is sent without its data URL prefix', async () => {
   const api = load('chatApi.ts', {}, { fetch: async (url, options) => { body = JSON.parse(options.body); return reply({ answered: true, answer: 'x', sources: [], equations: ['5'] }); } });
   const answer = await api.askPaper('p', 'explain equation 5', [], undefined, { label: '5', page: 4, url: 'data:image/png;base64,AAAA' });
   assert.deepEqual([body.equation, body.picture, answer.kind], ['5', 'AAAA', 'equation']);
+});
+
+test('the chat of a paper is still there when the paper is opened again', async () => {
+  const storage = memory(), sent = [];
+  const api = { askPaper: async (id, question, messages) => { sent.push(messages.length); return { kind: 'paper', answered: true, text: `Re: ${question}`, sources: [], equations: [] }; } };
+  const open = paperId => render({ paperId }, api, undefined, storage);
+  const first = open('a');
+  first.type('One');
+  await first.key();
+  assert.ok(!open('b').page().includes('One')); // another paper has its own chat
+  const again = open('a');
+  assert.match(again.page(), /One.*Re: One/s);
+  again.type('Two');
+  await again.key();
+  assert.deepEqual(sent, [0, 1]); // the restored chat is also the context of a follow-up
+  assert.match(open('a').page(), /Re: One.*Re: Two/s);
+  again.button('Clear chat').props.onClick();
+  assert.equal(storage.saved.size, 0);
+  assert.ok(!open('a').page().includes('One'));
+});
+
+test('damaged or full storage never breaks the chat', () => {
+  const broken = load('chatStorage.ts', {}, { localStorage: { getItem: () => '{"not": "a list"', setItem() { throw new Error('full'); }, removeItem() {} } });
+  assert.deepEqual(plain(broken.loadChat('a')), []);
+  const message = { id: 0, question: 'q', answer: { kind: 'equation', answered: true, text: 't', sources: [], equations: [], picture: { label: '5', page: 4, url: 'x'.repeat(50) } } };
+  broken.saveChat('a', [message]);
+  const storage = memory(), store = storage.setItem;
+  storage.setItem = (key, value) => { if (value.includes('xxx')) throw new Error('full'); store(key, value); };
+  const small = load('chatStorage.ts', {}, { localStorage: storage });
+  small.saveChat('a', [message]);
+  assert.equal(small.loadChat('a')[0].answer.text, 't'); // the text survives without its picture
+  storage.saved.set('fahemni-chat:a', '[null, {"id": 1}]');
+  assert.deepEqual(plain(small.loadChat('a')), []);
 });

@@ -4,6 +4,7 @@ import { useEffect, useRef, useState } from "react";
 import { ArrowUp, MessageCircle } from "lucide-react";
 
 import { askGeneral, askPaper, type ChatAnswer, type ChatMessage } from "../chatApi";
+import { loadChat, saveChat } from "../chatStorage";
 import { askedEquation, type EquationPicture } from "../equation";
 import AnswerText from "./AnswerText";
 
@@ -14,12 +15,11 @@ const GENERAL_EXAMPLES = ["What is a control group?", "What does a p-value mean?
 /** Enter sends. With a paper open, answers come from that paper; otherwise from general knowledge. */
 export default function StudyChat({ paperId, fileUrl = null }: { paperId: string | null; fileUrl?: string | null }) {
   const [question, setQuestion] = useState("");
-  const [messages, setMessages] = useState<ChatMessage[]>([]);
+  const [messages, setMessages] = useState<ChatMessage[]>(() => loadChat(paperId));
   const [waiting, setWaiting] = useState<string | null>(null);
   const [error, setError] = useState("");
 
   const request = useRef<AbortController | null>(null);
-  const nextId = useRef(0);
   const log = useRef<HTMLDivElement>(null);
 
   useEffect(() => () => request.current?.abort(), []);
@@ -56,8 +56,10 @@ export default function StudyChat({ paperId, fileUrl = null }: { paperId: string
           : await askPaper(paperId, asked, messages, controller.signal, picture ?? undefined);
       }
       if (controller.signal.aborted) return;
-      const id = nextId.current++;
-      setMessages((previous) => [...previous, { id, question: asked, answer }]);
+      // Only one question runs at a time, so `messages` is still the whole conversation.
+      const next = [...messages, { id: (messages.at(-1)?.id ?? -1) + 1, question: asked, answer }];
+      setMessages(next);
+      saveChat(paperId, next);
     } catch (cause) {
       if (controller.signal.aborted) return;
       setError(cause instanceof Error ? cause.message : "Unable to get an answer.");
@@ -89,7 +91,7 @@ export default function StudyChat({ paperId, fileUrl = null }: { paperId: string
           {paperId ? "Ask about this paper" : "Ask a study question"}
         </h3>
         {messages.length > 0 && !waiting && (
-          <button type="button" className="text-xs text-[#665185] underline" onClick={() => { setMessages([]); setError(""); }}>
+          <button type="button" className="text-xs text-[#665185] underline" onClick={() => { setMessages([]); saveChat(paperId, []); setError(""); }}>
             Clear chat
           </button>
         )}
@@ -97,7 +99,7 @@ export default function StudyChat({ paperId, fileUrl = null }: { paperId: string
 
       <p className="fa-muted mt-2 text-xs leading-5">
         {paperId
-          ? "Answers from the paper show their pages. Other questions get general knowledge."
+          ? "Answers from the paper show their pages. Other questions get general knowledge. This chat is saved in this browser."
           : "These answers are general knowledge and may contain mistakes. Open a PDF to ask about a paper."}
       </p>
 
