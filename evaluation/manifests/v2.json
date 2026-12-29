@@ -1,0 +1,167 @@
+{
+  "dataset_version": "v2",
+  "development": [
+    {
+      "generator": "services/api/tests/fixtures/make_sample_concept_paper.py",
+      "generator_sha256": "5b672c18bc9724a2d8cc245aed50f9f7d5f966923a13e3eb80647e17f587fae3",
+      "id": "synthetic-gradient-descent",
+      "path": "services/api/tests/fixtures/sample_concept_paper.pdf",
+      "question": {
+        "answer": "Mean squared error",
+        "id": "gd-01",
+        "page": 1,
+        "question": "What loss is given as a common regression loss?",
+        "quote": "mean squared error"
+      },
+      "sha256": "20bdf653c08a908947202707570ccc32c29592cbc89870897717615428f910d1"
+    },
+    {
+      "generator": "services/api/tests/fixtures/make_sample_experiment_paper.py",
+      "generator_sha256": "03d750d6508a57efe23e682ec141a9869af63deda2f4ff871aee034b1e34acfe",
+      "id": "synthetic-text-classification",
+      "path": "services/api/tests/fixtures/sample_experiment_paper.pdf",
+      "question": {
+        "answer": "Four",
+        "id": "tc-01",
+        "page": 1,
+        "question": "How many classes are in the news topic classification task?",
+        "quote": "four classes."
+      },
+      "sha256": "8a66b54e09866129678c08f3cc9068d5967a02ede9a66782e2931ffd05bdac3f"
+    },
+    {
+      "generator": "services/api/tests/fixtures/make_concept_eval_papers.py",
+      "generator_sha256": "67d89f34f408ffcfa017c97cff80d6a24348df7d4673bcff101aed0da3398594",
+      "id": "synthetic-biology",
+      "path": "services/api/tests/fixtures/sample_biology_paper.pdf",
+      "question": {
+        "answer": "T",
+        "id": "synthetic-biology-01",
+        "page": 1,
+        "question": "Which base pairs with A in DNA?",
+        "quote": "nucleotide A pairs with T"
+      },
+      "sha256": "d091cf0ab34a02a7bf4eaa083b483ed5645b6c41f65005948591fb6b779b70ad"
+    },
+    {
+      "generator": "services/api/tests/fixtures/make_concept_eval_papers.py",
+      "generator_sha256": "67d89f34f408ffcfa017c97cff80d6a24348df7d4673bcff101aed0da3398594",
+      "id": "synthetic-statistics",
+      "path": "services/api/tests/fixtures/sample_statistics_paper.pdf",
+      "question": {
+        "answer": "Median",
+        "id": "synthetic-statistics-01",
+        "page": 1,
+        "question": "Which statistic is the middle value when values are sorted?",
+        "quote": "The median is the middle value"
+      },
+      "sha256": "b7cd968ffc065e765d4da90f57ec0768887baee925131daf514fb349ee6b1ce4"
+    },
+    {
+      "generator": "services/api/tests/fixtures/make_extraction_eval_papers.py",
+      "generator_sha256": "64db955280a3597dfd1b3f32de51c578fad59e89f60e97674529e2879ad11bc4",
+      "id": "synthetic-speech",
+      "path": "services/api/tests/fixtures/sample_speech_paper.pdf",
+      "question": {
+        "answer": "EchoLite",
+        "id": "synthetic-speech-01",
+        "page": 1,
+        "question": "What is the name of the speech network?",
+        "quote": "Our network, EchoLite"
+      },
+      "sha256": "6049081ef364648baa45aaf5de8c1322dc3b07736d87b9f0959c4ffa32de24c5"
+    },
+    {
+      "generator": "services/api/tests/fixtures/make_extraction_eval_papers.py",
+      "generator_sha256": "64db955280a3597dfd1b3f32de51c578fad59e89f60e97674529e2879ad11bc4",
+      "id": "synthetic-survey",
+      "path": "services/api/tests/fixtures/sample_survey_paper.pdf",
+      "question": {
+        "answer": "Films, music and news",
+        "id": "synthetic-survey-01",
+        "page": 1,
+        "question": "Which three domains does the survey cover?",
+        "quote": "recommender systems for films, music and news"
+      },
+      "sha256": "d459b153c08222690db4dcef3bb94f66ffc623581569482b9775e4a5138f45ff"
+    },
+    {
+      "generator": "services/api/tests/fixtures/make_extraction_eval_papers.py",
+      "generator_sha256": "64db955280a3597dfd1b3f32de51c578fad59e89f60e97674529e2879ad11bc4",
+      "id": "synthetic-vision",
+      "path": "services/api/tests/fixtures/sample_vision_paper.pdf",
+      "question": {
+        "answer": "Leaf disease classification",
+        "id": "synthetic-vision-01",
+        "page": 1,
+        "question": "What classification task is investigated?",
+        "quote": "The task is leaf disease classification"
+      },
+      "sha256": "a94e0826459d40ed3fcf9733aedd232f793072cf2bc33cc22080dc642dd1e7bb"
+    },
+    {
+      "generator": "evaluation/development/v2/make_papers.py",
+      "generator_sha256": "9267a4c9f0a85453453428701ccc2b8995fdeb38e3160776cc438a3bc1af9679",
+      "id": "synthetic-cache",
+      "path": "evaluation/development/v2/dev-cache.pdf",
+      "question": {
+        "answer": "Four",
+        "id": "synthetic-cache-01",
+        "page": 1,
+        "question": "How many entries can the toy cache hold?",
+        "quote": "A small cache holds at most four entries."
+      },
+      "sha256": "0de98376287c98c45caab501e92b165def1ad03776fadb6cc445dce1c532689e"
+    },
+    {
+      "generator": "evaluation/development/v2/make_papers.py",
+      "generator_sha256": "9267a4c9f0a85453453428701ccc2b8995fdeb38e3160776cc438a3bc1af9679",
+      "id": "synthetic-calibration",
+      "path": "evaluation/development/v2/dev-calibration.pdf",
+      "question": {
+        "answer": "80",
+        "id": "synthetic-calibration-01",
+        "page": 1,
+        "question": "How many examples are in the validation set?",
+        "quote": "The validation set contains 80 examples."
+      },
+      "sha256": "aa21b685f537a7e9709b766109dddbb502d714a34a7617a0aca67d986c53b2df"
+    },
+    {
+      "generator": "evaluation/development/v2/make_papers.py",
+      "generator_sha256": "9267a4c9f0a85453453428701ccc2b8995fdeb38e3160776cc438a3bc1af9679",
+      "id": "synthetic-queue",
+      "path": "evaluation/development/v2/dev-queue.pdf",
+      "question": {
+        "answer": "30 seconds",
+        "id": "synthetic-queue-01",
+        "page": 1,
+        "question": "How long is the job lease in the toy example?",
+        "quote": "Each worker claims a job using a lease of 30 seconds."
+      },
+      "sha256": "8ded171c46334eb77eabe21f28a425f11e7df9bde48713ce280fe051db9772b9"
+    }
+  ],
+  "evidence": {
+    "docs/api/week7-final-evaluation.md": "f1517a797990b94fc201afdbbfa7abff89b230ab58f7a55eb99c7b189ff31aa8",
+    "docs/evaluation/week7_final_ingestion_evaluation_report.md": "1ca488beb8154bb46010d437ac5add7a89f9ba96cc72b6b0397ee8a3a83c990b",
+    "docs/weekly-reports/week-07-rana.md": "0b665c545b0c30a6982ed9fa500275491b733b06d6475c93acaa4df54a4bd8ba",
+    "evaluation/manifests/v1.json": "6168da434c63497e5370c1b3f66732c8d21642392d125084122a723d8c9d69a7",
+    "evaluation/snapshots/v1.json.dvc": "e8664d4de3b90e927e5c4224223f60399642ead7e2154342f2953c86f392dd6c",
+    "evaluation/week5-rag/dataset.json": "828d5ee06b1c3b46b997c7f41701682af659230e2f48908b80c62717863dac63",
+    "evaluation/week5-rag/final-results.json": "c17dfc296ceb8b808e936833e4c2ce8ed52acae239dee04efb8c9fc04d9455ba",
+    "evaluation/week7-final/batch-repeat.json": "ad56cbed272ed9b76573c73a3fd0b9490ccf839b1673462dfaf2bc55894801ba",
+    "evaluation/week7-final/lock.json": "33c8f9d5c7f74480d0e50f2ab5faf7af09746bb2f0bb6f74bebc725e49095e0e",
+    "evaluation/week7-final/real-papers.json": "1231557045191f843e3ba7660cbd951595bb797f7c1750fa62243ebf0f3ae287",
+    "evaluation/week7-final/results.json": "2628a68af87cb9ae9c8331ab2bbefa419605f7b4b0343f4eb845d87db554b23f",
+    "evaluation/week7-rag/aggregate-results.json": "de2ef03498401fd77b04203a5efadff45524e275c99c7144011455dd9049ab88",
+    "evaluation/week7-rag/manifest.json": "f4dfec5a4173e36b256665c172a2d09d199085cc93dad9381008af1669b3d2f2"
+  },
+  "planned_final": {
+    "development_papers": 10,
+    "held_out_papers": 10,
+    "questions": 60
+  },
+  "schema_version": 2,
+  "scope": "candidate development references and historical held-out metadata; owner approval pending"
+}
