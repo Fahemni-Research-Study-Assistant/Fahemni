@@ -28,6 +28,8 @@ import {
   batchSummary,
   extractionHint,
   dispatchError,
+  papersInExtraction,
+  removeError,
   validateRequestedFields,
   retainBatchRequest,
   ApiError,
@@ -441,9 +443,8 @@ function CollectionView({ id }: { id: string }) {
   const [fields, setFields] =
     useState<RequestedField[]>([
       {
-        field_id: 'dataset',
-        description:
-          'Identify the dataset used for evaluation.',
+        field_id: '',
+        description: '',
       },
     ]);
 
@@ -663,6 +664,8 @@ function CollectionView({ id }: { id: string }) {
         (result) => result.paper_id === paperId
       )
   );
+
+  const inExtraction = papersInExtraction(results, batch);
 
   const fieldError = validateRequestedFields(fields);
 
@@ -1012,24 +1015,40 @@ function CollectionView({ id }: { id: string }) {
                   {displayName(paperId)}
                 </span>
 
-                <button
-                  className="shrink-0 text-xs text-[#a63f49] disabled:opacity-40"
-                  disabled={locked}
-                  onClick={() =>
-                    void action(async () => {
-                      await api(
-                        `${path}/papers/${encodeURIComponent(paperId)}`,
-                        {
-                          method: 'DELETE',
+                {inExtraction.has(paperId) ? (
+                  <span className="fa-muted shrink-0 text-xs">In extraction</span>
+                ) : (
+                  <button
+                    className="shrink-0 text-xs text-[#a63f49] disabled:opacity-40"
+                    disabled={locked}
+                    onClick={() =>
+                      void action(async () => {
+                        try {
+                          await api(
+                            `${path}/papers/${encodeURIComponent(paperId)}`,
+                            {
+                              method: 'DELETE',
+                            }
+                          );
+                        } catch (e) {
+                          throw removeError(e);
                         }
-                      );
-                    })
-                  }
-                >
-                  Remove
-                </button>
+                      })
+                    }
+                  >
+                    Remove
+                  </button>
+                )}
               </div>
             ))}
+
+            {paperIds.length > 0 && (
+              <p className="fa-muted text-xs leading-relaxed">
+                {paperIds.some((paperId) => inExtraction.has(paperId))
+                  ? 'Papers in an extraction stay here so every result can be traced to its source. To leave one out, create a new collection.'
+                  : 'Remove unwanted papers before you start. Once an extraction starts, its papers cannot be removed.'}
+              </p>
+            )}
           </div>
         </section>
 
@@ -1056,6 +1075,12 @@ function CollectionView({ id }: { id: string }) {
               <legend className="mb-2 text-sm font-semibold text-[#29445f]">
                 Extraction fields ({fields.length}/8)
               </legend>
+
+              <p className="fa-muted text-xs leading-relaxed">
+                Each field becomes a column in the table: the name is its title, and the
+                description tells the model what to look for. Short facts work best, such
+                as a model, dataset or accuracy.
+              </p>
 
               {fields.map((field, index) => (
                 <div
@@ -1093,7 +1118,7 @@ function CollectionView({ id }: { id: string }) {
                       maxLength={2000}
                       rows={2}
                       value={field.description}
-                      placeholder="What should the model extract?"
+                      placeholder="e.g. The dataset the model was tested on."
                       onChange={(e) =>
                         setFields((old) =>
                           old.map((item, i) =>

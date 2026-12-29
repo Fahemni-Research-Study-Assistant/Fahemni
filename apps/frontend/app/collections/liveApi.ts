@@ -263,6 +263,27 @@ export function extractionHint(
   return `Only the ${withoutResults} paper(s) without results will be read. New fields are not added to papers that already have results.`;
 }
 
+// The API keeps papers that have results or an extraction job, even a failed one.
+export function papersInExtraction(
+  results: Pick<Extraction, 'paper_id'>[],
+  batch: Pick<Batch, 'jobs'> | null
+): Set<string> {
+  return new Set(
+    [...results, ...(batch?.jobs ?? [])].map((item) => item.paper_id)
+  );
+}
+
+// An older batch is not always loaded here, so the API may still refuse a removal.
+export function removeError(error: unknown): Error {
+  if (error instanceof ApiError && error.status === 409) {
+    return new Error(
+      'This paper cannot be removed because it is part of an extraction. To leave it out, create a new collection without it.'
+    );
+  }
+
+  return error instanceof Error ? error : new Error(String(error));
+}
+
 // Match the storage constraints and the worker's eight-field limit.
 export function validateRequestedFields(
   fields: RequestedField[]
@@ -275,7 +296,11 @@ export function validateRequestedFields(
     field.field_id.trim()
   );
 
-  if (names.some((name) => !name || name.length > 200)) {
+  if (names.some((name) => !name)) {
+    return 'Give every field a name. It becomes the column title in the table.';
+  }
+
+  if (names.some((name) => name.length > 200)) {
     return 'Field names must contain 1–200 characters.';
   }
 

@@ -84,6 +84,24 @@ test('field validation rejects excessive, duplicate and malformed fields', () =>
   assert.match(h.validateRequestedFields([{ field_id: 'model', description: '' }]), /Descriptions/);
 });
 
+test('an empty field asks for a name before anything can start', () => {
+  const h = harness();
+  assert.match(h.validateRequestedFields([{ field_id: ' ', description: '' }]), /column title/);
+  assert.match(h.validateRequestedFields([{ field_id: 'x'.repeat(201), description: 'Extract' }]), /1–200/);
+});
+
+test('papers with results or any extraction job cannot be removed', () => {
+  const h = harness();
+  const batch = { jobs: [{ paper_id: 'waiting', status: 'queued' }, { paper_id: 'broken', status: 'failed' }] };
+  const kept = h.papersInExtraction([{ paper_id: 'done' }], batch);
+  assert.deepEqual(['done', 'waiting', 'broken', 'new'].map(id => kept.has(id)), [true, true, true, false]);
+  assert.equal(h.papersInExtraction([], null).size, 0);
+
+  // An older batch that the page did not load: the refusal is explained.
+  assert.match(h.removeError(new h.ApiError(409, 'retain it for provenance')).message, /part of an extraction/);
+  assert.equal(h.removeError(new h.ApiError(503, 'Unavailable')).message, 'Unavailable');
+});
+
 test('uncertain batch requests retain their key while definitive rejections do not', () => {
   const h = harness();
   assert.equal(h.retainBatchRequest(new TypeError('Network error')), true);
