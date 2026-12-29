@@ -1225,7 +1225,12 @@ body {
   top: 12px;
   left: 12px;
   z-index: 1000;
-  transform: translateY(calc(-100% - 24px));
+  width: 1px;
+  height: 1px;
+  overflow: hidden;
+  clip-path: inset(50%);
+  white-space: nowrap;
+  transition: none;
   padding: 12px 16px;
   border-radius: 8px;
   background: #fffdf8;
@@ -1234,7 +1239,11 @@ body {
 }
 
 .fa-skip-link:focus {
-  transform: none;
+  width: auto;
+  height: auto;
+  overflow: visible;
+  clip-path: none;
+  white-space: normal;
   outline: 3px solid #29445f;
   outline-offset: 3px;
 }

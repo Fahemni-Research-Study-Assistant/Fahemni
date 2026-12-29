@@ -2,7 +2,7 @@
 
 ## Overview
 
-Issue #26 delivers frontend accessibility improvements, keyboard navigation,
+Issue #30 delivers frontend accessibility improvements, keyboard navigation,
 responsive layouts, cross-browser verification, automated smoke testing,
 and release-candidate deployment validation.
 
@@ -164,3 +164,20 @@ Final acceptance requires passing GitHub CI and reviewer approval.
 
 Only source, configuration, documentation, and sanitized test
 fixtures are included in the release candidate.
+
+
+## Final integration hardening
+
+- Corrected the tracking reference to Issue #30.
+- Hardened the skip link using a clipped, keyboard-focusable
+  presentation with immediate visibility on focus.
+- Added viewport and clipping assertions to the keyboard
+  navigation regression tests.
+- CI browser tests launch the actual Next.js standalone
+  production server, including static and public assets.
+- Browser tests retain all Chromium, Firefox and WebKit
+  projects, with no disabled accessibility rules or retries.
+- Local WebKit verification requires a supported operating
+  system or matching Playwright container. A container
+  download failure is an environment limitation, not a
+  successful browser test.

@@ -19,7 +19,7 @@ export default defineConfig({
     { name: 'webkit', use: { ...devices['Desktop Safari'] } },
   ],
   webServer: external ? undefined : {
-    command: process.env.CI ? 'npm run start -- --port 3100' : 'npm run dev -- --port 3100',
+    command: process.env.CI ? 'node scripts/start-playwright-production.mjs' : 'npm run dev -- --port 3100',
     url: baseURL,
     reuseExistingServer: false,
     timeout: 120_000,
