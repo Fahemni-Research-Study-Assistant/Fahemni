@@ -96,6 +96,8 @@ test('podcast panel previews before persisting and reuses the stored record for 
     },
     '../podcastApi': {
       podcastModes: { two_host: 'Two hosts', interview: 'Interview', lecture: 'Lecture' },
+      speakerNames: { narrator: 'Lecturer' },
+      describeScript: () => 'Explained by AI',
       generatePodcastScript: async (_, mode) => { calls.push(['script', mode]); return script(mode); },
       preparePodcastRequest: async (_, selected, key) => ({ kind: 'podcast', podcast_mode: selected.mode, request_key: key }),
     },
@@ -128,4 +130,34 @@ test('podcast panel previews before persisting and reuses the stored record for 
   assert.deepEqual(plain(calls), [['script', 'lecture'], ['create', { kind: 'podcast', podcast_mode: 'lecture', request_key: 'key' }]]);
   assert.ok(nodes.some(node => node.type === 'audio-player' && node.props.record.audio_id === 'audio'));
   effects.forEach(effect => effect.cleanup?.());
+});
+
+test('transcript names the speaker once, for two voices and for older one-voice recordings', () => {
+  const { segmentSpeaker } = load('podcastApi.ts', { './audioApi': {} });
+  const talk = { segments: [{ speaker_role: 'host_a' }, { speaker_role: 'host_b' }] };
+  assert.equal(segmentSpeaker(talk, 2, 1, 'It measures spins.'), 'Host B');
+  assert.equal(segmentSpeaker(talk, 2, 1, 'Host B. It measures spins.'), null);
+  assert.equal(segmentSpeaker(talk, 3, 1, 'It measures spins.'), null);
+  assert.equal(segmentSpeaker(undefined, 2, 1, 'It measures spins.'), null);
+});
+
+test('script description says who wrote it and how much is copied', () => {
+  const { describeScript } = load('podcastApi.ts', { './audioApi': {} });
+  const describe = generation => describeScript({ generation });
+  assert.equal(describe({ generation_strategy: 'llm', copied_share: 0.012 }), 'Explained by AI · 1% word for word from the paper');
+  assert.match(describe({ generation_strategy: 'mixed', copied_share: 0.2 }), /some parts read the paper's own words · 20%/);
+  assert.match(describe({ generation_strategy: 'extractive_fallback' }), /could not write a script\)$/);
+});
+
+test('a question is sent with the paused position and server problems are shown', async () => {
+  class ApiError extends Error {}
+  const calls = [];
+  let reply = { ok: true, json: async () => ({ answered: true, answer: 'Spins.', sources: [] }) };
+  const api = load('podcastApi.ts', { './audioApi': { AudioApiError: ApiError } }, {
+    fetch: async (url, options) => { calls.push([url, JSON.parse(options.body)]); return reply; },
+  });
+  assert.equal((await api.askHosts('audio 1', 'What?', 1234.6)).answer, 'Spins.');
+  assert.deepEqual(calls, [['/backend/audio-records/audio%201/ask', { question: 'What?', position_ms: 1235 }]]);
+  reply = { ok: false, status: 503, json: async () => ({ detail: 'The language model is unavailable.' }) };
+  await assert.rejects(() => api.askHosts('audio', 'What?', 0), /unavailable/);
 });

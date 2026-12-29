@@ -10,8 +10,16 @@ def script_response(generation):
     return PodcastScriptResponse.model_validate(generation["podcast_script"])
 
 
-def podcast_segments(request):
-    """Return the actual spoken turns, citing the immutable source slices."""
+def podcast_speakers(request):
+    """The speaker role of each turn, in the order of `podcast_segments`."""
+    return [segment.speaker_role for segment in script_response(request.generation).segments]
+
+
+def podcast_segments(request, announce_speakers=True):
+    """Return the actual spoken turns, citing the immutable source slices.
+
+    `announce_speakers` says "Host A." before each turn, for an engine with a single voice.
+    """
     if request.kind != "podcast" or "podcast_script" not in request.generation:
         raise SynthesisError("A saved podcast script is required for podcast speech.")
     script = script_response(request.generation)
@@ -50,10 +58,10 @@ def podcast_segments(request):
             evidence.append({"source_position": position, "quote": item.quote})
         if set(positions) != {item["source_position"] for item in evidence}:
             raise SynthesisError("Every podcast source position must have evidence.")
-        # One configured voice can announce the roles without pretending to be
-        # two different voices. Preserve exactly what will actually be spoken.
+        # One configured voice announces the roles; two voices do not need to.
+        # Preserve exactly what will actually be spoken.
         text = segment.text
-        if script.mode != "lecture":
+        if announce_speakers and script.mode != "lecture":
             text = f"{roles[segment.speaker_role]}. {text}"
         result.append({"text": text, "source_positions": positions, "evidence": evidence})
     return result

@@ -4,7 +4,7 @@ import { useEffect, useRef, useState } from "react";
 import { Headphones } from "lucide-react";
 
 import AudioPlayer from "./AudioPlayer";
-import { generatePodcastScript, preparePodcastRequest, podcastModes, type PodcastMode, type PodcastScript } from "../podcastApi";
+import { describeScript, generatePodcastScript, preparePodcastRequest, podcastModes, speakerNames, type PodcastMode, type PodcastScript } from "../podcastApi";
 import {
   resolvePdfAudioSelection,
   type AudioSelection,
@@ -449,14 +449,14 @@ async function generate() {
         {[3, 5, 10, 15].map(value => <option key={value} value={value}>{value}</option>)}
       </select>
     </label>
-    <p className="fa-muted text-xs">Podcasts use the whole paper. The configured speech voice announces dialogue roles; actual duration may differ.</p>
+    <p className="fa-muted text-xs">Podcasts use the whole paper. Actual duration may differ. While listening, you can pause and ask the hosts a question.</p>
     {script && <div className="space-y-2">
       <h4 className="font-semibold">{script.title}</h4>
-      <p className="text-xs">Estimated duration: {script.generation.estimated_duration_minutes} min · {script.generation.generation_strategy === "extractive_fallback" ? "Extractive fallback (not LLM-written)" : "LLM-written script"}</p>
-      {script.warnings.length > 0 && <ul className="list-disc pl-4 text-xs">{script.warnings.map((warning, i) => <li key={i}>{warning}</li>)}</ul>}
+      <p className="text-xs">Estimated duration: {script.generation.estimated_duration_minutes} min · {describeScript(script)}</p>
+      {script.warnings.length > 0 && <details className="text-xs"><summary className="cursor-pointer">How this script was checked ({script.warnings.length})</summary><ul className="list-disc pl-4">{script.warnings.map((warning, i) => <li key={i}>{warning}</li>)}</ul></details>}
       <div className="max-h-64 space-y-2 overflow-auto">
         {script.segments.map((turn, i) => <div key={i} className="rounded bg-[#f3eff8] p-2 text-xs">
-          <p className="font-medium">{turn.speaker_role.replaceAll("_", " ")}</p><p>{turn.text}</p>
+          <p className="font-medium">{speakerNames[turn.speaker_role] ?? turn.speaker_role}</p><p>{turn.text}</p>
           {turn.evidence.map((item, n) => <p key={n} className="fa-muted mt-1">Page {item.page_number}: {item.quote}</p>)}
         </div>)}
       </div>
@@ -714,9 +714,9 @@ async function generate() {
 
       {selected?.job.status === "finished" && selected.kind === "podcast" && (
         <p className="fa-muted mt-3 text-xs">
-          {((selected.generation.podcast_script as PodcastScript | undefined)?.generation?.generation_strategy === "extractive_fallback")
-            ? "This podcast uses an extractive source overview, not an accepted LLM-written script."
-            : "Podcast audio uses the configured speech engine."}
+          {selected.generation.podcast_script
+            ? describeScript(selected.generation.podcast_script as PodcastScript)
+            : "Podcast"}
         </p>
       )}
       {selected?.job.status === "finished" && (

@@ -57,7 +57,7 @@ class FakeModel:
         ):
             return {
                 "opening": "How did recall change?"
-                if "Host asks" in user
+                if "interviewer asks" in user
                 else "Recall improved against the baseline.",
                 "explanation": "The evaluation was limited to a single dataset.",
             }
@@ -103,7 +103,7 @@ def test_three_podcast_modes_return_grounded_segments_and_model_metadata(mode):
     assert result["generation"]["model"] == "qwen2.5:3b"
     assert result["generation"]["temperature"] == 0.2
     assert result["generation"]["num_ctx"] == 4096
-    assert result["generation"]["prompt_version"] == "podcast-script-v6"
+    assert result["generation"]["prompt_version"] == "podcast-script-v7"
     assert len(result["generation"]["prompt_sha256"]) == 64
     assert len(result["generation"]["input_sha256"]) == 64
     assert "semantically entailed" in result["warnings"][-1]
@@ -114,7 +114,7 @@ def test_podcast_rejects_quote_not_present_in_its_cited_passage():
     reply["quote"] = "A completely invented result statement."
     result = build_podcast_script(PAPER, PodcastScriptRequest(mode="lecture"), FakeModel(reply))
     assert result["generation"]["generation_strategy"] == "extractive_fallback"
-    assert result["generation"]["generation_attempts"] == 2
+    assert result["generation"]["generation_attempts"] == 3
     assert all(e["quote"] in SOURCE_TEXT for s in result["segments"] for e in s["evidence"])
 
 
@@ -123,7 +123,7 @@ def test_podcast_rejects_unknown_passage_label():
     reply["passage_id"] = "P99"
     result = build_podcast_script(PAPER, PodcastScriptRequest(mode="lecture"), FakeModel(reply))
     assert result["generation"]["generation_strategy"] == "extractive_fallback"
-    assert result["generation"]["generation_attempts"] == 2
+    assert result["generation"]["generation_attempts"] == 3
     assert all(e["quote"] in SOURCE_TEXT for s in result["segments"] for e in s["evidence"])
 
 
@@ -132,7 +132,7 @@ def test_podcast_rejects_wrong_speaker_roles_for_mode():
     reply["speaker_role"] = "host"
     result = build_podcast_script(PAPER, PodcastScriptRequest(mode="lecture"), FakeModel(reply))
     assert result["generation"]["generation_strategy"] == "extractive_fallback"
-    assert result["generation"]["generation_attempts"] == 2
+    assert result["generation"]["generation_attempts"] == 3
     assert all(e["quote"] in SOURCE_TEXT for s in result["segments"] for e in s["evidence"])
 
 
@@ -304,17 +304,19 @@ def test_quality_retry_is_bounded_for_unfinished_sentence():
     reply["opening"] = "The retrieval system is able to"
     model = FakeModel(reply)
     result = build_podcast_script(PAPER, PodcastScriptRequest(mode="lecture"), model)
-    assert len(model.calls) == 2
-    assert result["generation"]["generation_strategy"] == "extractive_fallback"
+    assert sum(w.startswith("Section 1") for w in result["warnings"]) == 3
+    assert result["generation"]["generation_strategy"] == "mixed"
+    assert "is able to" not in result["transcript"]
     assert SOURCE_TEXT.split(". ")[0] in result["transcript"]
 
 
 @pytest.mark.parametrize("mode", ["two_host", "interview", "lecture"])
-def test_repeated_output_uses_grounded_fallback(mode):
+def test_repeated_output_reads_the_paper_for_that_part_only(mode):
     reply = reply_for(mode)
     reply["explanation"] = reply["opening"]
     result = build_podcast_script(PAPER, PodcastScriptRequest(mode=mode), FakeModel(reply))
-    assert result["generation"]["generation_strategy"] == "extractive_fallback"
+    assert result["generation"]["generation_strategy"] == "mixed"
+    assert "limited to a single dataset" in result["transcript"]  # the good part is kept
     assert all(e["quote"] in SOURCE_TEXT for s in result["segments"] for e in s["evidence"])
     assert len(result["segments"]) >= 4
 
@@ -371,8 +373,9 @@ def test_noisy_document_fallback_covers_pages_and_distinguishes_modes():
 )
 def test_invalid_sections_are_diagnosed(reply, reason):
     result = build_podcast_script(PAPER, PodcastScriptRequest(mode="lecture"), FakeModel(reply))
-    assert result["generation"]["generation_strategy"] == "extractive_fallback"
-    assert sum(reason in message for message in result["warnings"]) == 2
+    assert result["generation"]["generation_strategy"] != "llm"
+    assert "12.0%" not in result["transcript"] and "telescope" not in result["transcript"]
+    assert sum(message.startswith("Section 1") and reason in message for message in result["warnings"]) == 3
     assert "120 research questions" in result["transcript"]
 
 
@@ -478,7 +481,9 @@ def test_generated_sections_meet_duration_on_wrapped_research_prose():
         model,
     )
     assert result["generation"]["generation_strategy"] == "llm"
-    assert len(model.calls) == 6
+    # This model only copies: it is asked once per part to explain instead, and the copying shows.
+    assert any("copies the paper" in warning for warning in result["warnings"])
+    assert result["generation"]["copied_share"] > 0.8
     assert 337 <= result["generation"]["word_count"] <= 562
 
 
@@ -506,7 +511,8 @@ def test_contradiction_triggers_fallback():
     result = build_podcast_script(paper, PodcastScriptRequest(mode='lecture'), FakeModel({
         'opening': 'The retrieval system failed to improve recall.',
         'explanation': 'The retrieval system was evaluated.'}))
-    assert result['generation']['generation_strategy'] == 'extractive_fallback'
+    assert result['generation']['generation_strategy'] != 'llm'
+    assert 'failed to improve' not in result['transcript']
     assert any('contradictory' in warning for warning in result['warnings'])
 
 
@@ -529,3 +535,116 @@ def test_oversized_prompt_uses_fallback_without_call(monkeypatch):
     assert not model.calls
     assert result['generation']['generation_strategy'] == 'extractive_fallback'
     assert any('budget exceeded' in warning for warning in result['warnings'])
+
+
+def _items(*quotes):
+    from app.audio_podcast import DraftEvidence
+
+    return [DraftEvidence(passage_id="P1", quote=quote) for quote in quotes]
+
+
+def test_one_bad_sentence_is_dropped_and_the_rest_is_kept():
+    from app.audio_podcast import Section, _screen_section
+
+    section = Section(
+        opening="So, what did the retrieval system change?",
+        explanation="The host explains the idea. The system found more relevant passages. "
+        "It is like a Lego castle. It scored 99 points. However, the retrieval test used one dataset.",
+    )
+    kept = _screen_section("two_host", section, _items("The retrieval system improved recall."), set())
+    assert kept.opening == "So, what did the retrieval system change?"
+    assert kept.explanation == "The system found more relevant passages. The retrieval test used one dataset."
+
+
+def test_two_hosts_may_ask_each_other_questions_but_a_lecturer_may_not():
+    model = FakeModel(reply_for("interview"))
+    talk = build_podcast_script(PAPER, PodcastScriptRequest(mode="two_host"), model)
+    assert talk["generation"]["generation_strategy"] == "llm"
+    assert talk["segments"][0]["text"].endswith("What retrieval system was evaluated?")
+    lecture = build_podcast_script(
+        PAPER, PodcastScriptRequest(mode="lecture"), FakeModel(reply_for("interview"))
+    )
+    assert "?" not in lecture["transcript"]
+
+
+def test_model_scripts_open_with_the_paper_and_close_politely():
+    result = build_podcast_script(PAPER, PodcastScriptRequest(mode="two_host"), FakeModel(reply_for("two_host")))
+    assert result["segments"][0]["text"].startswith(
+        "Welcome to Fahemni. This episode is about A Synthetic Retrieval Study."
+    )
+    assert result["segments"][-1]["text"].endswith("Thank you for listening.")
+    assert result["generation"]["copied_share"] < 0.2
+
+
+def test_spoken_source_text_has_no_citations_or_split_words():
+    from app.audio_podcast import _spoken
+
+    assert _spoken("Open quantum sys- tems [20, 21] use optical- and spin-based tools (see Fig. 2).") == (
+        "Open quantum systems use optical- and spin-based tools."
+    )
+
+
+def test_references_are_never_read_out():
+    from app.audio_podcast import _facts
+
+    pages = {
+        "P1": {"text": "The retrieval system improved recall on questions."},
+        "P2": {"text": "The study has one clear limitation here.\nReferences\nSmith wrote a long book about retrieval systems."},
+    }
+    assert [fact.quote for fact in _facts(pages)] == [
+        "The retrieval system improved recall on questions.",
+        "The study has one clear limitation here.",
+    ]
+
+
+def test_an_unavailable_model_is_not_called_for_every_part():
+    from app.llm.ollama import LLMUnavailableError
+
+    class Offline(FakeModel):
+        def chat_json(self, *args):
+            self.calls.append(args)
+            raise LLMUnavailableError("offline")
+
+    model = Offline()
+    result = build_podcast_script(PAPER, PodcastScriptRequest(mode="two_host"), model)
+    assert len(model.calls) == 1
+    assert result["generation"]["generation_strategy"] == "extractive_fallback"
+
+
+def test_a_sentence_against_the_evidence_is_not_spoken():
+    class CheckedModel(FakeModel):
+        def chat_json(self, system, user, schema):
+            if "verdict" in schema["properties"]:
+                return {"because": "", "verdict": "contradicted" if "never" in user else "supported"}
+            return super().chat_json(system, user, schema)
+
+    reply = reply_for("lecture")
+    reply["explanation"] += " Research questions were never part of the evaluation."
+    result = build_podcast_script(PAPER, PodcastScriptRequest(mode="lecture"), CheckedModel(reply))
+    assert result["generation"]["generation_strategy"] == "llm"
+    assert "tested using research questions" in result["transcript"]
+    assert "never" not in result["transcript"]
+
+
+@pytest.mark.parametrize(
+    "sentence,allowed",
+    [
+        ("The classifier got 90.3% right.", True),
+        ("The baseline reached 90.3%.", False),  # the number of the other system
+        ("The classifier got 91% right.", False),
+        ("The classifier needed 90.3 seconds.", False),  # another unit
+    ],
+)
+def test_a_number_must_stay_with_its_subject_and_unit(sentence, allowed):
+    from app.audio_podcast import _sentence_problem
+
+    items = _items("The baseline reached 84.1% accuracy.", "The classifier reached 90.3% accuracy.")
+    assert (_sentence_problem(sentence, items) is None) is allowed
+
+
+def test_podcast_model_uses_a_small_context(monkeypatch):
+    monkeypatch.setenv("OLLAMA_NUM_CTX", "16384")
+    monkeypatch.delenv("PODCAST_NUM_CTX", raising=False)
+    assert podcast_router.get_podcast_model().num_ctx == 4096
+    monkeypatch.setenv("PODCAST_NUM_CTX", "8192")
+    assert podcast_router.get_podcast_model().num_ctx == 8192

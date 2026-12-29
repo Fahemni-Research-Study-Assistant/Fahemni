@@ -101,6 +101,13 @@ The worker uses:
 - PIPER_MODEL_PATH:
   /audio/voices/en_US-lessac-medium.onnx
 
+- PIPER_SECOND_MODEL_PATH (optional):
+  the second podcast voice, for example
+  /audio/voices/en_US-joe-medium.onnx (CC0 licence).
+  Host B and the guest use it. Both voices need the same
+  sample rate. Without it, one voice reads every turn and
+  announces the speaker.
+
 PIPER_VOICES_DIR identifies the host directory containing
 the voice files.
 

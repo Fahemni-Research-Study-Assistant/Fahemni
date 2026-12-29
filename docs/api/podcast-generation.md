@@ -42,7 +42,7 @@ This validates quote identity and source linkage. It does not independently prov
 
 The `generation` object records provider, model ID, temperature, context size, prompt version, prompt SHA-256, input SHA-256, requested duration, passage/context counts, prompt character count, and generation latency. A structured `podcast_script_generated` log event records the same non-content metadata. Raw paper text and prompts are not written to logs.
 
-`PODCAST_TEMPERATURE` controls podcast generation temperature (default `0.2`, valid range `0`–`2`). `OLLAMA_NUM_CTX`, `OLLAMA_URL`, `OLLAMA_MODEL`, and `OLLAMA_TIMEOUT` continue to configure the shared Ollama client. Existing non-podcast features retain their default temperature of `0` unless `OLLAMA_TEMPERATURE` is set.
+`PODCAST_NUM_CTX` (default `4096`) sets the context of podcast calls; prompts are short, and a small context keeps qwen2.5:3b fully on a 4 GB GPU. `PODCAST_TEMPERATURE` controls podcast generation temperature (default `0.2`, valid range `0`–`2`). `OLLAMA_URL`, `OLLAMA_MODEL`, and `OLLAMA_TIMEOUT` continue to configure the shared Ollama client. Existing non-podcast features retain their default temperature of `0` unless `OLLAMA_TEMPERATURE` is set.
 
 ## Known limitations
 
@@ -70,3 +70,24 @@ Run `python ai-models/inference/evaluate_week4_podcast.py` against a running Oll
 ### Observed V6 live evaluation
 
 The three-minute evaluation on `sample_concept_paper.pdf` using `qwen2.5:3b` (4096 context, temperature 0.2) returned all three modes with 78/78 valid evidence occurrences and all three estimated durations within tolerance. All three returned `extractive_fallback`; no complete LLM-written script was accepted. A successful response or evaluator exit code does not imply LLM acceptance. See the [Week 4 review report](../weekly-reports/week-04-rana.md#pr-81-review-follow-up-v6) for per-mode metrics, rejection reasons and quality limitations.
+
+### Version 7: conversation instead of reading aloud
+
+Version 7 replaces the rules of versions 5 and 6 where they differ.
+
+| Before | Now |
+|---|---|
+| One failed section discarded the whole script | Only that section reads the paper's own words (`generation_strategy: "mixed"`) |
+| One bad sentence rejected its section | The sentence is dropped; up to three attempts when nothing is left |
+| "Stay close to the wording", statements only | Explain in simple words; Host A asks, reacts or introduces, Host B explains |
+| Four unrelated sentences per section | Four neighbouring sentences, so a section has one topic; references are skipped |
+| All numerical sentences were read out | At most one key figure per section is quoted; other numbers need the same source sentence, unit and subject |
+
+- `extractive_fallback` is returned only when no usable script could be written or Ollama is unavailable.
+- `generation.copied_share` is the share of spoken words inside runs of eight or more words copied from the evidence. A section that mostly copies is asked once to explain instead.
+- Each explanation sentence gets a short second model call that drops it when it contradicts the evidence. On 17 hand-written claims this caught 7 of 8 wrong ones and rejected 2 of 9 correct ones. It still misses some swapped details, so listeners should check the quotations.
+- After 90 seconds, each remaining section gets one attempt.
+
+## Questions while listening
+
+`POST /audio-records/{audio_id}/ask` with `{"question": "What does that mean?", "position_ms": 42000}` returns `{"answered", "answer", "sources": [{"page_number", "quote"}]}`. The model sees the turn being played, its evidence and the best matching sentences of the paper. An answer without a valid source sentence, or with a number that is not in it, is replaced by "The paper does not say enough to answer that." Errors: 404 unknown recording, 409 not a podcast, 422 invalid question, 502 unusable reply, 503 database or Ollama unavailable. Questions are not stored.

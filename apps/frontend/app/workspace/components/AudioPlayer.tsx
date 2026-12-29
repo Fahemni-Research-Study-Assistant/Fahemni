@@ -9,6 +9,8 @@ import {
   type AudioRecord,
   type AudioSegment,
 } from "../audioApi";
+import { segmentSpeaker, type PodcastScript } from "../podcastApi";
+import AskHosts from "./AskHosts";
 
 type Props = {
   record: AudioRecord;
@@ -39,6 +41,10 @@ export default function AudioPlayer({ record }: Props) {
   }
 
   const segments = record.segments ?? [];
+
+  const script = record.kind === "podcast"
+    ? record.generation.podcast_script as PodcastScript | undefined
+    : undefined;
 
   const contentUrl = audioContentUrl(
     record.audio_id,
@@ -176,6 +182,17 @@ export default function AudioPlayer({ record }: Props) {
         </div>
       )}
 
+      {script && (
+        <AskHosts
+          audioId={record.audio_id}
+          pause={() => {
+            audioRef.current?.pause();
+            return (audioRef.current?.currentTime ?? 0) * 1000;
+          }}
+          resume={() => void audioRef.current?.play().catch(() => undefined)}
+        />
+      )}
+
       <label className="flex items-center justify-between gap-2 text-sm">
         Playback speed
 
@@ -215,6 +232,7 @@ export default function AudioPlayer({ record }: Props) {
           <div className="max-h-72 space-y-2 overflow-y-auto">
             {segments.map((segment, index) => {
               const pages = segmentPages(segment);
+              const speaker = segmentSpeaker(script, segments.length, index, segment.text);
 
               const timed =
                 segment.start_ms != null &&
@@ -237,6 +255,7 @@ export default function AudioPlayer({ record }: Props) {
                 >
                   <div className="mb-1 flex items-center justify-between gap-2 text-xs">
                     <span className="fa-muted">
+                      {speaker && <strong className="mr-2 text-[#665185]">{speaker}</strong>}
                       {pages.length > 0
                         ? `Page${pages.length > 1 ? "s" : ""} ${pages.join(", ")}`
                         : "Source unavailable"}
