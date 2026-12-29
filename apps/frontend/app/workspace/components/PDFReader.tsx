@@ -41,6 +41,9 @@ interface PDFReaderProps {
 /** A term is a few words; a whole paragraph belongs in the chat. */
 const MAX_TERM_WORDS = 8;
 
+/** How long "Copied!" and "Note saved!" stay visible. */
+const MESSAGE_MS = 2500;
+
 export default function PDFReader({
   onSaveNote,
   onClearNotes,
@@ -64,6 +67,7 @@ export default function PDFReader({
   const [pending, setPending] = useState<{ file: File; url: string } | null>(null);
   const pendingRef = useRef<string | null>(null);
   const [copyMessage, setCopyMessage] = useState("");
+  const messageTimer = useRef<ReturnType<typeof setTimeout> | undefined>(undefined);
   const [savingNote, setSavingNote] = useState(false);
   const savingRef = useRef(false);
   const [noteError, setNoteError] = useState("");
@@ -75,6 +79,15 @@ export default function PDFReader({
     top: number;
     left: number;
   } | null>(null);
+
+  useEffect(() => () => clearTimeout(messageTimer.current), []);
+
+  function showMessage(message: string) {
+    // A second copy starts the time again.
+    clearTimeout(messageTimer.current);
+    setCopyMessage(message);
+    messageTimer.current = setTimeout(() => setCopyMessage(""), MESSAGE_MS);
+  }
 
   // Clean up temporary PDF URLs
   useEffect(() => {
@@ -338,9 +351,9 @@ export default function PDFReader({
   async function handleCopy() {
     try {
       await navigator.clipboard.writeText(selectedText);
-      setCopyMessage("Copied!");
+      showMessage("Copied!");
     } catch {
-      setCopyMessage("Unable to copy text");
+      showMessage("Unable to copy text");
     }
   }
 
@@ -353,7 +366,7 @@ export default function PDFReader({
     setCopyMessage("");
     try {
       await onSaveNote({ paperId, text: selectedText, pageNumber });
-      setCopyMessage("Note saved!");
+      showMessage("Note saved!");
       window.getSelection()?.removeAllRanges();
       setSelectedText("");
       setToolbarPosition(null);
@@ -431,12 +444,15 @@ export default function PDFReader({
       )}
         {/* Copy / Note Feedback */}
         {copyMessage && (
-          <div
-            role="status"
-            aria-live="polite"
-            className="mx-auto mt-4 w-fit rounded-full border border-emerald-400/15 bg-[#ecfdf5] px-4 py-2 text-xs font-medium text-[#166534]"
-          >
-            {copyMessage}
+          // Takes no space, so the paper does not jump when the message comes and goes.
+          <div className="pointer-events-none relative z-40 h-0">
+            <div
+              role="status"
+              aria-live="polite"
+              className="absolute left-1/2 top-2 -translate-x-1/2 whitespace-nowrap rounded-full border border-emerald-400/30 bg-[#ecfdf5] px-4 py-2 text-xs font-medium text-[#166534] shadow-md"
+            >
+              {copyMessage}
+            </div>
           </div>
         )}
 
