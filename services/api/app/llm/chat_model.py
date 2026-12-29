@@ -25,8 +25,8 @@ class ChatModel(OllamaClient):
     def __init__(self, client: httpx.Client | None = None):
         super().__init__(
             model=os.getenv("CHAT_MODEL") or DEFAULT_CHAT_MODEL,
-            # A small context keeps the model on a small GPU, so answers take seconds.
-            num_ctx=os.getenv("CHAT_NUM_CTX") or "4096",
+            # Room for about six pages of a paper; more would leave a small GPU.
+            num_ctx=os.getenv("CHAT_NUM_CTX") or "8192",
             client=client,
         )
         if client is None:

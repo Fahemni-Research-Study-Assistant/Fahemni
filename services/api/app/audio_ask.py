@@ -214,7 +214,11 @@ def grounded_answer(system, before, question, sentences, model, asked_about=None
             )
         else:
             problem = "\nLook at every sentence again. Answer if one of them helps, even partly."
-    # Never a dead end: the listener can read the sentences that match the question.
+    return closest_sentences(asked_about, sentences)
+
+
+def closest_sentences(asked_about, sentences) -> PodcastAnswer:
+    """Never a dead end: the reader can see the sentences that match the question."""
     asked = _terms(asked_about)
     close = sorted(
         (x for x in sentences if _terms(x[1]) & asked), key=lambda x: -len(_terms(x[1]) & asked)

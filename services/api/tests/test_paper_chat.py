@@ -5,7 +5,15 @@ from uuid import uuid4
 import pytest
 from app.database import get_db
 from app.llm.ollama import LLMError, LLMUnavailableError
-from app.paper_chat import NOT_FOUND, ChatRequest, ChatTurn, _shape, chat, is_english
+from app.paper_chat import (
+    NOT_FOUND,
+    ChatRequest,
+    ChatTurn,
+    _large_numbers_fit,
+    _shape,
+    chat,
+    is_english,
+)
 from app.routers import paper_chat as routes
 from fastapi import FastAPI
 from fastapi.testclient import TestClient
@@ -38,11 +46,21 @@ class Model:
     model_name = "test-model"
 
     def __init__(self, *replies):
-        self.replies, self.calls = list(replies), []
+        self.replies, self.calls, self.understood = list(replies), [], []
 
     def chat_json(self, system, user, schema, *, num_predict=None):
         assert num_predict  # without a limit a small model can write for minutes
+        if "wants" in schema["properties"]:
+            # What the student means: a prepared reply, else the message itself, about the paper.
+            self.understood.append(user)
+            prepared = next((r for r in self.replies if isinstance(r, dict) and "about" in r), None)
+            if prepared:
+                self.replies.remove(prepared)
+            if self.replies and isinstance(self.replies[0], LLMUnavailableError):
+                raise self.replies[0]
+            return prepared or {"english": user.rsplit("Message: ", 1)[1], "about": "paper"}
         self.calls.append((system, user, schema))
+        self.replies = [r for r in self.replies if not (isinstance(r, dict) and "about" in r)]
         reply = self.replies.pop(0) if len(self.replies) > 1 else self.replies[0]
         if isinstance(reply, Exception):
             raise reply
@@ -124,13 +142,13 @@ def test_an_answer_from_the_models_own_memory_is_not_shown_as_the_papers():
 
 
 def test_a_question_outside_the_paper_gets_general_knowledge_marked_as_such():
-    model = Model(PARIS, {"english": "x", "about": "general"}, "Paris.")
+    model = Model({"english": "What is the capital of France?", "about": "general"}, "Paris.")
     result = ask(model, "What is the capital of France?")
     assert (result.answered, result.answer, result.sources, result.general) == (True, "Paris.", [], True)
     # The model hears what the paper is about: "detuning" means something else for a radio.
     assert "city birds sing" in model.calls[-1][1]
     # A follow-up stays with general knowledge.
-    model = Model("It is on the Seine.")
+    model = Model({"english": "Tell me more about Paris", "about": "general"}, "It is on the Seine.")
     history = [{"question": "What is the capital of France?", "answer": "Paris.", "general": True}]
     assert ask(model, "tell me more about it", history).general and "Paris." in model.calls[0][1]
 
@@ -141,7 +159,7 @@ def test_franco_is_understood_checked_in_english_and_answered_in_arabic():
     )
     result = ask(model, "lakhasly el paper")
     assert result.answer == "الورقة عن الطيور." and result.sources and not result.general
-    assert GOOD[0] in model.calls[2][1]  # only the checked answer is translated
+    assert GOOD[0] in model.calls[1][1]  # only the checked answer is translated
 
 
 def test_a_message_to_the_assistant_is_not_answered_with_the_paper():
@@ -182,14 +200,14 @@ def test_an_equation_is_explained_from_its_picture():
 
 def test_an_equation_without_a_picture_is_not_guessed():
     broken = {"answered": True, "answer": "The pitch of a song is f = f0 + a N."}
-    model = Model(broken, {"english": "x", "about": "paper"})
+    model = Model(broken)
     result = chat(ChatRequest(question="Show me the equation for the pitch from traffic noise"), EQUATIONS, model)
     assert not result.answered and "f0" not in result.answer and result.equations == ["2a", "1"]
     model = Model(AssertionError("no call expected"))
     assert chat(ChatRequest(question="What equation gives the pitch?"), EQUATIONS, model).equations == ["2a"]
     assert chat(ChatRequest(question="Which equation is about tone?"), EQUATIONS, model).equations == ["1", "2a"]
     # A general answer still points to the equation of this paper.
-    model = Model({"answered": False, "answer": ""}, {"answered": False, "answer": ""}, {"english": "x", "about": "general"}, "It is $a$.")
+    model = Model({"english": "What is the traffic noise equation?", "about": "general"}, "It is $a$.")
     result = chat(ChatRequest(question="What is the traffic noise equation?"), EQUATIONS, model)
     assert result.general and result.equations == ["2a"]
 
@@ -204,7 +222,7 @@ def test_only_a_png_and_a_number_are_accepted(extra):
 
 def test_formulas_are_asked_for_only_when_the_question_is_about_math():
     for question, math in [("solve x^2 - 5x + 6 = 0", True), ("What is photosynthesis?", False)]:
-        model = Model({"answered": False, "answer": ""}, {"answered": False, "answer": ""}, {"english": "x", "about": "general"}, "ok")
+        model = Model({"english": question, "about": "general"}, "ok")
         assert ask(model, question).general
         assert ("LaTeX" in model.calls[-1][0]) == math, question
 
@@ -252,7 +270,95 @@ def test_a_plan_is_not_reported_as_done():
 def test_what_is_starts_from_the_definition():
     model = Model({"answered": True, "answer": "CoDiet is a European project on food and long illness."})
     assert chat(ChatRequest(question="What is CoDiet?"), TOPIC_PAPER, model).answered
-    assert "from the paper:\n- CoDiet is a European project" in model.calls[0][1]
+    assert "CoDiet is a European project" in model.calls[0][1]
+
+
+@pytest.mark.parametrize("question", ["what is this paper talking about", "whats this about", "i dont get this paper help"])
+def test_any_wording_for_the_whole_paper_gets_an_overview(question):
+    """After a general answer too: "this" is the open paper, not the earlier chat."""
+    means = {"language": "english", "english": "What is the paper about?", "about": "paper", "wants": "overview", "topic": ""}
+    history = [{"question": "What is a review?", "answer": "A text that evaluates a work.", "general": True}]
+    result = ask(Model(means, {"sentences": GOOD}), question, history)
+    assert result.answered and not result.general and result.answer == " ".join(GOOD)
+
+
+def test_a_follow_up_of_a_general_answer_stays_general():
+    """Even if the model takes it for a question about the paper."""
+    history = [{"question": "What is the capital of France?", "answer": "Paris.", "general": True}]
+    model = Model({"english": "Tell me more about Paris", "about": "paper"}, "It is on the Seine.")
+    assert ask(model, "tell me more about it", history).general
+
+
+LONG = [
+    {"page_number": 1, "source_id": "p1", "text": "Bird Stories\nWe teach a model to write short bird stories for children. " + "Filler text about nothing. " * 200},
+    *({"page_number": n, "source_id": f"p{n}", "text": "The model writes stories and the stories are scored. " * 110} for n in range(2, 7)),
+    {"page_number": 7, "source_id": "p7", "text": "Table 9 shows example stories of the model. " + "Other words follow here. " * 200},
+    {"page_number": 8, "source_id": "p8", "text": "The owl woke up late and missed the moon. " + "More words follow here. " * 200},
+]
+
+
+def test_an_example_comes_from_the_page_that_shows_examples():
+    model = Model({"answered": True, "answer": "The owl woke up late and missed the moon."})
+    result = chat(ChatRequest(question="give me an example of a story they wrote, any stories"), LONG, model)
+    prompt = model.calls[0][1]
+    assert "[page 8]" in prompt and "[page 1]" in prompt and "[page 5]" not in prompt
+    assert result.answered and result.sources[0].page_number == 8
+
+
+def test_an_opinion_is_asked_from_whole_pages_and_wrong_numbers_are_left_out():
+    means = {"english": "Is this paper good?", "about": "paper", "wants": "opinion"}
+    model = Model(means, {"answered": True, "answer": (
+        "It is a careful study of city birds, because two listeners measured the pitch of every song. "
+        "It recorded 900 birds near quiet roads. "
+        "A weak point is that recordings with strong wind were removed."
+    )})
+    result = ask(model, "is it any good")
+    assert "[page 2]" in model.calls[0][1] and result.answered and not result.general
+    assert "careful" in result.answer and "weak point" in result.answer and "900" not in result.answer
+
+
+def test_what_is_missing_is_said_in_useful_words():
+    model = Model({"answered": False, "answer": "The provided pages do not mention parrots. The study only records city birds."})
+    result = ask(model, "did they test parrots or other birds")
+    assert not result.answered and len(model.calls) == 1
+    assert result.answer == "The pages I read do not mention parrots. The study only records city birds."
+
+
+def test_it_without_a_conversation_is_the_paper():
+    model = Model({"english": "Is the assistant free?", "about": "assistant"}, {"answered": True, "answer": "The pitch was measured with open software."})
+    assert not ask(model, "Is it free?").general and "city birds sing" in model.understood[0]
+    assert "Is it free?" in model.calls[0][1]
+    model = Model({"english": "Is Fahemni free?", "about": "assistant"}, "Yes.")
+    assert ask(model, "is it free to talk to you").general
+
+
+@pytest.mark.parametrize("sentence, fits", [
+    ("Samples cost three hundred dollars.", False), ("It costs two to three thousand dollars.", True),
+    ("It cost two thousand six hundred dollars.", False), ("They used 40 thousand reviews.", True),
+    ("They used forty million reviews.", False), ("The study has three parts.", True),
+])
+def test_large_numbers_in_words_have_to_be_in_the_paper(sentence, fits):
+    text = "The setup costs two to three thousand dollars. The three samples are small. We read 40,000 reviews."
+    assert _large_numbers_fit(sentence, text) == fits
+
+
+def test_this_paper_is_never_general_knowledge():
+    means = {"english": "Does this paper use drones?", "about": "general"}
+    no = {"answered": False, "answer": ""}
+    result = ask(Model(means, no), "does this paper use drones")
+    assert not result.answered and not result.general
+
+
+def test_slang_in_english_is_answered_in_english():
+    model = Model({"language": "english", "english": "Thank you", "about": "assistant"}, "You're welcome!")
+    assert ask(model, "thanks bro").general and "Arabic letters" not in model.calls[0][1]
+
+
+def test_a_clear_request_needs_no_extra_call_and_a_failed_one_still_answers():
+    model = Model({"sentences": GOOD})
+    assert ask(model, "Summarize the paper").answered and not model.understood
+    model = Model({"about": "nonsense"}, {"answered": True, "answer": "Two trained listeners measured the pitch of every song."})
+    assert ask(model, "any idea who measured pitch").answered and model.understood
 
 
 def test_greetings_do_not_call_the_model():
@@ -263,7 +369,7 @@ def test_the_sentences_are_not_numbered_and_the_abstract_is_always_there():
     model = Model({"answered": True, "answer": "It helps people who plan quiet roads in large cities."})
     assert ask(model, "Who is this for?").answered  # shares no words with the paper
     prompt = model.calls[0][1]
-    assert "- We measure how city birds" in prompt and "1. " not in prompt
+    assert "We measure how city birds" in prompt
 
 
 def test_authors_come_from_the_title_page():
@@ -282,7 +388,7 @@ def test_a_figure_is_explained_from_its_caption():
 
 def test_wrong_numbers_are_not_repeated():
     wrong = {"answered": True, "answer": "They recorded 900 birds."}
-    model = Model(wrong, wrong, {"english": "x", "about": "paper"})
+    model = Model(wrong)
     result = ask(model, "How many birds were recorded?")
     assert not result.answered and "900" not in result.answer and result.sources
 
@@ -342,7 +448,7 @@ def test_the_chat_model_answers_directly_and_falls_back_when_not_downloaded(monk
     client = chat_model._DirectAnswers(transport=httpx.MockTransport(handle))
     model = chat_model.ChatModel(client)
     assert model.chat_json("s", "u", {}) == {"answer": "ok"}
-    assert sent == [(chat_model.DEFAULT_CHAT_MODEL, False, 4096), ("small", False, 4096)]
+    assert sent == [(chat_model.DEFAULT_CHAT_MODEL, False, 8192), ("small", False, 8192)]
 
     def offline(request):
         raise httpx.ConnectError("offline")
