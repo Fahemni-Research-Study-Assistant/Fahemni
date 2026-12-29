@@ -2,7 +2,7 @@
 
 import { useEffect, useRef, useState } from "react";
 import Link from "next/link";
-import { BookOpen, Layers, NotebookPen, BookMarked, Network, PanelRightClose, PanelRightOpen } from "lucide-react";
+import { BookOpen, Layers, NotebookPen, Network, PanelRightClose, PanelRightOpen } from "lucide-react";
 import PDFReader, {
   type StudyNote,
 } from "./components/PDFReader";
@@ -11,6 +11,8 @@ import AudioPanel from "./components/AudioPanel";
 import FolderImport from "../../components/FolderImport";
 import RemoteImport from "./components/RemoteImport";
 import StudyChat from "./components/StudyChat";
+import JargonPanel from "./components/JargonPanel";
+import useJargon from "./useJargon";
 import type { AudioSelection } from "./audioSelection";
 
 import { createNote, listNotes, type NoteDraft } from "./notesApi";
@@ -36,6 +38,7 @@ export default function WorkspacePage() {
   const [notesError, setNotesError] = useState("");
   const [audioSelection, setAudioSelection] =
   useState<AudioSelection | null>(null);
+  const jargon = useJargon();
 
   useEffect(() => () => loadController.current?.abort(), []);
 
@@ -72,7 +75,15 @@ function handlePaperChange(id: string, url: string) {
   setAudioSelection(null);
   setPaperId(id);
   void loadSavedNotes(id);
+  void jargon.open(id);
 }
+
+  function handleExplainTerm(term: string) {
+    setPanelCollapsed(false);
+    void jargon.explain(term);
+    // After the panel has opened, so that the reader sees the answer arrive.
+    requestAnimationFrame(() => document.getElementById("jargon-card")?.scrollIntoView({ block: "nearest", behavior: "smooth" }));
+  }
 
   async function handleSaveNote(draft: NoteDraft) {
     const saved = await createNote(draft);
@@ -178,6 +189,8 @@ function handlePaperChange(id: string, url: string) {
   paperId={paperId}
   onPaperChange={handlePaperChange}
   onAudioSelection={setAudioSelection}
+  onExplainTerm={handleExplainTerm}
+  explaining={jargon.working !== null}
 />
         </div>
 
@@ -279,16 +292,7 @@ function handlePaperChange(id: string, url: string) {
               )}
             </section>
 
-            <section className="fa-study-card">
-              <div className="flex items-center gap-2">
-                <BookMarked size={19} className="text-[#94664c]" aria-hidden="true" />
-                <h3 className="fa-heading text-lg">Jargon</h3>
-              </div>
-              <p className="fa-muted mt-2 text-xs leading-5">
-                Important terminology from your research paper will appear here.
-              </p>
-              <p className="fa-study-pending">Waiting for AI integration</p>
-            </section>
+            <JargonPanel key={`jargon-${paperId}`} paperId={paperId} jargon={jargon} />
 
             {paperId ? (
               <>

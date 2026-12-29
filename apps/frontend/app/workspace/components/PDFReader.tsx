@@ -34,7 +34,12 @@ interface PDFReaderProps {
   paperId: string | null;
   onPaperChange: (id: string, fileUrl: string) => void;
   onAudioSelection: (selection: AudioSelection) => void;
+  onExplainTerm: (term: string) => void;
+  explaining: boolean;
 }
+
+/** A term is a few words; a whole paragraph belongs in the chat. */
+const MAX_TERM_WORDS = 8;
 
 export default function PDFReader({
   onSaveNote,
@@ -42,6 +47,8 @@ export default function PDFReader({
   paperId,
   onPaperChange,
   onAudioSelection,
+  onExplainTerm,
+  explaining,
 }: PDFReaderProps) {
   const [file, setFile] = useState<File | null>(null);
   const [fileUrl, setFileUrl] = useState<string | null>(null);
@@ -266,7 +273,7 @@ export default function PDFReader({
     setSelectedText(text);
 
     // Above the selection, or below it when there is no room, so the words stay readable.
-    const menuHeight = 84;
+    const menuHeight = 124;
     const gap = 8;
     const above = rect.top - container.top - menuHeight - gap;
     const below = rect.bottom - container.top + gap;
@@ -316,6 +323,16 @@ export default function PDFReader({
   setToolbarPosition(null);
 }
 
+
+  const isTerm = selectedText.split(/\s+/).length <= MAX_TERM_WORDS && selectedText.length <= 100;
+
+  function handleExplainTerm() {
+    if (!paperId || !isTerm || explaining || pendingRef.current) return;
+    onExplainTerm(selectedText);
+    window.getSelection()?.removeAllRanges();
+    setSelectedText("");
+    setToolbarPosition(null);
+  }
 
   // Copy selected text
   async function handleCopy() {
@@ -561,6 +578,17 @@ export default function PDFReader({
       className="rounded-lg border border-[#665185] px-3 py-2 text-xs font-medium text-[#665185] disabled:opacity-50"
     >
       Read section
+    </button>
+
+    <button
+      type="button"
+      onMouseDown={(event) => event.preventDefault()}
+      onClick={handleExplainTerm}
+      disabled={!paperId || !isTerm || explaining || pending !== null}
+      title={isTerm ? undefined : `Select at most ${MAX_TERM_WORDS} words`}
+      className="col-span-2 rounded-lg border border-[#94664c] px-3 py-2 text-xs font-medium text-[#94664c] hover:bg-[#f7efe9] disabled:opacity-50"
+    >
+      Explain term
     </button>
   </div>
 )}

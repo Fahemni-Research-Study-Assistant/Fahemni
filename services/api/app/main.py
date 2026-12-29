@@ -14,8 +14,9 @@ from app.routers.concepts import router as concepts_router
 from app.routers.extraction_runs import router as extraction_runs_router
 from app.routers.general_study import router as general_study_router
 from app.routers.imports import router as imports_router
-from app.routers.paper_lookup import router as lookup_router
+from app.routers.jargon import router as jargon_router
 from app.routers.paper_chat import router as paper_chat_router
+from app.routers.paper_lookup import router as lookup_router
 from app.routers.papers import router as papers_router
 from app.routers.podcast import questions_router as podcast_questions_router
 from app.routers.podcast import router as podcast_router
@@ -47,6 +48,7 @@ app.include_router(concepts_router)
 app.include_router(rag_router)
 app.include_router(study_router)
 app.include_router(paper_chat_router)
+app.include_router(jargon_router)
 app.include_router(general_study_router)
 app.include_router(workflows_router)
 app.include_router(extraction_runs_router)
