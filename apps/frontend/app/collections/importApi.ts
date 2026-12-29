@@ -2,7 +2,7 @@ import { api, json } from './liveApi';
 
 export type ImportKind = 'doi' | 'arxiv_id' | 'url';
 export type ImportedPaper = { paper_id: string; status: 'stored' | 'duplicate'; page_count: number };
-export type ImportPreview = { title?: string; pdf_url?: string | null; status?: number | string };
+export type ImportPreview = { title?: string; authors?: string[]; access?: string; pdf_url?: string | null; status?: number | string };
 
 export function importPayload(kind: ImportKind, value: string) {
   const trimmed = value.trim();
@@ -17,17 +17,23 @@ export function importPayload(kind: ImportKind, value: string) {
   return { [kind]: trimmed };
 }
 
-export async function previewImport(kind: ImportKind, value: string) {
+export async function previewImport(kind: ImportKind, value: string, signal?: AbortSignal) {
   const payload = importPayload(kind, value);
   if (kind === 'url') {
-    return api<ImportPreview>('/papers/fulltext/check', json('POST', payload));
+    return api<ImportPreview>('/papers/fulltext/check', { ...json('POST', payload), signal });
   }
   const route = kind === 'doi' ? 'doi' : 'arxiv';
-  return api<ImportPreview>(`/papers/lookup/${route}/${encodeURIComponent(value.trim())}`);
+  const identifier = value.trim().split('/').map(encodeURIComponent).join('/');
+  const metadata = await api<ImportPreview>(`/papers/lookup/${route}/${identifier}`, { signal });
+  if (!metadata.pdf_url) return { ...metadata, access: 'No PDF link available' };
+  const check = await api<{ status: string }>('/papers/fulltext/check', {
+    ...json('POST', { url: metadata.pdf_url }), signal,
+  });
+  return { ...metadata, access: check.status };
 }
 
-export function importRemote(kind: ImportKind, value: string) {
-  return api<ImportedPaper>('/papers/import', json('POST', importPayload(kind, value)));
+export function importRemote(kind: ImportKind, value: string, signal?: AbortSignal) {
+  return api<ImportedPaper>('/papers/import', { ...json('POST', importPayload(kind, value)), signal });
 }
 
 export function folderFiles(files: File[]): { eligible: File[]; excluded: number } {

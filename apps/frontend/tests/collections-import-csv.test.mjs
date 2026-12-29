@@ -16,16 +16,18 @@ const plain = value => JSON.parse(JSON.stringify(value));
 
 test('remote lookup and import use the real backend routes and one identifier', async () => {
   const calls = [];
-  const api = async (path, init) => { calls.push({path, init}); return { paper_id: 'stored', status: 'duplicate' }; };
+  const api = async (path, init) => { calls.push({path, init}); return path.includes('/lookup/') ? { title: 'Paper', pdf_url: 'https://example.org/paper.pdf' } : path.endsWith('/check') ? { status: 'accessible' } : { paper_id: 'stored', status: 'duplicate' }; };
   const json = (method, body) => ({ method, body });
   const { previewImport, importRemote } = load('importApi.ts', { './liveApi': { api, json } });
-  await previewImport('doi', ' 10.1234/a/b ');
+  assert.equal((await previewImport('doi', ' 10.1234/a/b ')).access, 'accessible');
   await previewImport('arxiv_id', 'hep-th/9901001');
   await previewImport('url', 'https://example.org/paper.pdf');
   await importRemote('arxiv_id', '2401.12345v2');
   assert.deepEqual(plain(calls), [
-    {path: '/papers/lookup/doi/10.1234%2Fa%2Fb'},
-    {path: '/papers/lookup/arxiv/hep-th%2F9901001'},
+    {path: '/papers/lookup/doi/10.1234/a/b', init: {}},
+    {path: '/papers/fulltext/check', init: {method: 'POST', body: {url: 'https://example.org/paper.pdf'}}},
+    {path: '/papers/lookup/arxiv/hep-th/9901001', init: {}},
+    {path: '/papers/fulltext/check', init: {method: 'POST', body: {url: 'https://example.org/paper.pdf'}}},
     {path: '/papers/fulltext/check', init: {method: 'POST', body: {url: 'https://example.org/paper.pdf'}}},
     {path: '/papers/import', init: {method: 'POST', body: {arxiv_id: '2401.12345v2'}}},
   ]);

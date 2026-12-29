@@ -919,7 +919,7 @@ function CollectionView({ id }: { id: string }) {
             {preview && <div role="status" className="rounded-lg bg-[#edf1f6] p-2 text-sm break-words">
               {preview.title && <p className="font-medium">{preview.title}</p>}
               {importKind === 'url' ? <p>Access check: {String(preview.status ?? 'completed')}. Import validates the PDF.</p> :
-                <p>{preview.pdf_url ? 'A PDF link was found. Access is checked during import.' : 'No advertised PDF link. Try a permitted public PDF URL or upload a PDF.'}</p>}
+                <p>{`Full-text availability: ${preview.access ?? 'Unknown'}. Import validates the PDF.`}</p>}
             </div>}
           </form>
 
