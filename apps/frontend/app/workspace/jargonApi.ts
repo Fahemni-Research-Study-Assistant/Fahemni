@@ -1,6 +1,6 @@
 import type { StudyCitation } from './studyApi';
 
-export type Source = { passage_id: string; page_number: number; source_id: string; text: string; start_offset: number; end_offset: number };
+export type Source = { passage_id: string; page_number: number; source_id: string; text: string; start_offset: number | null; end_offset: number | null };
 export type Jargon = { jargon_id: string; paper_id: string; term: string; definition: string; explanation_origin: 'paper' | 'additional_background'; page_number: number | null; passage_id: string | null; quote: string | null };
 
 export function resolveCitation(paperId: string, citation: StudyCitation, paper: {paper_id: string; passages: Source[]}) {
@@ -9,8 +9,10 @@ export function resolveCitation(paperId: string, citation: StudyCitation, paper:
   if (matches.length !== 1) throw new Error('The cited passage could not be resolved.');
   const passage = matches[0];
   const start = citation.start_offset, end = citation.end_offset;
-  if (start === null || end === null || start < passage.start_offset || end > passage.end_offset || end <= start) throw new Error('Citation offsets are unavailable or invalid.');
-  const quote = Array.from(passage.text).slice(start - passage.start_offset, end - passage.start_offset).join('');
+  const base = passage.start_offset ?? 0;
+  const limit = passage.end_offset ?? (base + Array.from(passage.text).length);
+  if (start === null || end === null || start < base || end > limit || end <= start) throw new Error('Citation offsets are unavailable or invalid.');
+  const quote = Array.from(passage.text).slice(start - base, end - base).join('');
   if (!quote.trim() || Array.from(quote).length !== end - start) throw new Error('Citation text is unavailable.');
   return { passage_id: passage.passage_id, page_number: passage.page_number, quote };
 }

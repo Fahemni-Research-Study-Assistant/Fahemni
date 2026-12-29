@@ -466,3 +466,49 @@ test("PDF text selection transfers text and page context", async ({ page }) => {
   await expect(panel(page).getByLabel("Study operation"))
     .toHaveValue("ask");
 });
+
+test("inspect and save cited jargon, then reopen saved records", async ({ page }) => {
+  await setup(page);
+  const storedId = "00000000-0000-4000-8000-000000000201";
+  const term = "Supervised learning";
+  const cited = { ...citation(), passage_id: `${storedId}-c1` };
+  const saved = { jargon_id: "saved-jargon", paper_id: PAPER_A, term,
+    definition: PDF_TEXT, explanation_origin: "paper", passage_id: storedId,
+    page_number: 1, quote: PDF_TEXT };
+  let writes = 0;
+  await page.route(`**/backend/papers/${PAPER_A}`, route => route.fulfill({json: {
+    paper_id: PAPER_A, passages: [{ ...cited, passage_id: storedId,
+      text: PDF_TEXT, start_offset: null, end_offset: null }],
+  }}));
+  await page.route(`**/backend/papers/${PAPER_A}/jargon/explain`, route => route.fulfill({json: {
+    paper_id: PAPER_A, term, content: PDF_TEXT, citations: [cited],
+  }}));
+  await page.route(`**/backend/papers/${PAPER_A}/jargon`, async route => {
+    expect(route.request().postDataJSON()).toEqual({term, definition: PDF_TEXT,
+      explanation_origin: "paper", passage_id: storedId, page_number: 1, quote: PDF_TEXT});
+    writes++;
+    await route.fulfill({status: 201, json: saved});
+  });
+  await page.route("**/backend/papers/*/jargon?*", route => route.fulfill({json:
+    route.request().url().includes(PAPER_A) && writes ? [saved] : [],
+  }));
+  const study = panel(page);
+  await study.getByLabel("Study operation").selectOption("jargon/explain");
+  await study.getByRole("textbox").fill(term);
+  await study.getByRole("button", {name: "Explain terminology", exact: true}).click();
+  await study.getByRole("button", {name: "Inspect source 1", exact: true}).click();
+  await expect(study.getByRole("status").filter({hasText: PDF_TEXT})).toBeVisible();
+  await study.getByRole("button", {name: "Save jargon using source 1", exact: true}).click();
+  await expect(study.getByText("Jargon saved to database.", {exact: true})).toBeVisible();
+  const jargon = page.getByRole("region", {name: "Saved jargon"});
+  await expect(jargon.getByRole("heading", {name: term})).toBeVisible();
+  await jargon.getByRole("button", {name: "Open page 1"}).click();
+  await upload(page, "paper-b.pdf");
+  await expect(page.getByText(`Paper ID: ${PAPER_B}`, {exact: true})).toBeVisible();
+  await expect(jargon.getByText("No saved jargon yet.")).toBeVisible();
+  await page.route("**/backend/papers", route => route.fulfill({json: {paper_id: PAPER_A}}));
+  await page.reload();
+  await upload(page);
+  await expect(jargon.getByRole("heading", {name: term})).toBeVisible();
+  expect(writes).toBe(1);
+});
