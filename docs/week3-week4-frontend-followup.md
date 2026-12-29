@@ -99,3 +99,26 @@ The actual configured browser, remote imports, Ollama and Piper voice should
 be verified by a team member who already has the models before claiming
 full live acceptance. See the historical Week 3/4 verification documents for
 the original implementation evidence.
+
+## Final integration verification
+
+After merging Wesal's final ingestion hardening (#90):
+
+- Workspace and collection remote imports share the same lookup,
+  access-check and import helpers.
+- DOI and arXiv identifier handling is consistent across both interfaces.
+- Workspace folder monitoring and collection-specific PDF attachment
+  remain separate workflows because they serve different purposes.
+
+Local verification:
+
+- Frontend automated tests: 71 passed.
+- Podcast integration tests: 19 passed, including FFmpeg MP3 encoding.
+- Backend regression tests: 90 passed.
+- ESLint, TypeScript and production build passed.
+- PostgreSQL 17 migrations completed successfully.
+- Temporary test database removed after verification.
+
+No new AI models or voice weights were downloaded. Live browser acceptance,
+external paper retrieval and real model-generated podcast playback remain
+to be verified.
