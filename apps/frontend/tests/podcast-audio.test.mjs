@@ -61,7 +61,7 @@ test('backend errors surface without generating or saving fake output', async ()
   await assert.rejects(() => api.generatePodcastScript('paper', 'lecture', 3), /Model unavailable/);
 });
 
-test('podcast panel previews before persisting and reuses the stored record for playback', async () => {
+test('one click creates the whole podcast, and a failed save does not write the script again', async () => {
   const slots = [], effects = [], refs = [];
   let stateIndex = 0, effectIndex = 0, refIndex = 0;
   const React = {
@@ -81,6 +81,7 @@ test('podcast panel previews before persisting and reuses the stored record for 
     },
   };
   const calls = [];
+  let failures = 1;
   const finished = { audio_id: 'audio', paper_id: 'paper', kind: 'podcast', podcast_mode: 'lecture', created_at: '2026-01-01', source_kind: 'paper', job: { status: 'finished' }, generation: {}, content_url: '/audio-records/audio/content' };
   const imports = {
     react: React,
@@ -91,15 +92,15 @@ test('podcast panel previews before persisting and reuses the stored record for 
     '../audioApi': {
       listAudioRecords: async () => [],
       newAudioRequestKey: () => 'key',
-      createAudioRecord: async (_, request) => { calls.push(['create', request]); return finished; },
+      createAudioRecord: async (_, request) => { calls.push(['create', request]); if (failures-- > 0) throw new Error('Save failed'); return finished; },
       getAudioRecord: async () => finished,
+      AudioApiError: class extends Error {},
     },
     '../podcastApi': {
       podcastModes: { two_host: 'Two hosts', interview: 'Interview', lecture: 'Lecture' },
-      speakerNames: { narrator: 'Lecturer' },
       describeScript: () => 'Explained by AI',
       generatePodcastScript: async (_, mode) => { calls.push(['script', mode]); return script(mode); },
-      preparePodcastRequest: async (_, selected, key) => ({ kind: 'podcast', podcast_mode: selected.mode, request_key: key }),
+      preparePodcastRequest: async (_, selected, key) => ({ kind: 'podcast', podcast_mode: selected.mode, request_key: key, generation: { podcast_script: selected } }),
     },
   };
   const Panel = load('components/AudioPanel.tsx', imports, { setTimeout, clearTimeout }).default;
@@ -123,11 +124,12 @@ test('podcast panel previews before persisting and reuses the stored record for 
   render(); await flush();
   await click('Podcast');
   render().find(node => node.type === 'select' && node.props.value === 'two_host').props.onChange({ target: { value: 'lecture' } });
-  await click('Generate podcast script');
-  assert.deepEqual(plain(calls), [['script', 'lecture']]);
-  assert.ok(render().some(node => node.type === 'h4' && text(node) === 'Example'));
-  const nodes = await click('Generate podcast audio');
-  assert.deepEqual(plain(calls), [['script', 'lecture'], ['create', { kind: 'podcast', podcast_mode: 'lecture', request_key: 'key' }]]);
+  const create = ['create', { kind: 'podcast', podcast_mode: 'lecture', request_key: 'key', generation: { podcast_script: script('lecture') } }];
+  const failed = await click('Create podcast');
+  assert.deepEqual(plain(calls), [['script', 'lecture'], create]);
+  assert.ok(failed.some(node => node.props.role === 'alert' && text(node).includes('Save failed')));
+  const nodes = await click('Retry audio request');
+  assert.deepEqual(plain(calls), [['script', 'lecture'], create, create]);
   assert.ok(nodes.some(node => node.type === 'audio-player' && node.props.record.audio_id === 'audio'));
   effects.forEach(effect => effect.cleanup?.());
 });

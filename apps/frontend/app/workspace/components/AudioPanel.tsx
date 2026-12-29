@@ -4,7 +4,7 @@ import { useEffect, useRef, useState } from "react";
 import { Headphones } from "lucide-react";
 
 import AudioPlayer from "./AudioPlayer";
-import { describeScript, generatePodcastScript, preparePodcastRequest, podcastModes, speakerNames, type PodcastMode, type PodcastScript } from "../podcastApi";
+import { describeScript, generatePodcastScript, preparePodcastRequest, podcastModes, type PodcastMode, type PodcastScript } from "../podcastApi";
 import {
   resolvePdfAudioSelection,
   type AudioSelection,
@@ -277,12 +277,15 @@ async function generate() {
     let request = pendingRequest;
 
     if (!request && kind === "podcast") {
-      if (!script) {
-        const generated = await generatePodcastScript(paperId, mode, duration, signal);
-        if (!signal.aborted) setScript(generated);
-        return;
+      // One click makes the whole podcast. The script is kept, so if a later step fails,
+      // the next click does not write it again.
+      let written = script;
+      if (!written) {
+        written = await generatePodcastScript(paperId, mode, duration, signal);
+        if (signal.aborted) return;
+        setScript(written);
       }
-      request = await preparePodcastRequest(paperId, script, newAudioRequestKey(), signal);
+      request = await preparePodcastRequest(paperId, written, newAudioRequestKey(), signal);
       if (signal.aborted) return;
       setPendingRequest(request);
     }
@@ -435,7 +438,7 @@ async function generate() {
   ))}
 </div>
 
-{kind === "podcast" && !pendingRequest ? (
+{kind === "podcast" && (busy || !pendingRequest) ? (
   <div className="mt-3 space-y-2 rounded-lg border border-[#d8cde8] p-3 text-sm">
     <label className="block">Podcast format
       <select className="mt-1 block w-full rounded border bg-white p-2" value={mode} disabled={busy || active}
@@ -450,24 +453,12 @@ async function generate() {
       </select>
     </label>
     <p className="fa-muted text-xs">Podcasts use the whole paper. Actual duration may differ. While listening, you can pause and ask the hosts a question.</p>
-    {script && <div className="space-y-2">
-      <h4 className="font-semibold">{script.title}</h4>
-      <p className="text-xs">Estimated duration: {script.generation.estimated_duration_minutes} min · {describeScript(script)}</p>
-      {script.warnings.length > 0 && <details className="text-xs"><summary className="cursor-pointer">How this script was checked ({script.warnings.length})</summary><ul className="list-disc pl-4">{script.warnings.map((warning, i) => <li key={i}>{warning}</li>)}</ul></details>}
-      <div className="max-h-64 space-y-2 overflow-auto">
-        {script.segments.map((turn, i) => <div key={i} className="rounded bg-[#f3eff8] p-2 text-xs">
-          <p className="font-medium">{speakerNames[turn.speaker_role] ?? turn.speaker_role}</p><p>{turn.text}</p>
-          {turn.evidence.map((item, n) => <p key={n} className="fa-muted mt-1">Page {item.page_number}: {item.quote}</p>)}
-        </div>)}
-      </div>
-      <button type="button" className="underline text-xs" disabled={busy || active} onClick={() => setScript(null)}>Discard script</button>
-    </div>}
   </div>
 ) : (
 <div className="mt-3 rounded-lg border border-[#d8cde8] p-3 text-sm">
   <p className="fa-muted text-xs">Audio source</p>
 
-  {pendingRequest ? (
+  {pendingRequest && !busy ? (
     <>
       <p className="font-medium">
         Pending audio request
@@ -566,12 +557,12 @@ async function generate() {
   className="mt-3 w-full rounded-lg bg-[#665185] px-3 py-2 text-sm font-medium text-white disabled:opacity-50"
 >
   {busy
-    ? kind === "podcast" && !script && !pendingRequest ? "Generating script…" : "Processing..."
+    ? kind === "podcast" && !script && !pendingRequest && !active ? "Writing the podcast… (about a minute)" : "Creating the audio…"
     : pendingRequest
       ? "Retry audio request"
       : kind === "podcast"
-        ? script ? "Generate podcast audio" : "Generate podcast script"
-        : "Generate audio"}
+        ? "Create podcast"
+        : "Create audio"}
 </button>
 
 

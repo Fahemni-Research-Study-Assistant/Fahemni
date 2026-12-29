@@ -32,7 +32,7 @@ are needed to implement or run the offline tests.
 1. Open a stored paper and choose **Podcast** in the audio panel.
 2. Select **Two hosts**, **Interview**, or **Lecture**, and a requested
    duration. Generate the grounded script and inspect the turns and evidence.
-3. Select **Generate audio**. The API validates the saved paper, source
+3. Select **Create audio**. The API validates the saved paper, source
    passage IDs, page ranges, exact source quotes and speaker roles against
    the script. Source text is not substituted for the podcast.
 4. The existing audio job pipeline synthesizes the actual script turns,
