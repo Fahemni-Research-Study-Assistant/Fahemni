@@ -48,6 +48,33 @@ test('an answer for the whole paper is repeated and labelled', () => {
   ]);
 });
 
+test('a proven whole-paper answer replaces an unproven one when there is one experiment', () => {
+  const unproven = missing('exp1.model', 'needs_review', 'No quote.');
+  const proven = found('model', 'CP-Mobile', 'q');
+  const cells = fields => exported(['one'], [{ paper_id: 'one', fields }]).slice(1).map(row => row.slice(3, 5));
+  const shown = [['CP-Mobile', 'Found, not checked, whole paper']];
+  assert.deepEqual(cells([unproven, proven]), shown);
+  assert.deepEqual(cells([proven, unproven]), shown);
+
+  // An answer a person has reviewed, or one the model proved, is never replaced.
+  assert.deepEqual(cells([{ ...unproven, review_state: 'accepted' }, proven]),
+    [['Needs review', 'Needs review, accepted']]);
+  assert.deepEqual(cells([found('exp1.model', 'A', 'a'), proven]), [['A', 'Found, not checked']]);
+  // Nothing proven for the whole paper: the experiment keeps its own reason.
+  assert.deepEqual(cells([unproven, missing('model', 'needs_review', 'Unclear.')]),
+    [['Needs review', 'Needs review, not checked']]);
+});
+
+test('with several experiments an unproven answer is not filled in from the whole paper', () => {
+  const fields = [
+    found('model', 'LSTM', 'q'), found('exp1.model', 'LSTM', 'a'),
+    missing('exp2.model', 'needs_review', "The value 'LSTM with regularization' is not in its quotes."),
+  ];
+  assert.deepEqual(exported(['one'], [{ paper_id: 'one', fields }]).slice(1).map(row => row.slice(3, 5)), [
+    ['LSTM', 'Found, not checked'], ['Needs review', 'Needs review, not checked'],
+  ]);
+});
+
 test('papers without experiments or without results keep one row', () => {
   const fields = [missing('dataset', 'not_applicable', 'No dataset.')];
   assert.deepEqual(exported(['survey', 'new'], [{ paper_id: 'survey', fields }]).slice(1), [

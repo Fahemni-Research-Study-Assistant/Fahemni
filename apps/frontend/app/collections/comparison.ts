@@ -25,6 +25,13 @@ function splitFieldId(fieldId: string) {
     : { experiment: null, name: fieldId };
 }
 
+// The model's experiment answer had no proof and nobody has reviewed it. With only one
+// experiment, a proven answer for the whole paper may replace it. With several, it stays:
+// the whole paper's model may not be the one behind this experiment's result.
+function isUnproven(field: Field) {
+  return field.status === 'needs_review' && field.review_state === 'unreviewed';
+}
+
 export function comparisonTable(
   paperIds: string[],
   results: Extraction[]
@@ -61,16 +68,24 @@ export function comparisonTable(
         const cells: ComparisonRow['cells'] = {};
 
         for (const item of fields) {
-          if (item.experiment === null) {
-            cells[item.name] ??= {
-              field: item.field,
-              wholePaper: numbers.length > 0,
-            };
-          } else if (item.experiment === experiment) {
+          if (item.experiment === experiment) {
             cells[item.name] = {
               field: item.field,
               wholePaper: false,
             };
+          }
+        }
+
+        for (const { field, name, experiment: own } of fields) {
+          if (own !== null || numbers.length === 0) continue;
+
+          const current = cells[name]?.field;
+
+          if (
+            !current ||
+            (numbers.length === 1 && isUnproven(current) && field.status === 'reported')
+          ) {
+            cells[name] = { field, wholePaper: true };
           }
         }
 
