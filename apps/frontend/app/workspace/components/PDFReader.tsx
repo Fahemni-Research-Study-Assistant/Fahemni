@@ -29,6 +29,9 @@ export interface StudyNote {
 }
 
 interface PDFReaderProps {
+  onStudySelection: (
+    selection: import("../studyApi").StudySelection
+  ) => void;
   onSaveNote: (note: NoteDraft) => Promise<void>;
   onClearNotes: () => void;
   paperId: string | null;
@@ -42,6 +45,7 @@ export default function PDFReader({
   paperId,
   onPaperChange,
   onAudioSelection,
+  onStudySelection,
 }: PDFReaderProps) {
   const [file, setFile] = useState<File | null>(null);
   const [fileUrl, setFileUrl] = useState<string | null>(null);
@@ -497,6 +501,36 @@ export default function PDFReader({
       >
         {/* Selection Toolbar */}
 
+{selectedText && paperId && !pending && (
+  <div
+    className="flex flex-wrap gap-2 border-t border-slate-300 bg-white p-2"
+    aria-label="Study selected PDF text"
+  >
+    {([
+      ["ask", "Ask about selection"],
+      ["jargon/explain", "Explain terminology"],
+      ["section-summary", "Summarize selected heading"],
+      ["background", "Explain background"],
+    ] as const).map(([mode, label]) => (
+      <button
+        key={mode}
+        type="button"
+        className="fa-button fa-button-secondary min-h-11"
+        onMouseDown={(event) => event.preventDefault()}
+        onClick={() => {
+          onStudySelection({
+            paperId,
+            pageNumber,
+            text: selectedText,
+            mode,
+          });
+        }}
+      >
+        {label}
+      </button>
+    ))}
+  </div>
+)}
 {selectedText && toolbarPosition && (
   <div
     className="absolute z-50 grid grid-cols-2 gap-1.5 rounded-xl border border-[#d8cde8] bg-[#fffcf9] p-1.5 shadow-xl shadow-[#172b43]/20"

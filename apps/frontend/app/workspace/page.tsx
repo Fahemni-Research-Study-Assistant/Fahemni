@@ -11,6 +11,8 @@ import AudioPanel from "./components/AudioPanel";
 import FolderImport from "../../components/FolderImport";
 import RemoteImport from "./components/RemoteImport";
 import GeneralStudyPanel from "./components/GeneralStudyPanel";
+import PaperStudyPanel from "./components/PaperStudyPanel";
+import type { StudySelection } from "./studyApi";
 import type { AudioSelection } from "./audioSelection";
 
 import { createNote, listNotes, type NoteDraft } from "./notesApi";
@@ -21,6 +23,10 @@ const INITIAL_PANEL_WIDTH = 346;
 
 export default function WorkspacePage() {
   const [paperId, setPaperId] = useState<string | null>(null);
+  const [studyDraft, setStudyDraft] = useState<{
+    selection: StudySelection;
+    revision: number;
+  } | null>(null);
   const [notes, setNotes] = useState<StudyNote[]>([]);
   const [panelWidth, setPanelWidth] = useState(INITIAL_PANEL_WIDTH);
   const [isDragging, setIsDragging] = useState(false);
@@ -66,6 +72,7 @@ export default function WorkspacePage() {
   }
 
 function handlePaperChange(id: string) {
+  setStudyDraft(null);
   activePaper.current = id;
   setAudioSelection(null);
   setPaperId(id);
@@ -176,6 +183,14 @@ function handlePaperChange(id: string) {
   paperId={paperId}
   onPaperChange={handlePaperChange}
   onAudioSelection={setAudioSelection}
+  onStudySelection={(selection) => {
+    if (selection.paperId !== activePaper.current) return;
+    setStudyDraft((previous) => ({
+      selection,
+      revision: (previous?.revision ?? 0) + 1,
+    }));
+    setPanelCollapsed(false);
+  }}
 />
         </div>
 
@@ -235,6 +250,15 @@ function handlePaperChange(id: string) {
 
           {/* Hidden, not removed, so work in progress in the panel continues. */}
           <div className="fa-study-assistant-body">
+            <PaperStudyPanel
+              key={`${paperId ?? "no-paper"}-${studyDraft?.revision ?? 0}`}
+              paperId={paperId}
+              selection={
+                studyDraft?.selection.paperId === paperId
+                  ? studyDraft.selection
+                  : undefined
+              }
+            />
             <GeneralStudyPanel />
             <section className="fa-study-card">
               <div className="flex items-center justify-between gap-2">
