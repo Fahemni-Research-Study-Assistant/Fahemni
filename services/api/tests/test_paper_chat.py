@@ -13,7 +13,7 @@ from fastapi.testclient import TestClient
 PASSAGES = [
     {
         "page_number": 1, "source_id": "p1", "text": (
-            "Abstract\nWe measure how city birds sing in the early morning. "
+            "How City Birds Sing\nMona Adel1,2 and Omar Said2,*\nAbstract\nWe measure how city birds sing in the early morning. "
             "Birds near busy roads sing at a higher pitch than birds in parks. "
             "We recorded 40 birds with small microphones over one spring season.\n"
             "1 Introduction\nTraffic noise covers the low notes of many birds in every large city. "
@@ -95,7 +95,7 @@ def test_follow_ups_keep_the_topic_and_lists_are_lists():
     assert result.answer == "\n".join(f"- {line}" for line in GOOD)
     assert "You answered" in model.calls[0][1]
     # A new question does not drag the old conversation along.
-    reply = {"answered": True, "answer": "Two trained listeners measured the pitch of every song.", "sentences": [1]}
+    reply = {"answered": True, "answer": "Two trained listeners measured the pitch of every song."}
     model = Model(reply)
     assert ask(model, "Who measured pitch?", history).sources[0].page_number == 2
     assert "You answered" not in model.calls[0][1]
@@ -107,16 +107,39 @@ def test_limitations_are_found_even_when_the_paper_uses_other_words():
     assert "cannot show" in result.answer and result.sources[0].page_number == 2
 
 
-def test_questions_outside_the_paper_and_greetings_do_not_call_the_model():
-    model = Model(AssertionError("no call expected"))
+def test_an_answer_from_the_models_own_memory_is_not_shown_as_the_papers():
+    model = Model({"answered": True, "answer": "Paris is the French capital, a large metropolis on the Seine."})
     result = ask(model, "What is the capital of France?")
     assert (result.answered, result.answer, result.sources) == (False, NOT_FOUND, [])
-    assert ask(model, "Hello!").answered
-    assert not model.calls
+
+
+def test_greetings_do_not_call_the_model():
+    assert ask(Model(AssertionError("no call expected")), "Hello!").answered
+
+
+def test_the_sentences_are_not_numbered_and_the_abstract_is_always_there():
+    model = Model({"answered": True, "answer": "It helps people who plan quiet roads in large cities."})
+    assert ask(model, "Who is this for?").answered  # shares no words with the paper
+    prompt = model.calls[0][1]
+    assert "- We measure how city birds" in prompt and "1. " not in prompt
+
+
+def test_authors_come_from_the_title_page():
+    model = Model({"answered": True, "answer": "Mona Adel and Omar Said"})
+    result = ask(model, "Who wrote this paper?")
+    assert result.answered and result.sources[0].page_number == 1
+    assert "Mona Adel and Omar Said\n" in model.calls[0][1] and "city birds sing" not in model.calls[0][1]
+
+
+def test_a_figure_is_explained_from_its_caption():
+    passages = [*PASSAGES, {"page_number": 3, "source_id": "p3", "text": "FIG. 1: Song pitch near roads and in parks."}]
+    model = Model({"answered": True, "answer": "It shows the song pitch near roads and in parks."})
+    result = chat(ChatRequest(question="explain figure 1"), passages, model)
+    assert result.answered and result.sources[0].page_number == 3
 
 
 def test_wrong_numbers_are_not_repeated():
-    result = ask(Model({"answered": True, "answer": "They recorded 900 birds.", "sentences": [1]}), "How many birds were recorded?")
+    result = ask(Model({"answered": True, "answer": "They recorded 900 birds."}), "How many birds were recorded?")
     assert not result.answered and "900" not in result.answer and result.sources
 
 

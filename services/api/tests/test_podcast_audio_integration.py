@@ -363,25 +363,25 @@ SLEEP = [
 
 
 @pytest.mark.parametrize(
-    "answer,cited,pages",
+    "answer,pages",
     [
-        ("16", [2], [1]),  # a bare number is an answer, and the wrong citation is corrected
-        ("They used 3 sleep variables.", [1], [5]),  # "three" is 3
-        ("They used 23 sleep variables.", [2], []),  # the model's own sum
-        ("Telescopes measure starlight.", [1], []),
+        ("16", [1]),  # a bare number is an answer
+        ("They used 3 sleep variables.", [5]),  # "three" is 3
+        ("They used 23 sleep variables.", []),  # the model's own sum
+        ("Telescopes measure starlight.", []),
     ],
 )
-def test_answers_are_matched_to_the_sentences_that_support_them(answer, cited, pages):
+def test_answers_are_matched_to_the_sentences_that_support_them(answer, pages):
     from app.audio_ask import supporting_sentences
 
-    found = supporting_sentences(answer, "How many sleep variables were fitted?", cited, SLEEP)
+    found = supporting_sentences(answer, "How many sleep variables were fitted?", SLEEP)
     assert [page for page, _ in found][:1] == pages
 
 
 def test_a_bare_number_is_explained_with_the_sentence(ask):
     from app.audio_ask import supporting_sentences
 
-    assert supporting_sentences("16", "How many sleep variables?", [], SLEEP)[0] == SLEEP[0]
+    assert supporting_sentences("16", "How many sleep variables?", SLEEP)[0] == SLEEP[0]
     response, _ = ask({"answered": True, "answer": "The loss", "sentences": [1]})
     assert response.json()["answer"] == f"The loss. The paper says: {QUOTE}"
 

@@ -1,13 +1,17 @@
 "use client";
 
 import { useEffect, useRef, useState } from "react";
-import { MessageCircle } from "lucide-react";
+import { ArrowUp, MessageCircle } from "lucide-react";
 
 import { askGeneral, askPaper, type ChatMessage } from "../chatApi";
 
 const MAX_QUESTION = 2000;
 const PAPER_EXAMPLES = ["Summarize the paper", "What did the authors find?", "What are the limitations?"];
 const GENERAL_EXAMPLES = ["What is a control group?", "What does a p-value mean?"];
+
+// "What is a Bayesian network?" can be explained without the paper; "What did they measure?" cannot.
+const CONCEPT = /^(?:what(?:'s| is| are| does| do)|explain|define|how (?:does|do))\b/i;
+const ABOUT_PAPER = /\b(?:papers?|authors?|study|they|their|this|it|here|figure|fig|table|section|results?)\b/i;
 
 /** Enter sends. With a paper open, answers come from that paper; otherwise from general knowledge. */
 export default function StudyChat({ paperId }: { paperId: string | null }) {
@@ -37,9 +41,12 @@ export default function StudyChat({ paperId }: { paperId: string | null }) {
     setError("");
 
     try {
-      const answer = general || paperId === null
+      let answer = general || paperId === null
         ? await askGeneral(asked, controller.signal)
         : await askPaper(paperId, asked, messages, controller.signal);
+      if (!answer.answered && CONCEPT.test(asked) && !ABOUT_PAPER.test(asked)) {
+        answer = await askGeneral(asked, controller.signal);
+      }
       if (controller.signal.aborted) return;
       const id = nextId.current++;
       setMessages((previous) => [...previous, { id, question: asked, answer }]);
@@ -142,6 +149,7 @@ export default function StudyChat({ paperId }: { paperId: string | null }) {
 
       {error && <p role="alert" className="mt-3 text-sm text-red-800">{error}</p>}
 
+      <div className="relative mt-3">
       <textarea
         aria-label="Your question"
         aria-describedby="study-chat-hint"
@@ -150,7 +158,7 @@ export default function StudyChat({ paperId }: { paperId: string | null }) {
         rows={2}
         enterKeyHint="send"
         placeholder={paperId ? "Ask anything about this paper…" : "Explain a concept…"}
-        className="mt-3 w-full min-w-0 resize-none rounded-xl border border-[#d8cde8] bg-white p-3 text-sm text-gray-900"
+        className="block w-full min-w-0 resize-none rounded-2xl border border-[#d8cde8] bg-white py-3 pl-3 pr-14 text-sm text-gray-900"
         onChange={(event) => setQuestion(event.target.value)}
         onKeyDown={(event) => {
           // Enter also confirms a word in some keyboards (for example Chinese); that must not send.
@@ -159,6 +167,12 @@ export default function StudyChat({ paperId }: { paperId: string | null }) {
           void send(question);
         }}
       />
+      <button type="button" aria-label="Send" title="Send" disabled={waiting !== null || !question.trim()}
+        onClick={() => void send(question)}
+        className="absolute bottom-2.5 right-2.5 flex h-9 w-9 items-center justify-center rounded-full bg-[#665185] text-white hover:bg-[#54416f] disabled:bg-[#d8cde8]">
+        <ArrowUp size={18} strokeWidth={2.4} aria-hidden="true" />
+      </button>
+      </div>
       <p id="study-chat-hint" className="fa-muted mt-1 text-xs">
         Press Enter to send, Shift + Enter for a new line.
         {question.length > MAX_QUESTION - 200 && ` ${question.length}/${MAX_QUESTION}`}

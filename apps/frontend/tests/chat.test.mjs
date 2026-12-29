@@ -29,7 +29,7 @@ function render(props, api) {
   };
   const jsx = (type, props) => ({ type, props });
   const Chat = load('components/StudyChat.tsx', {
-    react: React, 'lucide-react': { MessageCircle: 'svg' }, 'react/jsx-runtime': { jsx, jsxs: jsx }, '../chatApi': api,
+    react: React, 'lucide-react': { ArrowUp: 'svg', MessageCircle: 'svg' }, 'react/jsx-runtime': { jsx, jsxs: jsx }, '../chatApi': api,
   }).default;
   const walk = node => Array.isArray(node) ? node.flatMap(walk) : node?.props ? [node, ...walk(node.props.children)] : [];
   const text = node => Array.isArray(node) ? node.map(text).join('') : node?.props ? text(node.props.children) : typeof node === 'boolean' ? '' : String(node ?? '');
@@ -67,9 +67,15 @@ test('Enter sends the question to the open paper and keeps the conversation', as
   await chat.key();
   assert.deepEqual(calls, [['paper', 'Summarize it', 0], ['paper', 'Make it shorter', 1]]);
   assert.match(chat.page(), /Summarize it.*Answer 1.*From page 3.*Make it shorter.*Answer 2/s);
-  assert.ok(!chat.nodes().some(node => node.props.type === 'submit'));
+  const send = () => chat.nodes().find(node => node.props['aria-label'] === 'Send').props;
+  assert.equal(send().disabled, true);
   await chat.key();
   assert.equal(calls.length, 2); // an empty question is not sent
+  chat.type('Why?');
+  assert.equal(send().disabled, false);
+  send().onClick();
+  await new Promise(resolve => setImmediate(resolve));
+  assert.deepEqual(calls[2], ['paper', 'Why?', 2]); // the round button sends too
 });
 
 test('without a paper the answer is general knowledge, and an error keeps the question', async () => {
@@ -93,11 +99,15 @@ test('a question the paper does not answer offers general knowledge, clearly lab
     askPaper: async () => ({ kind: 'paper', answered: false, text: 'Not found', sources: [] }),
     askGeneral: async question => ({ kind: 'general', answered: true, text: `General: ${question}`, sources: [] }),
   });
-  chat.type('What is Python?');
+  chat.type('What did they measure?');
   await chat.key();
   chat.button('Answer from general knowledge instead').props.onClick();
   await new Promise(resolve => setImmediate(resolve));
-  assert.match(chat.page(), /General knowledge, not from this paper.*General: What is Python\?/s);
+  assert.match(chat.page(), /General knowledge, not from this paper.*General: What did they measure\?/s);
+  // A concept the paper does not explain is explained at once.
+  chat.type('What is Python?');
+  await chat.key();
+  assert.match(chat.page(), /General: What is Python\?/);
 });
 
 test('a cancelled answer never appears and the question can be edited', async () => {
