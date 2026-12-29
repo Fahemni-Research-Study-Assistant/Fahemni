@@ -2,7 +2,7 @@
 
 import { useEffect, useRef, useState } from "react";
 import Link from "next/link";
-import { BookOpen, Layers, NotebookPen, BookMarked, Network, PanelRightClose, PanelRightOpen } from "lucide-react";
+import { BookOpen, Layers, NotebookPen, Network, PanelRightClose, PanelRightOpen } from "lucide-react";
 import PDFReader, {
   type StudyNote,
 } from "./components/PDFReader";
@@ -11,6 +11,7 @@ import AudioPanel from "./components/AudioPanel";
 import FolderImport from "../../components/FolderImport";
 import RemoteImport from "./components/RemoteImport";
 import GeneralStudyPanel from "./components/GeneralStudyPanel";
+import JargonPanel from "./components/JargonPanel";
 import PaperStudyPanel from "./components/PaperStudyPanel";
 import type { StudySelection } from "./studyApi";
 import type { AudioSelection } from "./audioSelection";
@@ -27,6 +28,9 @@ export default function WorkspacePage() {
     selection: StudySelection;
     revision: number;
   } | null>(null);
+  const [jargonRevision, setJargonRevision] = useState(0);
+  const [pageRequest, setPageRequest] = useState<{page: number; revision: number} | null>(null);
+  function openPage(page: number) { setPageRequest(previous => ({page, revision: (previous?.revision ?? 0)+1})); }
   const [notes, setNotes] = useState<StudyNote[]>([]);
   const [panelWidth, setPanelWidth] = useState(INITIAL_PANEL_WIDTH);
   const [isDragging, setIsDragging] = useState(false);
@@ -73,6 +77,7 @@ export default function WorkspacePage() {
 
 function handlePaperChange(id: string) {
   setStudyDraft(null);
+  setPageRequest(null);
   activePaper.current = id;
   setAudioSelection(null);
   setPaperId(id);
@@ -178,6 +183,7 @@ function handlePaperChange(id: string) {
       >
         <div className="fa-study-reader">
 <PDFReader
+  pageRequest={pageRequest}
   onSaveNote={handleSaveNote}
   onClearNotes={handleClearNotes}
   paperId={paperId}
@@ -253,6 +259,8 @@ function handlePaperChange(id: string) {
             <PaperStudyPanel
               key={`${paperId ?? "no-paper"}-${studyDraft?.revision ?? 0}`}
               paperId={paperId}
+              onPage={openPage}
+              onJargonSaved={() => setJargonRevision(n => n+1)}
               selection={
                 studyDraft?.selection.paperId === paperId
                   ? studyDraft.selection
@@ -301,16 +309,7 @@ function handlePaperChange(id: string) {
               )}
             </section>
 
-            <section className="fa-study-card">
-              <div className="flex items-center gap-2">
-                <BookMarked size={19} className="text-[#94664c]" aria-hidden="true" />
-                <h3 className="fa-heading text-lg">Jargon</h3>
-              </div>
-              <p className="fa-muted mt-2 text-xs leading-5">
-                Important terminology from your research paper will appear here.
-              </p>
-              <p className="fa-study-pending">Waiting for AI integration</p>
-            </section>
+            <JargonPanel key={paperId ?? "none"} paperId={paperId} revision={jargonRevision} onPage={openPage} />
 
             {paperId ? (
               <>

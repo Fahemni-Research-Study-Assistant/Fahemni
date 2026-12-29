@@ -13,6 +13,8 @@ import {
   type StudyResult,
 } from "../studyApi";
 
+import { inspectCitation, saveJargon } from "../jargonApi";
+
 const MODES: {
   value: StudyMode;
   label: string;
@@ -48,9 +50,13 @@ const MODES: {
 export default function PaperStudyPanel({
   paperId,
   selection,
+  onPage,
+  onJargonSaved,
 }: {
   paperId: string | null;
   selection?: StudySelection;
+  onPage: (page: number) => void;
+  onJargonSaved: () => void;
 }) {
   const id = useId();
 
@@ -72,10 +78,14 @@ export default function PaperStudyPanel({
   const [error, setError] = useState("");
   const [status, setStatus] = useState("");
 
+  const [sourceText, setSourceText] = useState("");
+  const [sourceBusy, setSourceBusy] = useState(false);
+  const sourceRequest = useRef<AbortController | null>(null);
   const active = useRef<AbortController | null>(null);
 
   useEffect(() => {
     return () => {
+      sourceRequest.current?.abort();
       active.current?.abort();
       active.current = null;
     };
@@ -100,7 +110,40 @@ export default function PaperStudyPanel({
     setStatus("Request cancelled.");
   }
 
+  function clearSource() {
+    sourceRequest.current?.abort();
+    sourceRequest.current = null;
+    setSourceBusy(false);
+    setSourceText("");
+  }
+
+  async function inspect(index: number, save = false) {
+    if (!paperId || !result || sourceRequest.current) return;
+    const controller = new AbortController();
+    sourceRequest.current = controller;
+    setSourceBusy(true);
+    setSourceText("");
+    try {
+      const source = await inspectCitation(paperId, result.citations[index], controller.signal);
+      if (controller.signal.aborted) return;
+      if (save && result.term) {
+        await saveJargon(paperId, result.term, result.content, source, controller.signal);
+        if (controller.signal.aborted) return;
+        onJargonSaved();
+        setSourceText("Jargon saved to database.");
+      } else {
+        setSourceText(source.quote);
+        onPage(source.page_number);
+      }
+    } catch (e) {
+      if (!controller.signal.aborted) setSourceText(e instanceof Error ? e.message : "Source request failed.");
+    } finally {
+      if (sourceRequest.current === controller) { sourceRequest.current = null; setSourceBusy(false); }
+    }
+  }
+
   function changeMode(next: StudyMode) {
+    clearSource();
     active.current?.abort();
     active.current = null;
     setMode(next);
@@ -128,6 +171,7 @@ export default function PaperStudyPanel({
     const controller = new AbortController();
     active.current = controller;
 
+    clearSource();
     setBusy(true);
     setError("");
     setResult(null);
@@ -342,6 +386,8 @@ export default function PaperStudyPanel({
                         <p>
                           Passage: {citation.passage_id}
                         </p>
+                        <Button type="button" variant="outline" disabled={sourceBusy} onClick={() => void inspect(index)} className="min-h-11">Inspect source {index + 1}</Button>
+                        {result.mode === "jargon/explain" && result.term && <Button type="button" variant="outline" disabled={sourceBusy} onClick={() => void inspect(index, true)} className="min-h-11 whitespace-normal">Save jargon using source {index + 1}</Button>}
                       </li>
                     ))}
                   </ol>
@@ -352,6 +398,7 @@ export default function PaperStudyPanel({
                 </p>
               )}
 
+              {sourceText && <p role="status" className="whitespace-pre-wrap break-words text-sm">{sourceText}</p>}
               {result.generalBackground && (
                 <div className="space-y-2 rounded-md border border-slate-300 bg-slate-50 p-3">
                   <h3 className="text-sm font-semibold">

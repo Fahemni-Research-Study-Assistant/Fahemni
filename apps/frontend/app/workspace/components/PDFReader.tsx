@@ -29,6 +29,7 @@ export interface StudyNote {
 }
 
 interface PDFReaderProps {
+  pageRequest: {page: number; revision: number} | null;
   onStudySelection: (
     selection: import("../studyApi").StudySelection
   ) => void;
@@ -40,6 +41,7 @@ interface PDFReaderProps {
 }
 
 export default function PDFReader({
+  pageRequest,
   onSaveNote,
   onClearNotes,
   paperId,
@@ -195,6 +197,17 @@ export default function PDFReader({
     setPending(null);
     setLoadError("We couldn't open this PDF. It may be corrupted or password-protected. Any previously loaded document and notes have been preserved.");
   }
+
+  useEffect(() => {
+    if (!pageRequest || pageRequest.page < 1 || pageRequest.page > numPages) return;
+    const frame = requestAnimationFrame(() => {
+      setPageNumber(pageRequest.page);
+      setSelectedText("");
+      setToolbarPosition(null);
+      window.getSelection()?.removeAllRanges();
+    });
+    return () => cancelAnimationFrame(frame);
+  }, [pageRequest, numPages]);
 
   // Page navigation
   function goToPreviousPage() {
