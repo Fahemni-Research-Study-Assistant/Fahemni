@@ -130,7 +130,29 @@ The Week 6 backend has been reverified. The corrective documentation changes rem
 This verification covers the backend implementation and its
 automated regression tests.
 
-General study frontend integration is tracked separately.
+General study frontend integration has been implemented and verified using synthetic browser API responses.
 Live Ollama answer quality, live infrastructure outage recovery,
 and remaining skipped-test limitations are not established by
 this backend verification.
+
+
+## General Study Frontend Verification
+
+The workspace General Study panel supports questions without
+an uploaded paper, validates the API response, rejects unexpected
+citations, and provides loading, cancellation and retry controls.
+
+Verification completed:
+
+- Frontend ESLint checks.
+- Frontend unit test suite.
+- Production Next.js build.
+- TypeScript validation.
+- Four general study browser scenarios in Chromium and Firefox.
+- Full browser regression in Chromium and Firefox.
+- Production dependency audit.
+
+Browser tests use synthetic API responses. They do not establish
+live Ollama answer quality or server-side inference cancellation.
+WebKit and live end-to-end integration remain separate verification
+tasks.

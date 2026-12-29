@@ -8,6 +8,7 @@ import PDFReader, {
 } from "./components/PDFReader";
 import ConceptsPanel from "./components/ConceptsPanel";
 import AudioPanel from "./components/AudioPanel";
+import GeneralStudyPanel from "./components/GeneralStudyPanel";
 import type { AudioSelection } from "./audioSelection";
 
 import { createNote, listNotes, type NoteDraft } from "./notesApi";
@@ -224,6 +225,7 @@ function handlePaperChange(id: string) {
 
           {/* Hidden, not removed, so work in progress in the panel continues. */}
           <div className="fa-study-assistant-body">
+            <GeneralStudyPanel />
             <section className="fa-study-card">
               <div className="flex items-center justify-between gap-2">
                 <div className="flex items-center gap-2">
