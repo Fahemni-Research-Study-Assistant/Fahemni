@@ -131,6 +131,7 @@ export default function PDFReader({
 
     const controller = new AbortController();
     requestRef.current = controller;
+    let reason = "Fahemni did not answer. Check that the app is running.";
     try {
       const endpoint =
         process.env.NEXT_PUBLIC_PAPER_UPLOAD_URL ?? "/backend/papers";
@@ -141,7 +142,15 @@ export default function PDFReader({
         body,
         signal: controller.signal,
       });
-      if (!response.ok) throw new Error(`Paper upload failed (HTTP ${response.status}).`);
+      if (!response.ok) {
+        const body = await response.json().catch(() => null);
+        reason =
+          typeof body?.detail === "string"
+            ? body.detail
+            : `The server had a problem (HTTP ${response.status}).`;
+        throw new Error(reason);
+      }
+      reason = "The server sent an unexpected answer.";
       const result = await response.json();
       const id: unknown = result.paper_id ?? result.id;
       if (typeof id !== "string" || !id.trim()) {
@@ -153,7 +162,7 @@ export default function PDFReader({
       pendingRef.current = null;
       URL.revokeObjectURL(newFileUrl);
       setPending(null);
-      setApiError("Unable to store this paper in the API. Any previously loaded PDF and notes have been preserved.");
+      setApiError(`This paper could not be saved. ${reason} Any PDF and notes you had open are still here.`);
     } finally {
       if (requestRef.current === controller) requestRef.current = null;
     }
