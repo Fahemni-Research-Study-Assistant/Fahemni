@@ -4,6 +4,7 @@ import { useEffect, useRef, useState } from "react";
 import { Headphones } from "lucide-react";
 
 import AudioPlayer from "./AudioPlayer";
+import SectionPicker from "./SectionPicker";
 import { describeScript, generatePodcastScript, preparePodcastRequest, podcastModes, type PodcastMode, type PodcastPart, type PodcastScript } from "../podcastApi";
 import {
   resolvePdfAudioSelection,
@@ -51,6 +52,26 @@ function errorMessage(error: unknown): string {
   return error instanceof Error
     ? error.message
     : "An unexpected audio error occurred.";
+}
+
+/** A few choices side by side. Radio buttons, so the keyboard works as usual. */
+function Choices({ label, options, value, disabled, onChange }: {
+  label: string; options: [string, string][]; value: string; disabled: boolean; onChange: (value: string) => void;
+}) {
+  return (
+    <fieldset disabled={disabled} className="disabled:opacity-50">
+      <legend className="mb-1 font-medium">{label}</legend>
+      <div className="flex flex-wrap gap-2">
+        {options.map(([option, name]) => (
+          <label key={option} className={`relative cursor-pointer rounded-full border px-4 py-1.5 focus-within:ring-2 focus-within:ring-[#665185] focus-within:ring-offset-1 ${option === value ? "border-[#665185] bg-[#665185] text-white" : "border-[#d8cde8] bg-white hover:border-[#665185]"}`}>
+            <input type="radio" name={`podcast-${label}`} value={option} checked={option === value} className="sr-only"
+              onChange={() => onChange(option)} />
+            {name}
+          </label>
+        ))}
+      </div>
+    </fieldset>
+  );
 }
 
 export default function AudioPanel({
@@ -482,7 +503,7 @@ async function generate() {
 
 <div className="mt-3 flex flex-wrap gap-2">
   {(["read_aloud", "podcast"] as const).map(value => (
-    <button key={value} type="button" className="fa-button fa-button-secondary"
+    <button key={value} type="button" className={`fa-button ${kind === value ? "fa-button-primary" : "fa-button-secondary"}`}
       aria-pressed={kind === value} disabled={busy || active || Boolean(pendingRequest)}
       onClick={() => { setKind(value); setScript(null); setError(null); }}>
       {value === "read_aloud" ? "Read aloud" : "Podcast"}
@@ -491,30 +512,21 @@ async function generate() {
 </div>
 
 {kind === "podcast" && (busy || !pendingRequest) ? (
-  <div className="mt-3 space-y-2 rounded-lg border border-[#d8cde8] p-3 text-sm">
-    <label className="block">Podcast about
-      <select className="mt-1 block w-full rounded border bg-white p-2" value={part} disabled={busy || active}
-        onChange={event => { setPartChoice({ selection, value: event.target.value }); setScript(null); }}>
-        <option value="paper">Whole paper</option>
-        {selection && <option value="selection">{selection.kind === "section" ? "Highlighted section" : "Highlighted text"} (page {selection.pageNumber})</option>}
-        {sections.map((section, index) => <option key={index} value={String(index)}>{section.title} (page {section.page_number})</option>)}
-      </select>
-    </label>
+  <div className="mt-3 space-y-4 rounded-xl border border-[#d8cde8] p-4 text-sm">
+    <SectionPicker label="Podcast about" value={part} disabled={busy || active}
+      onChange={value => { setPartChoice({ selection, value }); setScript(null); }}
+      options={[
+        { value: "paper", title: "Whole paper" },
+        ...(selection ? [{ value: "selection", title: selection.kind === "section" ? "Highlighted section" : "Highlighted text", page: selection.pageNumber }] : []),
+        ...sections.map((section, index) => ({ value: String(index), title: section.title, page: section.page_number })),
+      ]} />
     {part === "selection" && (currentPreview?.error
       ? <p role="alert" className="text-xs text-red-700">{currentPreview.error}</p>
       : <p className="fa-muted line-clamp-3 text-xs">{currentPreview?.source ? currentPreview.source.text : "Finding the highlighted text…"}</p>)}
-    <label className="block">Podcast format
-      <select className="mt-1 block w-full rounded border bg-white p-2" value={mode} disabled={busy || active}
-        onChange={event => { setMode(event.target.value as PodcastMode); setScript(null); }}>
-        {Object.entries(podcastModes).map(([value, label]) => <option key={value} value={value}>{label}</option>)}
-      </select>
-    </label>
-    <label className="block">Target duration (minutes)
-      <select className="mt-1 block w-full rounded border bg-white p-2" value={duration} disabled={busy || active}
-        onChange={event => { setDuration(Number(event.target.value)); setScript(null); }}>
-        {[3, 5, 10, 15].map(value => <option key={value} value={value}>{value}</option>)}
-      </select>
-    </label>
+    <Choices label="Format" options={Object.entries(podcastModes)} value={mode} disabled={busy || active}
+      onChange={value => { setMode(value as PodcastMode); setScript(null); }} />
+    <Choices label="Length" options={[3, 5, 10, 15].map(value => [String(value), `${value} min`])} value={String(duration)} disabled={busy || active}
+      onChange={value => { setDuration(Number(value)); setScript(null); }} />
     <p className="fa-muted text-xs">Short sections make shorter podcasts. While listening, you can pause and ask the hosts a question.</p>
   </div>
 ) : (

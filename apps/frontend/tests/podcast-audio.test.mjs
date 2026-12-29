@@ -88,6 +88,7 @@ test('one click creates the whole podcast, and a failed save does not write the 
     'lucide-react': { Headphones: 'svg' },
     'react/jsx-runtime': { jsx: (type, props) => ({ type, props }), jsxs: (type, props) => ({ type, props }), Fragment: 'fragment' },
     './AudioPlayer': { default: 'audio-player' },
+    './SectionPicker': { default: 'section-picker' },
     '../audioSelection': {},
     '../audioApi': {
       listAudioRecords: async () => [],
@@ -125,7 +126,7 @@ test('one click creates the whole podcast, and a failed save does not write the 
   };
   render(); await flush();
   await click('Podcast');
-  render().find(node => node.type === 'select' && node.props.value === 'two_host').props.onChange({ target: { value: 'lecture' } });
+  render().find(node => node.props.label === 'Format').props.onChange('lecture');
   const create = ['create', { kind: 'podcast', podcast_mode: 'lecture', request_key: 'key', generation: { podcast_script: script('lecture') } }];
   const failed = await click('Create podcast');
   assert.deepEqual(plain(calls), [['script', 'lecture'], create]);
@@ -133,9 +134,9 @@ test('one click creates the whole podcast, and a failed save does not write the 
   const nodes = await click('Retry audio request');
   assert.deepEqual(plain(calls), [['script', 'lecture'], create, create]);
   // The same click makes a podcast about one section.
-  const parts = nodes.find(node => node.type === 'select' && node.props.value === 'paper');
-  assert.deepEqual(plain(walk(parts.props.children).map(text)), ['Whole paper', '2 Methods (page 3)']);
-  parts.props.onChange({ target: { value: '0' } });
+  const parts = nodes.find(node => node.type === 'section-picker' && node.props.value === 'paper');
+  assert.deepEqual(plain(parts.props.options), [{ value: 'paper', title: 'Whole paper' }, { value: '0', title: '2 Methods', page: 3 }]);
+  parts.props.onChange('0');
   await click('Create podcast');
   assert.deepEqual(plain(calls.slice(3)), [
     ['script', 'lecture', { kind: 'section', title: '2 Methods', sources: [{ page_number: 3, start_offset: 7 }] }],
@@ -184,4 +185,10 @@ test('a section podcast sends only its own part of the paper', async () => {
   const result = await api.generatePodcastScript('paper', 'lecture', 3, undefined, { kind: 'section', title: 'x'.repeat(130), sources });
   assert.deepEqual(calls, [{ mode: 'lecture', duration_minutes: 3, sources, section: 'x'.repeat(120) }]);
   assert.equal((await api.preparePodcastRequest('paper', result, 'key', undefined, 'section')).source_kind, 'section');
+});
+
+test('subsections are indented under their section', () => {
+  const { sectionDepth } = load('components/SectionPicker.tsx', { react: {}, 'lucide-react': {}, 'react/jsx-runtime': {} });
+  const titles = ['Whole paper', '2. Methods', '2 Methods', '2.1. Data', '2.1.3 Birds', 'IV. METHODOLOGY', '10. Conclusion'];
+  assert.deepEqual(titles.map(sectionDepth), [0, 0, 0, 1, 2, 0, 0]);
 });
