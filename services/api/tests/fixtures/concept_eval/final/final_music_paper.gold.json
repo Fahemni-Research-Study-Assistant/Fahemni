@@ -1,0 +1,222 @@
+{
+  "schema_version": "1.0",
+  "labelled_by": "prepared as a draft, checked by Rama",
+  "labelled_on": "2026-12-29",
+  "paper": "final_music_paper.pdf",
+  "title": "From Vibration to Harmony",
+  "concepts": [
+    {
+      "id": "vibration",
+      "label": "vibration",
+      "aliases": [
+        "vibrations"
+      ],
+      "required": true,
+      "page": 1,
+      "evidence": "A vibration is a quick movement back and forth"
+    },
+    {
+      "id": "sound-wave",
+      "label": "sound wave",
+      "aliases": [
+        "sound waves"
+      ],
+      "required": true,
+      "page": 1,
+      "evidence": "A sound wave is a vibration"
+    },
+    {
+      "id": "frequency",
+      "label": "frequency",
+      "aliases": [],
+      "required": true,
+      "page": 2,
+      "evidence": "Frequency is the number of vibrations in one second."
+    },
+    {
+      "id": "pitch",
+      "label": "pitch",
+      "aliases": [],
+      "required": true,
+      "page": 2,
+      "evidence": "Pitch is how high or low a sound seems"
+    },
+    {
+      "id": "amplitude",
+      "label": "amplitude",
+      "aliases": [],
+      "required": true,
+      "page": 2,
+      "evidence": "The amplitude is the size of a vibration."
+    },
+    {
+      "id": "interval",
+      "label": "interval",
+      "aliases": [
+        "intervals"
+      ],
+      "required": true,
+      "page": 3,
+      "evidence": "An interval is the distance in pitch"
+    },
+    {
+      "id": "chord",
+      "label": "chord",
+      "aliases": [
+        "chords"
+      ],
+      "required": true,
+      "page": 3,
+      "evidence": "A chord is made of three or more notes"
+    },
+    {
+      "id": "loudness",
+      "label": "loudness",
+      "aliases": [],
+      "required": false,
+      "page": 2,
+      "evidence": "makes a sound louder"
+    },
+    {
+      "id": "octave",
+      "label": "octave",
+      "aliases": [],
+      "required": false,
+      "page": 3,
+      "evidence": "In an octave the second note"
+    },
+    {
+      "id": "note",
+      "label": "note",
+      "aliases": [
+        "notes"
+      ],
+      "required": false,
+      "page": 3,
+      "evidence": "between two notes"
+    },
+    {
+      "id": "hertz",
+      "label": "hertz",
+      "aliases": [],
+      "required": false,
+      "page": 2,
+      "evidence": "It is measured in hertz."
+    }
+  ],
+  "links": [
+    {
+      "prerequisite": "vibration",
+      "dependent": "sound-wave",
+      "why": "A sound wave is a travelling vibration.",
+      "evidence": "A sound wave is a vibration that travels"
+    },
+    {
+      "prerequisite": "vibration",
+      "dependent": "frequency",
+      "why": "Frequency counts vibrations.",
+      "evidence": "Frequency is the number of vibrations"
+    },
+    {
+      "prerequisite": "frequency",
+      "dependent": "pitch",
+      "why": "Pitch follows the frequency.",
+      "evidence": "A higher frequency gives a higher pitch."
+    },
+    {
+      "prerequisite": "vibration",
+      "dependent": "amplitude",
+      "why": "Amplitude is the size of a vibration.",
+      "evidence": "The amplitude is the size of a vibration."
+    },
+    {
+      "prerequisite": "pitch",
+      "dependent": "interval",
+      "why": "An interval is a distance in pitch.",
+      "evidence": "An interval is the distance in pitch"
+    },
+    {
+      "prerequisite": "interval",
+      "dependent": "chord",
+      "why": "Intervals give a chord its character.",
+      "evidence": "Its character depends on the intervals"
+    }
+  ],
+  "acceptable_links": [
+    {
+      "prerequisite": "amplitude",
+      "dependent": "loudness",
+      "why": "A larger amplitude is louder."
+    },
+    {
+      "prerequisite": "vibration",
+      "dependent": "loudness",
+      "why": "Loudness comes from the vibration."
+    },
+    {
+      "prerequisite": "sound-wave",
+      "dependent": "loudness",
+      "why": "Loudness is a property of sound."
+    },
+    {
+      "prerequisite": "sound-wave",
+      "dependent": "frequency",
+      "why": "A sound wave has a frequency."
+    },
+    {
+      "prerequisite": "sound-wave",
+      "dependent": "pitch",
+      "why": "Pitch is heard in a sound."
+    },
+    {
+      "prerequisite": "sound-wave",
+      "dependent": "amplitude",
+      "why": "A sound wave has an amplitude."
+    },
+    {
+      "prerequisite": "interval",
+      "dependent": "octave",
+      "why": "An octave is an interval."
+    },
+    {
+      "prerequisite": "octave",
+      "dependent": "interval",
+      "why": "The octave is the example of an interval."
+    },
+    {
+      "prerequisite": "frequency",
+      "dependent": "octave",
+      "why": "An octave doubles the frequency."
+    },
+    {
+      "prerequisite": "note",
+      "dependent": "interval",
+      "why": "An interval lies between two notes."
+    },
+    {
+      "prerequisite": "note",
+      "dependent": "chord",
+      "why": "A chord is made of notes."
+    },
+    {
+      "prerequisite": "note",
+      "dependent": "octave",
+      "why": "An octave joins two notes."
+    },
+    {
+      "prerequisite": "pitch",
+      "dependent": "note",
+      "why": "A note has a pitch."
+    },
+    {
+      "prerequisite": "frequency",
+      "dependent": "hertz",
+      "why": "Hertz is the unit of frequency."
+    },
+    {
+      "prerequisite": "hertz",
+      "dependent": "frequency",
+      "why": "Frequency is measured in hertz."
+    }
+  ]
+}

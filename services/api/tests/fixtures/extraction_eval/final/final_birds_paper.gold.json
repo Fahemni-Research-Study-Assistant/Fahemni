@@ -1,0 +1,77 @@
+{
+  "schema_version": "1.0",
+  "labelled_by": "prepared as a draft, checked by Rama",
+  "labelled_on": "2026-12-29",
+  "paper": "final_birds_paper.pdf",
+  "title": "Listening for Birds in Forests and Cities",
+  "paper_answers": {
+    "task": {
+      "value": "bird species recognition",
+      "aliases": [
+        "bird recognition"
+      ],
+      "match": "contains",
+      "page": 1,
+      "evidence": "We work on bird species recognition"
+    },
+    "optimizer": {
+      "value": "stochastic gradient descent",
+      "aliases": [
+        "SGD"
+      ],
+      "match": "equal",
+      "page": 2,
+      "evidence": "We train it with stochastic gradient descent"
+    }
+  },
+  "experiments": [
+    {
+      "model": {
+        "value": "FeatherNet",
+        "aliases": [],
+        "match": "equal",
+        "page": 3,
+        "evidence": "On ForestCalls, FeatherNet names the right species in 88.3% of the recordings."
+      },
+      "dataset": {
+        "value": "ForestCalls",
+        "aliases": [],
+        "match": "equal",
+        "page": 3,
+        "evidence": "On ForestCalls, FeatherNet names the right species in 88.3% of the recordings."
+      },
+      "accuracy": {
+        "value": "88.3%",
+        "aliases": [],
+        "match": "equal",
+        "page": 3,
+        "evidence": "On ForestCalls, FeatherNet names the right species in 88.3% of the recordings."
+      }
+    },
+    {
+      "model": {
+        "value": "FeatherNet",
+        "aliases": [],
+        "match": "equal",
+        "page": 3,
+        "evidence": "On ForestCalls, FeatherNet names the right species in 88.3% of the recordings."
+      },
+      "dataset": {
+        "value": "CityCalls",
+        "aliases": [],
+        "match": "equal",
+        "page": 3,
+        "evidence": "Its accuracy drops to 81.0% on CityCalls, where cars hide the quieter birds."
+      },
+      "accuracy": {
+        "value": "81.0%",
+        "aliases": [
+          "81%"
+        ],
+        "match": "equal",
+        "page": 3,
+        "evidence": "Its accuracy drops to 81.0% on CityCalls, where cars hide the quieter birds."
+      }
+    }
+  ]
+}

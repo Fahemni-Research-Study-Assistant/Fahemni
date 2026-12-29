@@ -1,0 +1,106 @@
+{
+  "schema_version": "1.0",
+  "labelled_by": "prepared as a draft, checked by Rama",
+  "labelled_on": "2026-12-29",
+  "paper": "2411.10713v1.pdf",
+  "title": "A Regularized LSTM Method for Detecting Fake News Articles",
+  "paper_answers": {
+    "task": {
+      "value": "fake news detection",
+      "aliases": [
+        "detecting fake news",
+        "detect fake news",
+        "classify fake news"
+      ],
+      "match": "contains",
+      "page": 1,
+      "evidence": "reliable method for automated fake news detection"
+    },
+    "dataset": {
+      "value": "fake-and-real-news-dataset",
+      "aliases": [],
+      "match": "contains",
+      "page": 2,
+      "evidence": "We considered the fake-and-real-news-dataset"
+    },
+    "optimizer": {
+      "value": "Adam",
+      "aliases": [],
+      "match": "equal",
+      "page": 4,
+      "evidence": "The Adam optimizer is employed"
+    }
+  },
+  "experiments": [
+    {
+      "model": {
+        "value": "baseline LSTM",
+        "aliases": [
+          "LSTM",
+          "LSTM network",
+          "Long Short-Term Memory",
+          "Long Short-Term Memory (LSTM)",
+          "Long Short-Term Memory (LSTM) network",
+          "Model 1",
+          "Model 1: LSTM network",
+          "reference model"
+        ],
+        "match": "equal",
+        "page": 4,
+        "evidence": "The baseline LSTM model achieved an accuracy"
+      },
+      "accuracy": {
+        "value": "94%",
+        "aliases": [],
+        "match": "equal",
+        "page": 4,
+        "evidence": "The baseline LSTM model achieved an accuracy of 94%"
+      }
+    },
+    {
+      "model": {
+        "value": "Enhanced LSTM",
+        "aliases": [
+          "Enhanced LSTM Model with Regularization",
+          "Enhanced LSTM Model (Regularization)",
+          "Model 2",
+          "Model 2: Enhanced LSTM with Regularization",
+          "second model"
+        ],
+        "match": "equal",
+        "page": 4,
+        "evidence": "Enhanced LSTM Model with Regularization"
+      },
+      "accuracy": {
+        "value": "97%",
+        "aliases": [],
+        "match": "equal",
+        "page": 4,
+        "evidence": "accuracy to 97%"
+      }
+    },
+    {
+      "model": {
+        "value": "Optimized Deep Learning Model",
+        "aliases": [
+          "optimized model",
+          "Model 3",
+          "Model 3: Optimized Deep Learning Model",
+          "Optimized Deep Learning Model Architecture",
+          "final model",
+          "third model"
+        ],
+        "match": "equal",
+        "page": 4,
+        "evidence": "Optimized Deep Learning Model:"
+      },
+      "accuracy": {
+        "value": "98%",
+        "aliases": [],
+        "match": "equal",
+        "page": 4,
+        "evidence": "achieved the highest accuracy of 98%"
+      }
+    }
+  ]
+}

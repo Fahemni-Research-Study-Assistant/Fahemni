@@ -1,0 +1,163 @@
+{
+  "schema_version": "1.0",
+  "labelled_by": "prepared as a draft, checked by Rama",
+  "labelled_on": "2026-12-29",
+  "paper": "final_languages_paper.pdf",
+  "title": "Which Language Is This? Short Texts Are Hard",
+  "paper_answers": {
+    "task": {
+      "value": "language identification",
+      "aliases": [],
+      "match": "contains",
+      "page": 1,
+      "evidence": "The task is language identification"
+    },
+    "optimizer": {
+      "value": "Lion",
+      "aliases": [],
+      "match": "equal",
+      "page": 2,
+      "evidence": "are trained with the Lion optimizer"
+    }
+  },
+  "experiments": [
+    {
+      "model": {
+        "value": "LetterCount",
+        "aliases": [],
+        "match": "equal",
+        "page": 4,
+        "evidence": "LetterCount reaches 78.5% accuracy on HeadlineMix."
+      },
+      "dataset": {
+        "value": "HeadlineMix",
+        "aliases": [],
+        "match": "equal",
+        "page": 4,
+        "evidence": "LetterCount reaches 78.5% accuracy on HeadlineMix."
+      },
+      "accuracy": {
+        "value": "78.5%",
+        "aliases": [],
+        "match": "equal",
+        "page": 4,
+        "evidence": "LetterCount reaches 78.5% accuracy on HeadlineMix."
+      }
+    },
+    {
+      "model": {
+        "value": "PairNet",
+        "aliases": [],
+        "match": "equal",
+        "page": 4,
+        "evidence": "PairNet reaches 92.0% accuracy on HeadlineMix."
+      },
+      "dataset": {
+        "value": "HeadlineMix",
+        "aliases": [],
+        "match": "equal",
+        "page": 4,
+        "evidence": "PairNet reaches 92.0% accuracy on HeadlineMix."
+      },
+      "accuracy": {
+        "value": "92.0%",
+        "aliases": [],
+        "match": "equal",
+        "page": 4,
+        "evidence": "PairNet reaches 92.0% accuracy on HeadlineMix."
+      }
+    },
+    {
+      "model": {
+        "value": "ByteFormer",
+        "aliases": [],
+        "match": "equal",
+        "page": 4,
+        "evidence": "ByteFormer reaches 96.4% accuracy on HeadlineMix."
+      },
+      "dataset": {
+        "value": "HeadlineMix",
+        "aliases": [],
+        "match": "equal",
+        "page": 4,
+        "evidence": "ByteFormer reaches 96.4% accuracy on HeadlineMix."
+      },
+      "accuracy": {
+        "value": "96.4%",
+        "aliases": [],
+        "match": "equal",
+        "page": 4,
+        "evidence": "ByteFormer reaches 96.4% accuracy on HeadlineMix."
+      }
+    },
+    {
+      "model": {
+        "value": "LetterCount",
+        "aliases": [],
+        "match": "equal",
+        "page": 5,
+        "evidence": "LetterCount reaches 55.2% accuracy on ChatMix."
+      },
+      "dataset": {
+        "value": "ChatMix",
+        "aliases": [],
+        "match": "equal",
+        "page": 5,
+        "evidence": "LetterCount reaches 55.2% accuracy on ChatMix."
+      },
+      "accuracy": {
+        "value": "55.2%",
+        "aliases": [],
+        "match": "equal",
+        "page": 5,
+        "evidence": "LetterCount reaches 55.2% accuracy on ChatMix."
+      }
+    },
+    {
+      "model": {
+        "value": "PairNet",
+        "aliases": [],
+        "match": "equal",
+        "page": 5,
+        "evidence": "PairNet reaches 74.8% accuracy on ChatMix."
+      },
+      "dataset": {
+        "value": "ChatMix",
+        "aliases": [],
+        "match": "equal",
+        "page": 5,
+        "evidence": "PairNet reaches 74.8% accuracy on ChatMix."
+      },
+      "accuracy": {
+        "value": "74.8%",
+        "aliases": [],
+        "match": "equal",
+        "page": 5,
+        "evidence": "PairNet reaches 74.8% accuracy on ChatMix."
+      }
+    },
+    {
+      "model": {
+        "value": "ByteFormer",
+        "aliases": [],
+        "match": "equal",
+        "page": 5,
+        "evidence": "ByteFormer reaches 83.9% accuracy on ChatMix."
+      },
+      "dataset": {
+        "value": "ChatMix",
+        "aliases": [],
+        "match": "equal",
+        "page": 5,
+        "evidence": "ByteFormer reaches 83.9% accuracy on ChatMix."
+      },
+      "accuracy": {
+        "value": "83.9%",
+        "aliases": [],
+        "match": "equal",
+        "page": 5,
+        "evidence": "ByteFormer reaches 83.9% accuracy on ChatMix."
+      }
+    }
+  ]
+}

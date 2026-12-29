@@ -1,0 +1,128 @@
+{
+  "version": 1,
+  "settings": {
+    "OLLAMA_MODEL": "qwen2.5:3b",
+    "OLLAMA_NUM_CTX": "16384",
+    "OLLAMA_TEMPERATURE": "0",
+    "OLLAMA_TIMEOUT": "600"
+  },
+  "model_digest": "357c53fb659c5076de1d65ccb0b397446227b71a42be9d1603d46168015c9e4b",
+  "papers": {
+    "final_birds_paper.pdf": {
+      "kind": "extraction",
+      "text_sha256": "4aa2d6b8ad19ae9226bdd9518e1de2185ca1b4a3d2f24dbc41f2223d73773423",
+      "key_sha256": "13485d53f5aa0199542926b6651dcfd870a19ae69b0baaabe9b691fb8bace860"
+    },
+    "final_chatbot_paper.pdf": {
+      "kind": "extraction",
+      "text_sha256": "2b682a4d106436e67427b5e915c980de5a7b88923ee3f1591af21c6f50d2b3db",
+      "key_sha256": "ef432caf0186a34388015c27694703678dd9bd2c44152fd175903f08dce60728"
+    },
+    "final_essays_paper.pdf": {
+      "kind": "extraction",
+      "text_sha256": "64ffdd43193f8d79913b3a298b5d706c67fccb6d8e92ddbca2cde28433a0e484",
+      "key_sha256": "aef3c3446b4f1ec574b98a2f5e208b421ae6df3ffc4e4895af24b2543eb199ec"
+    },
+    "final_fraud_paper.pdf": {
+      "kind": "extraction",
+      "text_sha256": "84408b693061464da08284b5812ca422f4d76f954d3abc77588105e108e668fc",
+      "key_sha256": "5221602e4e575d75c3439f2e581ec67a04ed2e6cdb2e8c55b50d65267a517af4"
+    },
+    "final_handwriting_paper.pdf": {
+      "kind": "extraction",
+      "text_sha256": "0d39e4c08c2ff4344c8ea95de6a2b2d08b8bc82c98e65718621472b6d7d2a912",
+      "key_sha256": "b647a1c955b38c4eef96ed1a266eb11fefd6580bab4cfdfd3be41d810d92b109"
+    },
+    "final_languages_paper.pdf": {
+      "kind": "extraction",
+      "text_sha256": "fd0347699bf0b1748d1483a63bed73a2ac61321960470782980702467d6bf757",
+      "key_sha256": "a0fee39b0c46341e330da676598b4e678518c322107ddbac1ca451b771864c9c"
+    },
+    "final_weather_paper.pdf": {
+      "kind": "extraction",
+      "text_sha256": "c1e9fe350d12769dec8725b51bc2f30efafd95583355c0e2f1b3b92cd32c1e46",
+      "key_sha256": "086a3256935535cb624ce7be700779482fbd7b3983eba9cdbde8ceacb831d8cf"
+    },
+    "final_xray_paper.pdf": {
+      "kind": "extraction",
+      "text_sha256": "f39c16d2c8a00157a81eca2b6a567ce36de10e848c055d48daed43990fd2b03a",
+      "key_sha256": "cdfc5e1dd6462672d519e9c2bac5a9e6d8ee09f6778a72d0c286eef2f221173e"
+    },
+    "final_encryption_paper.pdf": {
+      "kind": "concept",
+      "text_sha256": "4fc1ec82b06eeb2bac2a432fb15a90e9a0b6884cf9dff57088c19a7c6c3da87e",
+      "key_sha256": "ce89a8a5727e73adfefcfbd6421dfa7ed47a24d8721adb565267165701e678cd"
+    },
+    "final_music_paper.pdf": {
+      "kind": "concept",
+      "text_sha256": "2e4fec0db90ff87af9f32b274c661af3162bd7f15ca0e18751f6f670cb7f48b7",
+      "key_sha256": "cd87b964ec0e1ac8864fe9974993a1728ee670a430a8eab1819c207a8d08289c"
+    },
+    "final_plates_paper.pdf": {
+      "kind": "concept",
+      "text_sha256": "ef458ae78ed25fd1ad1e58774ebbc4dc400b517ac7415ec572ee26b7098ab7b2",
+      "key_sha256": "4a238767cba914e4d39e8d1af33658a4e801914dd0784ede98910b8067512069"
+    },
+    "final_prices_paper.pdf": {
+      "kind": "concept",
+      "text_sha256": "6bdff0a94bff0d9da55c085f2b1ca6263e752c35e95b10ebb55f49006f049ca8",
+      "key_sha256": "ad127534b72e6421f89fc7eccef4be047b1f03ca2bccfd903142b3033a32fbfc"
+    },
+    "final_vaccines_paper.pdf": {
+      "kind": "concept",
+      "text_sha256": "eb641a5e9dbccf495853842dc952f7000e93c080f80488bf92b89367ca10ae6a",
+      "key_sha256": "59a9e86cce6b6541e3f7d5d40a0c1054d34b57cb4ca9ec64a895e07e8a5022c0"
+    },
+    "2507.19557v1.pdf": {
+      "kind": "real",
+      "pdf_sha256": "8c9a2ee2b21d1da75ac314c9925b076d71a7be8a44d584a9d7e71453eda1872e",
+      "key_sha256": "c46c7f21a8f4a027b90bd1515c6517b6265c31bd6c32ae1a8e5e1f904f5ea8b8"
+    },
+    "2602.07534v1.pdf": {
+      "kind": "real",
+      "pdf_sha256": "f8ae5a263e043c6dbf4b70911a97616ba484cf4f3b1a1b23444980332884e3c0",
+      "key_sha256": "4d36a634ea27c4aa876d7b7a1f7a352da86052939ad313ccbd9a7fb583e919ae"
+    },
+    "2411.10713v1.pdf": {
+      "kind": "real",
+      "pdf_sha256": "1541c37c0a0124e3dbe9a1111ce863769654b4d80dc57f1d1d2d863554ddf028",
+      "key_sha256": "1436e17678de84da5820cb95677cd182f23f86138eef140edfd99e363d7a9090"
+    },
+    "2606.08826v1.pdf": {
+      "kind": "real",
+      "pdf_sha256": "3f629251930fe56c8a3ed60477c43c003580d0d12b8e02e6cabcd749917dc01a",
+      "key_sha256": "4676a89e84d510421ed9ebcd7b47991de3fff5fa4f97de3edd51bc97f154afa9"
+    },
+    "2510.11243v1.pdf": {
+      "kind": "real",
+      "pdf_sha256": "f4b8d4aa90ca4431a4a142649ec11ebdb8f6e7a53803895973a2d2a5b64736da",
+      "key_sha256": "5cbde01f0a59d3fcb3776f2f7d9a04ba6fca23be512c1065dd202aadb93ca99f"
+    }
+  },
+  "keys_not_checked_by_a_person": [],
+  "code": {
+    "app/extraction/__init__.py": "bfb1bc8f10204e41e98663b1d6dfb41cf161bf7d042873cb58717a32e291a9b9",
+    "app/extraction/acceptance.py": "938461e85849e0a50d2b9a8dbf05fd3b6d11ecc98ae0160130eba67d588d2885",
+    "app/extraction/builder.py": "d75fdf6970f5d2cc5515a6bc8a2d36382d4a9a447d52c7f49f9a33e4d70a70b9",
+    "app/extraction/dispatch.py": "016d70b2d91b5c551be9a63c4ce232de04bbb8309413cf6bdbc16a5807bc476a",
+    "app/extraction/evaluation.py": "0f49707598f7063ffdaa79c2040d915d2909b9e7a61784af17ff32f31357a662",
+    "app/extraction/evidence.py": "42b2bf1f2a4b67a139bc96a6357da57e2e13a103722f7800828750fb6496919c",
+    "app/extraction/final_evaluation.py": "766dc420ab035e7d67e3bc62858b3f3412bf5ea34a5b67c9b3d3d916991362db",
+    "app/extraction/prompt.py": "dd9948569d91d26e8ccb461e3643fbbcb027dd937c981d9b9bb4701480b44b51",
+    "app/extraction/worker.py": "7ddaf7d86f84fc6b82a49ec640ff2e28ce97f17251ea2e2a07555c95a5e9b813",
+    "app/concepts/__init__.py": "9dd16103faf268c5ffcb1a06eecc31935bcb198d5db9e2e1c4fe7298d8451c28",
+    "app/concepts/builder.py": "6d180389769730e02350ca5b8f2621498264d3bd462f7300d1dd492c9c16690b",
+    "app/concepts/contract.py": "99d3f96ddad2c4069a45d74d08f82e49c3d183a5803df8860f703c05c8400be2",
+    "app/concepts/evaluation.py": "62e953820966b6798878e7dcb43cd491f9ec745a124b7cb649767b882e43d5af",
+    "app/concepts/grounding.py": "a4b283a6ac805c3af169d46992a06ef61cf57c0c30fe45a52ed77f922a004e3b",
+    "app/concepts/links.py": "c2956d4c5b8c0d5635b8579dbe3e4db50661db60e9e048fc180ef0c329ec4a87",
+    "app/concepts/ordering.py": "df728198513de814a326d88bc182d16b56ca9c8f4c08a33d6ce0464cb519021f",
+    "app/concepts/prompt.py": "f43520a6e6e32789aebeeb6ed2aaf0a375c334d3876b22b1d35ac66ee0d0c640",
+    "app/llm/ollama.py": "a261ef4b293180d1ea9cf4415222399c3d6d6f132a5bb1e5dde6276ff4b033dd",
+    "app/services/pdf_extractor.py": "3fca92ab8d5e76204d683eeebf548c074d953acf54230e615a1e92725af73870",
+    "scripts/extraction_eval.py": "15e2e4a883615912b31a184a2b8a9674915d4425c776d1c4145ab674d6ec89c6",
+    "scripts/concept_eval.py": "743bf0994a27d5ca7ceae420d695bf73f812a0ad4032250b873dda3796cbdde7",
+    "scripts/batch_load_test.py": "bd7badc9604b740db4110bf9be3100e9b640b823c6660f08f5ffa12ff18e246b",
+    "scripts/final_evaluation.py": "bc9716fe7b38367b26e9acce51767de69d6f4b4ab9577ea10002fa1ad0825c8c"
+  }
+}
