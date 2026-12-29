@@ -39,7 +39,8 @@ export type AudioSourceRequest =
 
 export type AudioWrite = {
   request_key: string;
-  kind: "read_aloud";
+  kind: "read_aloud" | "podcast";
+  podcast_mode?: "two_host" | "interview" | "lecture";
   source_kind: AudioSourceKind;
   text: string;
   sources: AudioSource[];
@@ -49,6 +50,7 @@ export type AudioWrite = {
 export type AudioSegment = {
   text: string;
   source_positions: number[];
+  evidence?: { source_position: number; quote: string }[];
   start_ms?: number | null;
   end_ms?: number | null;
 };
@@ -66,6 +68,8 @@ export type AudioSourceSnapshot = AudioSource & {
 export type AudioJob = {
   job_id: string;
   status: AudioStatus;
+  cursor?: { synthesizer?: string } | null;
+  error_message?: string | null;
 };
 
 export type AudioRecord = {

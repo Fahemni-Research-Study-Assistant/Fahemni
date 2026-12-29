@@ -44,6 +44,8 @@ import {
 } from './liveApi';
 
 import { xlsxFile } from './xlsx';
+import { csvFile } from './csv';
+import { folderFiles, importRemote, previewImport, type ImportKind, type ImportPreview } from './importApi';
 
 import {
   cellStatus,
@@ -420,6 +422,15 @@ function CollectionView({ id }: { id: string }) {
 
   const [loading, setLoading] = useState(true);
   const [existing, setExisting] = useState('');
+  const [importKind, setImportKind] = useState<ImportKind>('doi');
+  const [identifier, setIdentifier] = useState('');
+  const [preview, setPreview] = useState<ImportPreview | null>(null);
+  const [importProgress, setImportProgress] = useState('');
+  const folderInput = useRef<HTMLInputElement>(null);
+
+  useEffect(() => {
+    folderInput.current?.setAttribute('webkitdirectory', '');
+  }, []);
 
   const path = collectionPath(id);
 
@@ -536,12 +547,17 @@ function CollectionView({ id }: { id: string }) {
     }
   }
 
-  async function addFiles(files: File[]) {
+  async function addFiles(files: File[], excluded = 0) {
+    if (!files.length) {
+      if (excluded) setError('No eligible PDFs (non-empty, up to 25 MB) were selected.');
+      return;
+    }
     await action(async () => {
       const errors: string[] = [];
       let count = 0;
 
-      for (const file of files) {
+      for (const [index, file] of files.entries()) {
+        setImportProgress(`Importing ${index + 1} of ${files.length}: ${file.name}`);
         let storedId = '';
 
         try {
@@ -568,13 +584,28 @@ function CollectionView({ id }: { id: string }) {
         }
       }
 
+      setImportProgress('');
       setNotice(
-        `${count} PDF upload(s) and membership requests succeeded; duplicates reuse stored IDs.`
+        `${count} PDF upload(s) and membership requests succeeded; duplicates reuse stored IDs.${excluded ? ` ${excluded} non-PDF, empty or oversized file(s) excluded.` : ''}`
       );
 
       if (errors.length) {
         setError(errors.join('\n'));
       }
+    });
+  }
+
+  async function addRemote() {
+    await action(async () => {
+      const imported = await importRemote(importKind, identifier);
+      try {
+        await api(path + '/papers', json('POST', { paper_ids: [imported.paper_id] }));
+      } catch (error) {
+        throw new Error(`${message(error)} (stored paper ID: ${imported.paper_id}; membership not confirmed, use Add stored paper ID.)`);
+      }
+      setNotice(imported.status === 'duplicate' ? 'Existing paper added to the collection.' : 'Imported paper added to the collection.');
+      setIdentifier('');
+      setPreview(null);
     });
   }
 
@@ -728,20 +759,17 @@ function CollectionView({ id }: { id: string }) {
     });
   }
 
-  function exportExcel() {
-    const url = URL.createObjectURL(
-      new Blob(
-        [xlsxFile(comparisonExportRows(columns, rows, displayName))],
-        {
-          type: 'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet',
-        }
-      )
-    );
+  function exportComparison(format: 'csv' | 'xlsx') {
+    const exported = comparisonExportRows(columns, rows, displayName);
+    const url = URL.createObjectURL(new Blob(
+      [format === 'csv' ? csvFile(exported) : xlsxFile(exported)],
+      { type: format === 'csv' ? 'text/csv;charset=utf-8' : 'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet' }
+    ));
 
     const anchor = document.createElement('a');
 
     anchor.href = url;
-    anchor.download = `collection-${id}.xlsx`;
+    anchor.download = `collection-${id}.${format}`;
 
     document.body.appendChild(anchor);
     anchor.click();
@@ -846,6 +874,54 @@ function CollectionView({ id }: { id: string }) {
               }}
             />
           </label>
+
+          <label className="mt-3 block rounded-2xl border border-dashed border-[#b1c1d2] bg-white/45 p-4 text-sm font-medium">
+            Add a folder of PDFs
+            <input
+              ref={folderInput}
+              type="file"
+              multiple
+              disabled={locked || !detail}
+              className="mt-2 block w-full min-w-0 text-xs"
+              onChange={event => {
+                const { eligible, excluded } = folderFiles(Array.from(event.target.files ?? []));
+                event.target.value = '';
+                void addFiles(eligible, excluded);
+              }}
+            />
+            <span className="fa-muted mt-1 block text-xs">Nested PDFs are included; use Add PDFs if your browser does not support folder selection.</span>
+          </label>
+          {importProgress && <p role="status" className="mt-2 break-words text-sm">{importProgress}</p>}
+
+          <form className="mt-4 space-y-2" onSubmit={event => {
+            event.preventDefault();
+            if (!locked && detail && identifier.trim()) void addRemote();
+          }}>
+            <label htmlFor="remote-kind" className="block text-sm font-medium">Import from an identifier or URL</label>
+            <select id="remote-kind" className={input} value={importKind} disabled={locked || !detail}
+              onChange={event => { setImportKind(event.target.value as ImportKind); setPreview(null); setIdentifier(''); }}>
+              <option value="doi">DOI (Crossref)</option>
+              <option value="arxiv_id">arXiv ID</option>
+              <option value="url">Public HTTPS PDF URL</option>
+            </select>
+            <label htmlFor="remote-identifier" className="block text-xs fa-muted">Identifier or PDF address</label>
+            <input id="remote-identifier" className={input} required value={identifier} disabled={locked || !detail}
+              onChange={event => { setIdentifier(event.target.value); setPreview(null); }}
+              placeholder={importKind === 'doi' ? '10.1234/example' : importKind === 'arxiv_id' ? '2401.12345' : 'https://example.org/paper.pdf'} />
+            <div className="flex flex-wrap gap-2">
+              <button type="button" className={secondary} disabled={locked || !detail || !identifier.trim()}
+                onClick={() => void action(async () => {
+                  setPreview(null);
+                  setPreview(await previewImport(importKind, identifier));
+                })}>{importKind === 'url' ? 'Check access' : 'Look up metadata'}</button>
+              <button type="submit" className={button} disabled={locked || !detail || !identifier.trim()}>Import paper</button>
+            </div>
+            {preview && <div role="status" className="rounded-lg bg-[#edf1f6] p-2 text-sm break-words">
+              {preview.title && <p className="font-medium">{preview.title}</p>}
+              {importKind === 'url' ? <p>Access check: {String(preview.status ?? 'completed')}. Import validates the PDF.</p> :
+                <p>{`Full-text availability: ${preview.access ?? 'Unknown'}. Import validates the PDF.`}</p>}
+            </div>}
+          </form>
 
           <form
             className="mt-4 space-y-2"
@@ -1315,14 +1391,20 @@ function CollectionView({ id }: { id: string }) {
             </div>
           </div>
 
+          <div className="flex flex-wrap gap-2">
+          <button className={secondary} disabled={!paperIds.length} onClick={() => exportComparison('csv')}>
+            <Download size={16} aria-hidden="true" />
+            Download CSV
+          </button>
           <button
             className={button}
             disabled={!paperIds.length}
-            onClick={exportExcel}
+            onClick={() => exportComparison('xlsx')}
           >
             <Download size={16} aria-hidden="true" />
             Download Excel
           </button>
+          </div>
         </div>
 
         {!columns.length && (

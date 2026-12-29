@@ -108,16 +108,23 @@ class FakeSynthesizer:
         self.calls += 1
         if self.calls <= self.fail_first:
             raise SynthesisUnavailableError("Fake speech engine is unavailable (planned failure).")
+        if request.kind == "podcast" and "podcast_script" in request.generation:
+            from .podcast_plan import podcast_segments
+
+            plan = podcast_segments(request)
+        else:
+            plan = [{"text": text, "source_positions": [position]}
+                    for position, text in enumerate(request.sources)]
         segments, clock = [], 0
-        for position, text in enumerate(request.sources):
+        for position, turn in enumerate(plan):
+            text = turn["text"]
             duration = _MS_PER_WORD * max(1, len(text.split()))
             segment = {
-                "text": text,
-                "source_positions": [position],
+                **turn,
                 "start_ms": clock,
                 "end_ms": clock + duration,
             }
-            if request.kind == "podcast":
+            if request.kind == "podcast" and "evidence" not in segment:
                 quote = text.strip()[:500].rstrip()
                 if len(quote) < 8:
                     raise SynthesisError(
@@ -128,7 +135,7 @@ class FakeSynthesizer:
                 ]
             segments.append(segment)
             clock += duration
-            progress(position + 1, len(request.sources))
+            progress(position + 1, len(plan))
         return SpeechResult(audio=silent_wav(clock), media_type="audio/wav", segments=segments)
 
 

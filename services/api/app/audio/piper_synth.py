@@ -9,6 +9,7 @@ import tempfile
 import wave
 from pathlib import Path
 
+from .podcast_plan import podcast_segments
 from .synth import (
     AudioInput,
     Progress,
@@ -22,7 +23,7 @@ MP3_BITRATE = "64k"
 
 
 class PiperSynthesizer:
-    """Generate real read-aloud audio while preserving source transcripts."""
+    """Generate read-aloud or saved podcast speech with source-linked transcripts."""
 
     name = "piper-ffmpeg-cpu"
     timeout = 1800.0
@@ -64,10 +65,10 @@ class PiperSynthesizer:
         progress: Progress,
     ) -> SpeechResult:
 
-        if request.kind != "read_aloud":
-            raise SynthesisError(
-                "Piper currently supports read-aloud only."
-            )
+        if request.kind not in ("read_aloud", "podcast"):
+            raise SynthesisError("Unsupported audio kind.")
+        if request.kind == "podcast" and "podcast_script" not in request.generation:
+            raise SynthesisError("Piper requires a saved podcast script; legacy inputs are read-aloud only.")
 
         if not request.sources:
             raise SynthesisError("No audio source text provided.")
@@ -83,6 +84,11 @@ class PiperSynthesizer:
                 "Source text does not match the original transcript."
             )
 
+        plan = (
+            podcast_segments(request) if request.kind == "podcast" else
+            [{"text": text, "source_positions": [position]}
+             for position, text in enumerate(request.sources)]
+        )
         ffmpeg = shutil.which("ffmpeg")
         if ffmpeg is None:
             raise SynthesisError("FFmpeg is not installed.")
@@ -92,7 +98,7 @@ class PiperSynthesizer:
         segments = []
         total_frames = 0
         audio_format = None
-        total_sources = len(request.sources)
+        total_sources = len(plan)
 
         progress(0, total_sources)
 
@@ -105,9 +111,8 @@ class PiperSynthesizer:
 
             with wave.open(str(wav_path), "wb") as combined:
 
-                for position, original_text in enumerate(
-                    request.sources
-                ):
+                for position, turn in enumerate(plan):
+                    original_text = turn["text"]
                     # Normalize only speech input.
                     # Never alter the stored transcript.
                     speech_text = " ".join(original_text.split())
@@ -191,8 +196,7 @@ class PiperSynthesizer:
                         )
 
                     segments.append({
-                        "text": original_text,
-                        "source_positions": [position],
+                        **turn,
                         "start_ms": start_ms,
                         "end_ms": end_ms,
                     })

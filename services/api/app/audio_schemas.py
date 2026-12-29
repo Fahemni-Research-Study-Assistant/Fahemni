@@ -3,8 +3,9 @@
 import json
 from typing import Annotated, Literal
 
-from pydantic import Field, JsonValue, StringConstraints, field_validator, model_validator
+from pydantic import Field, JsonValue, StringConstraints, model_validator
 
+from app.audio_podcast import PodcastScriptResponse
 from app.workflow_schemas import Contract, Name, Natural, OwnedWrite, Positive
 
 LongText = Annotated[str, StringConstraints(min_length=1, max_length=200000)]
@@ -33,17 +34,23 @@ class AudioWrite(Contract):
     sources: list[SourceSlice] = Field(min_length=1, max_length=500)
     generation: dict[str, JsonValue] = Field(default_factory=dict)
 
-    @field_validator("generation")
-    @classmethod
-    def bounded_metadata(cls, value):
-        if len(json.dumps(value, allow_nan=False).encode()) > 16384:
-            raise ValueError("Generation metadata exceeds 16 KiB.")
-        return value
-
     @model_validator(mode="after")
     def consistent(self):
         if (self.kind == "podcast") != (self.podcast_mode is not None):
             raise ValueError("Only podcasts require podcast_mode.")
+        metadata = dict(self.generation)
+        if "podcast_script" in metadata:
+            if self.kind != "podcast" or self.source_kind != "paper":
+                raise ValueError("A saved podcast script requires a whole-paper podcast.")
+            script = PodcastScriptResponse.model_validate(metadata.pop("podcast_script"))
+            if script.mode != self.podcast_mode:
+                raise ValueError("Podcast mode does not match its script.")
+            if len(json.dumps(script.model_dump(mode="json"), allow_nan=False).encode()) > 524288:
+                raise ValueError("Podcast script exceeds 512 KiB.")
+            if [source.position for source in script.sources] != list(range(len(script.sources))):
+                raise ValueError("Podcast script sources must be ordered by position.")
+        if len(json.dumps(metadata, allow_nan=False).encode()) > 16384:
+            raise ValueError("Generation metadata exceeds 16 KiB.")
         if self.source_kind == "selection" and len(self.sources) != 1:
             raise ValueError("A selection must stay in one page slice.")
         return self

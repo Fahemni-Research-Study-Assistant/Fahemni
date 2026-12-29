@@ -7,6 +7,8 @@ import wave
 from fastapi import HTTPException
 from sqlalchemy import func, select
 
+from app.audio.podcast_plan import podcast_segments, script_response
+from app.audio.synth import AudioInput, SynthesisError
 from app.audio_models import AudioRecord, AudioSource
 from app.concepts.grounding import locate_quote
 from app.models import Job, Paper, Passage
@@ -86,6 +88,22 @@ def create_record(db, paper_id, payload):
             raise HTTPException(409, "Existing audio request has no associated storage record.")
         return record
     sources = validate_sources(db, paper_id, payload)
+    if "podcast_script" in payload.generation:
+        script = script_response(payload.generation)
+        if script.paper_id != str(paper_id) or len(script.sources) != len(sources):
+            raise HTTPException(422, "Podcast script does not match this paper and its sources.")
+        for ref, (page, item, _) in zip(script.sources, sources):
+            if (ref.passage_id != str(page.passage_id)
+                or ref.page_number != item.page_number or ref.source_id != item.source_id
+                or ref.start_offset != item.start_offset or ref.end_offset != item.end_offset):
+                raise HTTPException(422, "Podcast source references do not match the saved slices.")
+        try:
+            podcast_segments(AudioInput(
+                payload.kind, payload.podcast_mode, payload.text,
+                [text for _, _, text in sources], payload.generation,
+            ))
+        except SynthesisError as exc:
+            raise HTTPException(422, str(exc)) from exc
     job, _ = workflow.new_job(db, paper_id, "audio", key, fingerprint)
     record = AudioRecord(
         paper_id=paper_id,
@@ -191,6 +209,15 @@ def complete_record(db, audio_id, payload, data, media_type):
         select(AudioSource).where(AudioSource.audio_id == audio_id).order_by(AudioSource.position)
     ).all()
     validate_transcript_evidence(record.kind, payload.segments, sources)
+    if "podcast_script" in (record.generation or {}):
+        expected = podcast_segments(AudioInput(
+            record.kind, record.podcast_mode, record.input_text,
+            [source.text for source in sources], record.generation,
+        ))
+        actual = [segment.model_dump(mode="json", exclude={"start_ms", "end_ms"})
+                  for segment in payload.segments]
+        if actual != expected:
+            raise HTTPException(422, "Podcast transcript does not match the saved script.")
     for source in sources:
         page = workflow.require(db, Passage, source.passage_id)
         if (
