@@ -14,6 +14,7 @@ from app.audio_podcast import (
     PodcastGenerationError,
     PodcastScriptRequest,
     PodcastScriptResponse,
+    PodcastSourceError,
     build_podcast_script,
 )
 from app.concepts.prompt import PromptBudgetError
@@ -60,7 +61,7 @@ def generate_podcast_script(
         raise HTTPException(status_code=404, detail="Paper not found.")
     try:
         return build_podcast_script(paper, request, model)
-    except PromptBudgetError as exc:
+    except (PromptBudgetError, PodcastSourceError) as exc:
         raise HTTPException(status_code=422, detail=str(exc)) from exc
     except LLMUnavailableError as exc:
         raise HTTPException(status_code=503, detail="The language model is unavailable.") from exc

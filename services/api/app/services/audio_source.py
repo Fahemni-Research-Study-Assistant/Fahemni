@@ -87,11 +87,91 @@ def _is_boundary(current: tuple[str, str], candidate: tuple[str, str]) -> bool:
     return next_kind != "number" or (next_value in ("1", "2") and not END_MATTER.match(value))
 
 
+def _starts_next(last: str | None, candidate: str) -> bool:
+    """Sections count up: after 2.1 come 2.1.1, 2.2 or 3. Table rows and lists rarely fit."""
+    if last is None:
+        return candidate in ("1", "2")
+    return candidate == f"{last}.1" or _is_next_section(last, candidate)
+
+
+def _title(text: str, offset: int) -> str:
+    """The heading as one line, with a word split at the line end joined again."""
+    lines = [line.strip() for line in text[offset : offset + 400].split("\n")]
+    title = lines[0]
+    if len(lines) > 1 and (title.endswith("-") or re.fullmatch(r"[\dIVX.]+", title)):
+        title = title.removesuffix("-") + ("" if title.endswith("-") else " ") + lines[1]
+    return " ".join(title.split())[:120]
+
+
+def _looks_like_title(title: str) -> bool:
+    """Not a numbered line of code, a formula or a table row: "4 rates[0] = kex", "2 B||"."""
+    words = re.sub(r"^[\dIVX.]+\s*", "", title)
+    return bool(re.match(r"[^\W\d_](?:[^\W\d_]| [^\W\d_]{2})", words)) and words[0].isupper() and not re.search(
+        r"[=\[\]{}|_\"<>\u27e9\u2212]", words
+    )
+
+
+MIN_SECTION_WORDS = 40
+
+
+def list_sections(pages: list[dict]) -> list[dict]:
+    """The headings a reader can choose from, in reading order, without the end matter."""
+    found = []
+    names = set()
+    last = {"number": None, "roman": None}
+    for page in pages:
+        text = page["text"]
+        for offset, kind, value in _headings(text):
+            if kind == "name":
+                if value in names or value.startswith(("key", "index terms")):
+                    continue
+                names.add(value)
+                title = value.capitalize()
+            else:
+                title = _title(text, offset)
+                if not _looks_like_title(title):
+                    continue
+                if kind == "number" and not _starts_next(last["number"], value):
+                    continue
+                previous = _roman(last["roman"]) if last["roman"] else 0
+                if kind == "roman" and _roman(value) != previous + 1:
+                    continue
+                last[kind] = value
+            found.append((kind, value, {
+                "title": title,
+                "page_number": page["page_number"],
+                "heading_offset": offset,
+            }))
+
+    # The end matter starts at the first such heading after real sections.
+    end = next(
+        (i for i, (kind, value, _) in enumerate(found) if i > 1 and kind == "name" and END_MATTER.match(value)),
+        len(found),
+    )
+    found = found[:end]
+    kinds = [kind for kind, _, _ in found]
+    # A paper numbers its sections in one way; other headings after the first are inside them.
+    main = "roman" if kinds.count("roman") >= 3 else "number" if kinds.count("number") >= 3 else None
+    if main:
+        first = kinds.index(main)
+        found = [x for i, x in enumerate(found) if x[0] == main or (i < first and x[0] == "name")]
+    return [
+        section
+        for _, _, section in found
+        if len(map_audio_section(pages, section["page_number"], section["heading_offset"])["text"].split())
+        >= MIN_SECTION_WORDS
+    ]
+
+
 def map_audio_section(pages: list[dict], page: int, heading_offset: int) -> dict:
     headings = [
         ((index, offset), (kind, value))
         for index, stored_page in enumerate(pages)
         for offset, kind, value in _headings(stored_page["text"])
+        # A numbered line of code must not end a section, but it can still be selected.
+        if kind == "name"
+        or (index, offset) == (page - 1, heading_offset)
+        or _looks_like_title(_title(stored_page["text"], offset))
     ]
     start = (page - 1, heading_offset)
     heading_index = next(

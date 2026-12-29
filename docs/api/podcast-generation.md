@@ -91,3 +91,7 @@ Version 7 replaces the rules of versions 5 and 6 where they differ.
 ## Questions while listening
 
 `POST /audio-records/{audio_id}/ask` with `{"question": "What does that mean?", "position_ms": 42000}` returns `{"answered", "answer", "sources": [{"page_number", "quote"}]}`. The model sees the turn being played, its evidence and the best matching sentences of the paper. An answer without a valid source sentence, or with a number that is not in it, is replaced by "The paper does not say enough to answer that." Errors: 404 unknown recording, 409 not a podcast, 422 invalid question, 502 unusable reply, 503 database or Ollama unavailable. Questions are not stored.
+
+## A podcast about one part of the paper
+
+`GET /papers/{paper_id}/sections` lists the headings found in the stored text: `[{"title", "page_number", "heading_offset"}]`. Lines of code, tables, the end matter and parts under 40 words are left out. Pass one to `POST /papers/{paper_id}/audio-source` and send its `sources` (one range per page), with an optional `section` title, to `POST /papers/{paper_id}/podcast-script`. The script then uses only that text, and its audio record is saved with `source_kind` `section` or `selection`. Ranges that do not match the stored pages return 422. Headings come from text patterns, so some papers list few sections; highlighted PDF text works for those.

@@ -489,3 +489,46 @@ def test_script_endpoint_output_is_accepted_by_audio_persistence(client, saved_i
         assert result.status_code == 201, result.text
     finally:
         app.dependency_overrides.pop(get_podcast_model, None)
+
+
+def test_a_podcast_about_one_section_is_saved_with_only_that_section(client, saved_input):
+    from app.main import app
+    from app.routers.podcast import get_podcast_model
+
+    class OfflineModel:
+        model_name = "offline-test"
+        num_ctx = 4096
+        temperature = 0.2
+
+        def chat_json(self, system, user, schema):
+            return {}
+
+    paper_id, _, source_id = saved_input
+    start = TEXT.index("The learning rate")
+    part = {
+        "page_number": 1, "source_id": source_id, "start_offset": start, "end_offset": len(TEXT),
+    }
+    app.dependency_overrides[get_podcast_model] = OfflineModel
+    try:
+        def write(**extra):
+            return client.post(f"/papers/{paper_id}/podcast-script", json={"mode": "lecture", **extra})
+
+        response = write(sources=[part], section="2 Learning rate")
+        assert response.status_code == 200, response.text
+        script = response.json()
+        assert script["section"] == "2 Learning rate"
+        assert "Gradient descent" not in script["transcript"]
+        assert {k: script["sources"][0][k] for k in part} == part
+        assert write(sources=[{**part, "end_offset": 9999}]).status_code == 422
+        assert write(sources=[{**part, "source_id": "other"}]).status_code == 422
+        assert write(sources=[part, part]).status_code == 422
+        assert write(section="No sources").status_code == 422
+    finally:
+        app.dependency_overrides.pop(get_podcast_model, None)
+    body = payload("lecture", saved_input) | {
+        "source_kind": "section", "sources": [part], "text": TEXT[start:],
+        "generation": {"podcast_script": script},
+    }
+    saved = client.post(f"/papers/{paper_id}/audio-records", json=body)
+    assert saved.status_code == 201, saved.text
+    assert saved.json()["source_kind"] == "section"

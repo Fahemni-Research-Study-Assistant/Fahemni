@@ -648,3 +648,13 @@ def test_podcast_model_uses_a_small_context(monkeypatch):
     assert podcast_router.get_podcast_model().num_ctx == 4096
     monkeypatch.setenv("PODCAST_NUM_CTX", "8192")
     assert podcast_router.get_podcast_model().num_ctx == 8192
+
+
+def test_a_section_podcast_says_which_part_it_is_about():
+    reply = reply_for("two_host")
+    start = SOURCE_TEXT.index("The proposed")
+    result = build_podcast_script(PAPER, PodcastScriptRequest(mode="two_host", section="2.1 Results", sources=[{
+        "page_number": 1, "source_id": f"{PAPER_ID}:p1", "start_offset": 0, "end_offset": start + 75,
+    }]), FakeModel(reply))
+    assert "about one part of A Synthetic Retrieval Study: Results." in result["segments"][0]["text"]
+    assert "one dataset" not in result["transcript"]

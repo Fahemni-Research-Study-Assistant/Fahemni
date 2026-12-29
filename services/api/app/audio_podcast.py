@@ -40,6 +40,15 @@ class PodcastContract(BaseModel):
     model_config = ConfigDict(extra="forbid", str_strip_whitespace=True)
 
 
+class PodcastSlice(PodcastContract):
+    """A part of one stored page, as returned by /papers/{paper_id}/audio-source."""
+
+    page_number: int = Field(ge=1)
+    source_id: str = Field(min_length=1, max_length=200)
+    start_offset: int = Field(ge=0)
+    end_offset: int = Field(ge=1)
+
+
 class PodcastScriptRequest(PodcastContract):
     mode: PodcastMode
     focus: (
@@ -47,6 +56,18 @@ class PodcastScriptRequest(PodcastContract):
         | None
     ) = None
     duration_minutes: int = Field(default=5, ge=3, le=15)
+    # A podcast about one part of the paper; the whole paper when missing.
+    sources: list[PodcastSlice] | None = Field(default=None, min_length=1, max_length=500)
+    section: (
+        Annotated[str, StringConstraints(strip_whitespace=True, min_length=1, max_length=120)]
+        | None
+    ) = None
+
+    @model_validator(mode="after")
+    def section_has_sources(self):
+        if self.section and not self.sources:
+            raise ValueError("A section needs its sources.")
+        return self
 
 
 class DraftEvidence(PodcastContract):
@@ -119,6 +140,7 @@ class PodcastScriptResponse(PodcastContract):
     paper_id: str
     mode: PodcastMode
     title: str
+    section: str | None = Field(default=None, max_length=120)
     segments: list[PodcastSegment] = Field(min_length=4, max_length=30)
     transcript: str
     sources: list[PodcastSource] = Field(min_length=1, max_length=500)
@@ -841,9 +863,37 @@ def _write(model, request, facts, target, upper, char_budget, topic):
     return segments, "mixed" if quoted else "llm", warnings, prompts, sent, attempts
 
 
-def _topic(paper):
+def _topic(paper, section=None):
     title = " ".join(str(paper.get("title") or "").split())[:180].rstrip(".")
-    return title if len(title) >= 3 else "a research paper"
+    title = title if len(title) >= 3 else "a research paper"
+    if section is None:
+        return title
+    # "2.1 Methods" is announced as "Methods".
+    name = re.sub(r"^(?:\d+(?:\.\d+)*|[IVX]+)\.?\s+", "", " ".join(section.split())).rstrip(".:")
+    return f"one part of {title}: {name}"
+
+
+class PodcastSourceError(ValueError):
+    """The requested part does not belong to the stored paper."""
+
+
+def _part_of(passages, slices):
+    """Only the requested text of each page; `slice_start` keeps the offsets of the full page."""
+    pages = {(p["page_number"], str(p["source_id"])): p for p in passages}
+    parts, previous = [], None
+    for item in slices:
+        page = pages.get((item.page_number, item.source_id))
+        if page is None or not item.start_offset < item.end_offset <= len(page["text"]):
+            raise PodcastSourceError("The chosen part does not match the stored paper.")
+        if previous is not None and item.page_number <= previous:
+            raise PodcastSourceError("The chosen part must have one range per page, in order.")
+        previous = item.page_number
+        parts.append({
+            **page,
+            "text": page["text"][item.start_offset : item.end_offset],
+            "slice_start": item.start_offset,
+        })
+    return parts
 
 
 def build_podcast_script(
@@ -853,6 +903,8 @@ def build_podcast_script(
 ) -> dict:
     """Generate spoken sections and resolve their server-selected evidence to paper text."""
     paper_id = str(paper["paper_id"])
+    if request.sources:
+        paper = {**paper, "passages": _part_of(paper.get("passages", []), request.sources)}
     passages = _paper_passages(paper)
     char_budget = prompt_char_budget(model.num_ctx)
     started = time.perf_counter()
@@ -866,7 +918,7 @@ def build_podcast_script(
     target = request.duration_minutes * 150
     lower, upper = int(target * 0.75), int(target * 1.25)
     segments, strategy, diagnostics, prompts, sent, attempt = _write(
-        model, request, facts, target, upper, char_budget, _topic(paper)
+        model, request, facts, target, upper, char_budget, _topic(paper, request.section)
     )
     _validate_speakers(request.mode, segments)
     title = str(paper.get("title") or "").strip()[:180]
@@ -944,8 +996,8 @@ def build_podcast_script(
                 "passage_id": passage_id,
                 "page_number": int(passage["page_number"]),
                 "source_id": str(passage["source_id"]),
-                "start_offset": 0,
-                "end_offset": len(passage["text"]),
+                "start_offset": passage.get("slice_start", 0),
+                "end_offset": passage.get("slice_start", 0) + len(passage["text"]),
             }
         )
 
@@ -996,6 +1048,7 @@ def build_podcast_script(
         "paper_id": paper_id,
         "mode": request.mode,
         "title": draft.title,
+        "section": request.section,
         "segments": grounded_segments,
         "transcript": "\n".join(segment["text"] for segment in grounded_segments),
         "sources": source_refs,

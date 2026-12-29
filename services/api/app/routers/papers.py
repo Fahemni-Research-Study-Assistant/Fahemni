@@ -7,7 +7,7 @@ from sqlalchemy.exc import SQLAlchemyError
 from sqlalchemy.orm import Session
 
 from app.database import get_db
-from app.services.audio_source import map_audio_section, map_audio_selection
+from app.services.audio_source import list_sections, map_audio_section, map_audio_selection
 from app.services.paper_store import get_stored_paper, save_extracted_paper
 from app.services.pdf_extractor import extract_pdf
 from app.services.pdf_validator import MAX_FILE_SIZE, PDFValidationError
@@ -99,6 +99,12 @@ class SectionAudioSource(BaseModel):
     kind: Literal["section"]
     page_number: int = Field(strict=True, ge=1)
     heading_offset: int = Field(strict=True, ge=0)
+
+
+@router.get("/{paper_id}/sections")
+def read_sections(paper_id: UUID, db: Session = Depends(get_db)):
+    """Section headings found in the stored text; pass one to /audio-source to get its text."""
+    return list_sections(read_paper(paper_id, db)["passages"])
 
 
 @router.post("/{paper_id}/audio-source")

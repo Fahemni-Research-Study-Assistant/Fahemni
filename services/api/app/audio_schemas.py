@@ -40,8 +40,8 @@ class AudioWrite(Contract):
             raise ValueError("Only podcasts require podcast_mode.")
         metadata = dict(self.generation)
         if "podcast_script" in metadata:
-            if self.kind != "podcast" or self.source_kind != "paper":
-                raise ValueError("A saved podcast script requires a whole-paper podcast.")
+            if self.kind != "podcast":
+                raise ValueError("Only podcasts have a podcast script.")
             script = PodcastScriptResponse.model_validate(metadata.pop("podcast_script"))
             if script.mode != self.podcast_mode:
                 raise ValueError("Podcast mode does not match its script.")
