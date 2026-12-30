@@ -19,6 +19,7 @@ from datetime import timedelta
 from pathlib import Path
 from uuid import UUID, uuid4
 
+from app.accounts import skip_accounts
 from app.audio import dispatch
 from app.database import SessionLocal
 from app.main import app
@@ -49,6 +50,7 @@ def main():
     os.environ["AUDIO_FAKE_FAIL_FIRST"] = str(args.fail_first)
     os.environ.setdefault("AUDIO_RETRY_DELAY", "1")
 
+    skip_accounts(app)
     client = TestClient(app)
 
     def call(method, url, **kwargs):

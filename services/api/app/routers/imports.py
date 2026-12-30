@@ -5,6 +5,7 @@ from fastapi import APIRouter, File, HTTPException, UploadFile
 from pydantic import BaseModel, Field
 from redis.exceptions import RedisError
 
+from app.accounts import CurrentUser
 from app.services.import_progress import (
     create_import,
     get_import_progress,
@@ -48,9 +49,9 @@ def record_rejection(import_id: str, file_id: str):
 
 
 @router.post("", status_code=201)
-def create_import_session(request: CreateImportRequest):
+def create_import_session(request: CreateImportRequest, user: CurrentUser):
     try:
-        import_id = create_import(request.total)
+        import_id = create_import(request.total, user.user_id)
 
     except RedisError as exc:
         raise HTTPException(
@@ -68,6 +69,7 @@ def create_import_session(request: CreateImportRequest):
 @router.post("/{import_id}/files", status_code=202)
 async def upload_import_file(
     import_id: str,
+    user: CurrentUser,
     file: UploadFile = File(...),
 ):
     file_id = str(uuid4())
@@ -126,6 +128,7 @@ async def upload_import_file(
             import_id,
             file_id,
             filename=file.filename or "imported.pdf",
+            owner_id=str(user.user_id) if user.user_id else None,
             job_id=job_id,
         )
 

@@ -17,7 +17,7 @@ ROOT = Path(__file__).resolve().parents[2]
 INITIAL = "89d83822a3d7"
 MERGED = "e3140a190002"
 FIELDS = "f3140b190003"
-AUDIO = "a4190c190004"
+HEAD = "b5210c200005"
 
 
 def uid():
@@ -172,8 +172,10 @@ def test_populated_upgrade_downgrade_full_restore_and_fresh_schema(database, tmp
     legacy_schema = w5.schema_fingerprint(tools)
     migrate(source_url, "upgrade", "head")
     upgraded = w4.snapshot(tools)
-    assert w5.schema_fingerprint(tools)["alembic_revision"] == AUDIO
-    assert all(upgraded[key] == value for key, value in legacy.items() if key != "alembic_version")
+    assert w5.schema_fingerprint(tools)["alembic_revision"] == HEAD
+    # Accounts add an owner column to papers and collections.
+    changed = {"alembic_version", "papers", "collections"}
+    assert all(upgraded[key] == value for key, value in legacy.items() if key not in changed)
     migrate(source_url, "downgrade", FIELDS)
     assert w4.snapshot(tools) == legacy
     assert w5.schema_fingerprint(tools) == legacy_schema

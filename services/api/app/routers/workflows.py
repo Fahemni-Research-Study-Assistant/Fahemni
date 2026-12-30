@@ -5,6 +5,7 @@ from uuid import UUID
 from fastapi import APIRouter, HTTPException, Query, Response
 from sqlalchemy import select
 
+from app.accounts import CurrentUser, require_own_papers
 from app.models import Job
 from app.routers.study import StudyDB
 from app.services import workflow_store as store
@@ -33,24 +34,29 @@ from app.workflow_schemas import (
 router = APIRouter(tags=["Collections, extractions and checkpoints"])
 
 
+def collection_columns(record):
+    return store.columns(record, exclude=("owner_id",))
+
+
 @router.post("/collections", status_code=201)
-def create_collection(payload: CollectionWrite, db: StudyDB):
-    record = Collection(**payload.model_dump())
+def create_collection(payload: CollectionWrite, db: StudyDB, user: CurrentUser):
+    record = Collection(**payload.model_dump(), owner_id=user.user_id)
     db.add(record)
     db.flush()
-    result = store.columns(record)
+    result = collection_columns(record)
     db.commit()
     return result
 
 
 @router.get("/collections")
 def list_collections(
-    db: StudyDB, offset: int = Query(0, ge=0), limit: int = Query(100, ge=1, le=500)
+    db: StudyDB, user: CurrentUser, offset: int = Query(0, ge=0), limit: int = Query(100, ge=1, le=500)
 ):
     return [
-        store.columns(row)
+        collection_columns(row)
         for row in db.scalars(
             select(Collection)
+            .where(Collection.owner_id == user.user_id)
             .order_by(Collection.created_at, Collection.collection_id)
             .offset(offset)
             .limit(limit)
@@ -64,7 +70,7 @@ def collection_dict(db, record):
         .where(CollectionPaper.collection_id == record.collection_id)
         .order_by(CollectionPaper.paper_id)
     ).all()
-    return {**store.columns(record), "paper_ids": [row.paper_id for row in rows]}
+    return {**collection_columns(record), "paper_ids": [row.paper_id for row in rows]}
 
 
 @router.get("/collections/{collection_id}")
@@ -107,7 +113,8 @@ def delete_collection(collection_id: UUID, db: StudyDB, include_results: bool = 
 
 
 @router.post("/collections/{collection_id}/papers")
-def add_papers(collection_id: UUID, payload: MembersWrite, db: StudyDB):
+def add_papers(collection_id: UUID, payload: MembersWrite, db: StudyDB, user: CurrentUser):
+    require_own_papers(db, user, payload.paper_ids)
     store.add_members(db, collection_id, payload)
     result = collection_dict(db, store.require_collection(db, collection_id))
     db.commit()

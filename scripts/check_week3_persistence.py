@@ -13,6 +13,7 @@ from uuid import uuid4
 
 import httpx
 import pymupdf
+from api_sign_in import sign_in
 
 TEXTS = [
     "The model uses Dataset Alpha and reports an accuracy of 90 percent.",
@@ -296,6 +297,7 @@ def main():
         with httpx.Client(
             base_url=args.base_url.rstrip("/"), timeout=30, trust_env=False
         ) as client:
+            sign_in(client)
             {"seed": seed, "verify": verify, "resume": resume}[args.action](client, args.state)
     except (OSError, KeyError, TypeError, ValueError, StopIteration, httpx.HTTPError) as error:
         print(f"WEEK 3 CHECK FAILED: {error}", file=sys.stderr)

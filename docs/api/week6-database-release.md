@@ -18,7 +18,7 @@ logic, or existing CI workflows are changed.
 Current supplied application migration chain: `89d83822a3d7` (initial) →
 two branches and merge revisions → `e3140a190002` (merged Week 3) →
 `f3140b190003` (requested batch fields) →
-`a4190c190004` (audio records and sources; current candidate head).
+`a4190c190004` (audio records and sources; head until accounts were added; now `b5210c200005`, see [accounts](accounts.md)).
 The expected head is explicit; if a subsequent merged PR adds migrations,
 review the new revision chain and compatibility, update test fixtures if
 needed, and rerun the rehearsal. Do not invent or stamp a revision to make
@@ -147,7 +147,7 @@ or major version. This operation creates disposable databases on the selected
 server, so provision accordingly.
 
 ```powershell
-$head = "a4190c190004"  # Confirm against the actual candidate's Alembic head.
+$head = "b5210c200005"  # Confirm against the actual candidate's Alembic head.
 $runDir = Join-Path $privateRoot ("rehearsal-" + [guid]::NewGuid().ToString("N"))
 & $py -m scripts.week6_release --container $container --backup $backup --output $runDir --expected-head $head
 if ($LASTEXITCODE -ne 0) { throw "Rehearsal blocked; inspect private rehearsal.json." }

@@ -3,7 +3,7 @@ import pytest
 
 from scripts import week6_release as release
 
-HEAD = "a4190c190004"
+HEAD = "b5210c200005"
 LEGACY = "e3140a190002"
 
 

@@ -12,6 +12,7 @@ from pathlib import Path
 
 import httpx
 import pymupdf
+from api_sign_in import sign_in
 
 TEXT = "A derivative describes change. A gradient points toward increasing loss."
 
@@ -192,6 +193,7 @@ def main():
         with httpx.Client(
             base_url=args.base_url.rstrip("/"), timeout=30, trust_env=False
         ) as client:
+            sign_in(client)
             (seed if args.action == "seed" else verify)(client, args.state)
     except (OSError, KeyError, TypeError, ValueError, StopIteration, httpx.HTTPError) as error:
         print(f"WEEK 2 CHECK FAILED: {error}", file=sys.stderr)

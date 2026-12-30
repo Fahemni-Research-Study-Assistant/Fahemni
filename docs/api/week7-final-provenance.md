@@ -84,7 +84,7 @@ direct TCP address. The command is read-only (repeatable-read transaction
 with statement timeout) and checks the exact candidate migration head.
 
 ```powershell
-& $py -m scripts.week7_provenance --expected-head a4190c190004
+& $py -m scripts.week7_provenance --expected-head b5210c200005
 if ($LASTEXITCODE -ne 0) { throw "Provenance verification blocked; hold release." }
 ```
 

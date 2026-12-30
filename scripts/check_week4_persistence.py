@@ -16,6 +16,7 @@ from uuid import uuid4
 
 import httpx
 import pymupdf
+from api_sign_in import sign_in
 
 
 def digest(value):
@@ -171,13 +172,16 @@ def resume(client, path):
 @contextmanager
 def api_client(args):
     if args.local_app:
+        from app.accounts import skip_accounts
         from app.main import app
         from fastapi.testclient import TestClient
 
+        skip_accounts(app)
         with TestClient(app) as client:
             yield client
     else:
         with httpx.Client(base_url=args.base_url, timeout=60) as client:
+            sign_in(client)
             yield client
 
 

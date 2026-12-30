@@ -19,6 +19,7 @@ import time
 from pathlib import Path
 from uuid import uuid4
 
+from app.accounts import skip_accounts
 from app.extraction.worker import run_extraction_job
 from app.llm.chat_model import ExtractionModel
 from app.main import app
@@ -51,6 +52,7 @@ def main():
     fields = [{"field_id": k, "description": v}
               for k, v in (args.field or DEFAULT_FIELDS.items())]
 
+    skip_accounts(app)
     client = TestClient(app)
 
     def call(method, url, **kwargs):

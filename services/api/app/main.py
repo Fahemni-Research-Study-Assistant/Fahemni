@@ -1,7 +1,8 @@
-from fastapi import FastAPI
+from fastapi import Depends, FastAPI
 from fastapi.middleware.cors import CORSMiddleware
 from fastapi.responses import JSONResponse
 
+from app.accounts import require_access
 from app.monitoring import (
     MonitoringMiddleware,
     configure_request_logging,
@@ -10,11 +11,13 @@ from app.monitoring import (
 from app.readiness import readiness_status
 from app.routers.audio_jobs import router as audio_jobs_router
 from app.routers.audio_records import router as audio_records_router
+from app.routers.auth import router as auth_router
 from app.routers.concepts import router as concepts_router
 from app.routers.extraction_runs import router as extraction_runs_router
 from app.routers.general_study import router as general_study_router
 from app.routers.imports import router as imports_router
 from app.routers.jargon import router as jargon_router
+from app.routers.library import router as library_router
 from app.routers.paper_chat import router as paper_chat_router
 from app.routers.paper_lookup import router as lookup_router
 from app.routers.papers import router as papers_router
@@ -41,21 +44,27 @@ app.add_middleware(
     allow_headers=["Content-Type", "Authorization"],
 )
 
-app.include_router(imports_router)
-app.include_router(lookup_router)
-app.include_router(papers_router)
-app.include_router(concepts_router)
-app.include_router(rag_router)
-app.include_router(study_router)
-app.include_router(paper_chat_router)
-app.include_router(jargon_router)
-app.include_router(general_study_router)
-app.include_router(workflows_router)
-app.include_router(extraction_runs_router)
-app.include_router(audio_records_router)
-app.include_router(podcast_router)
-app.include_router(podcast_questions_router)
-app.include_router(audio_jobs_router)
+app.include_router(auth_router)
+# Everything else needs an account, and shows only the records of that account.
+for private_router in (
+    imports_router,
+    lookup_router,
+    papers_router,
+    library_router,
+    concepts_router,
+    rag_router,
+    study_router,
+    paper_chat_router,
+    jargon_router,
+    general_study_router,
+    workflows_router,
+    extraction_runs_router,
+    audio_records_router,
+    podcast_router,
+    podcast_questions_router,
+    audio_jobs_router,
+):
+    app.include_router(private_router, dependencies=[Depends(require_access)])
 
 
 @app.get("/health", tags=["Health"])

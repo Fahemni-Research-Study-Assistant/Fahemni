@@ -76,6 +76,7 @@ def check_services(quick: bool) -> dict:
 
 def check_user_flow(quick: bool) -> list[dict]:
     """What a student does: upload, start a batch, watch it, read the results and the map."""
+    from app.accounts import skip_accounts
     from app.extraction import dispatch
     from app.extraction.evaluation import evaluate, summarize
     from app.main import app
@@ -83,6 +84,7 @@ def check_user_flow(quick: bool) -> list[dict]:
 
     os.environ["EXTRACTION_QUEUE"] = f"acceptance-{uuid4().hex}"  # never the app's own queue
     run, numbers, cid, workers, checks = uuid4().hex[:8], {}, None, [], []
+    skip_accounts(app)
     with TestClient(app) as client:
         def call(method, url, **kwargs):
             response = client.request(method, url, **kwargs)

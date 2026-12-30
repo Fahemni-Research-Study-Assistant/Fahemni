@@ -18,7 +18,7 @@ from scripts import week7_artifacts as artifacts
 from scripts import week7_handoff as handoff
 from scripts import week7_provenance as provenance
 
-HEAD = "a4190c190004"
+HEAD = "b5210c200005"
 
 
 @pytest.fixture
@@ -59,6 +59,7 @@ def database(tmp_path):
 def client_for(url):
     # Use production routers and services, without full app's inference/Redis imports.
     # Override the actual dependency with fresh sessions bound only to a disposable DB.
+    from app.accounts import skip_accounts
     from app.database import get_db
     from app.routers import audio_records, papers, study, workflows
     from fastapi import FastAPI
@@ -74,6 +75,7 @@ def client_for(url):
             yield session
 
     app.dependency_overrides[get_db] = db
+    skip_accounts(app)  # these checks are about stored records, not accounts
     try:
         with TestClient(app) as client:
             yield client

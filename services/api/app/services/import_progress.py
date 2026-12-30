@@ -6,7 +6,7 @@ from app.services.redis_client import get_redis
 IMPORT_TTL = 24 * 60 * 60
 
 
-def create_import(total: int) -> str:
+def create_import(total: int, owner_id=None) -> str:
     """Create a new import session."""
     if total <= 0:
         raise ValueError("Total must be positive")
@@ -24,6 +24,7 @@ def create_import(total: int) -> str:
             "duplicates": 0,
             "failed": 0,
             "rejected": 0,
+            **({"owner": str(owner_id)} if owner_id else {}),
             },
     )
     redis.expire(key, IMPORT_TTL)
@@ -31,6 +32,12 @@ def create_import(total: int) -> str:
     return import_id
 
 
+
+
+def import_owner(import_id: str) -> str | None:
+    """The user who started an import; None for an unknown import."""
+    owner = get_redis().hget(f"import:{import_id}", "owner")
+    return owner.decode() if owner else None
 
 
 def get_import_progress(import_id: str) -> dict:

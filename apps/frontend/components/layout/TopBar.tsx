@@ -2,11 +2,12 @@
 "use client";
 
 import Link from "next/link";
+
+import AccountMenu from "../account/AccountMenu";
 import { usePathname } from "next/navigation";
 import {
   ChevronRight,
   House,
-  Sprout,
 } from "lucide-react";
 
 export default function TopBar() {
@@ -36,10 +37,7 @@ export default function TopBar() {
         </span>
       </nav>
 
-      <div className="fa-topbar-brand">
-        <Sprout size={19} strokeWidth={1.6} aria-hidden="true" />
-        <span>Fahemni Research Studio</span>
-      </div>
+      <AccountMenu />
     </header>
   );
 }
