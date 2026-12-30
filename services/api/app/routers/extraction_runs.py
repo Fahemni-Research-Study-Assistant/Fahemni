@@ -1,4 +1,4 @@
-"""Run, retry and follow extraction batches (Week 3, Rama, #13).
+"""Run, stop, retry and follow extraction batches (Week 3, Rama, #13).
 
 Batches and their per-paper jobs are created through Salma's
 POST /collections/{collection_id}/batches. These endpoints start the work on the
@@ -94,6 +94,15 @@ def retry_failed(collection_id: UUID, batch_id: UUID, db: StudyDB):
     rq_ids = _enqueue(retried)
     return {"batch_id": str(batch_id), "retried": [str(j) for j, _ in retried],
             "rq_job_ids": rq_ids}
+
+
+@router.post("/collections/{collection_id}/batches/{batch_id}/stop")
+def stop_batch(collection_id: UUID, batch_id: UUID, db: StudyDB):
+    """Cancel the papers that are not being read yet. Answers that exist are kept."""
+    batch = _batch(db, collection_id, batch_id)
+    cancelled = store.stop_batch(db, batch)
+    db.commit()
+    return {"batch_id": str(batch_id), "cancelled": [str(p) for p in cancelled]}
 
 
 @router.get("/collections/{collection_id}/batches/{batch_id}/progress")

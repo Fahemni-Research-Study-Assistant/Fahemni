@@ -24,7 +24,7 @@ POST /papers/{paper_id}/concept-graph
 
 POST /collections/{collection_id}/batches/{batch_id}/run
 - Enqueues the batch's waiting papers on the extraction worker (safe to repeat)
-- POST .../retry-failed re-queues failed papers; GET .../progress reports counts and per-paper state
+- POST .../stop cancels waiting papers; POST .../retry-failed re-queues failed papers; GET .../progress reports counts and per-paper state
 - Owner: Rama
 - Details: docs/api/batch-extraction.md
 

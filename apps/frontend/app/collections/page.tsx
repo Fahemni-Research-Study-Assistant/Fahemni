@@ -349,6 +349,8 @@ export default function CollectionsPage() {
 }
 
 function CollectionView({ id }: { id: string }) {
+  const { ask, dialog } = useConfirm();
+
   const [detail, setDetail] =
     useState<Detail | null>(null);
 
@@ -742,6 +744,46 @@ function CollectionView({ id }: { id: string }) {
     });
   }
 
+  // Cancel the papers that nobody is reading yet.
+  async function stopBatch() {
+    if (
+      !attached ||
+      !batch ||
+      !(await ask({
+        title: 'Stop the extraction?',
+        message: batch.counts.started
+          ? 'The paper being read now will finish. The waiting papers will not be read.'
+          : 'The waiting papers will not be read.',
+        kept: 'all papers, and the answers found so far. You can start again later.',
+        confirmLabel: 'Stop extraction',
+        cancelLabel: 'Keep reading',
+        tone: 'warning',
+      }))
+    ) {
+      return;
+    }
+
+    await action(async () => {
+      const { cancelled } = await api<{ cancelled: string[] }>(
+        batchPath(id, attached) + '/stop',
+        { method: 'POST' }
+      );
+
+      if (cancelled.length >= batch.total) {
+        // Nothing was read, so nothing of this extraction is left.
+        setAttached('');
+        setBatch(null);
+        rememberBatch(id, '');
+      }
+
+      setNotice(
+        cancelled.length
+          ? `Stopped. ${cancelled.length} paper(s) will not be read.`
+          : 'There was nothing left to stop.'
+      );
+    });
+  }
+
   // Reset and dispatch failed papers through the worker endpoint.
   async function retryFailed() {
     if (!attached) return;
@@ -809,6 +851,8 @@ function CollectionView({ id }: { id: string }) {
 
   return (
     <div className="space-y-3">
+      {dialog}
+
       {error && (
         <p
           role="alert"
@@ -1087,6 +1131,16 @@ function CollectionView({ id }: { id: string }) {
                   }
                 >
                   Resume extraction
+                </button>
+              )}
+
+              {attached && !!batch?.counts.queued && (
+                <button
+                  className={secondary}
+                  disabled={busy}
+                  onClick={() => void stopBatch()}
+                >
+                  Stop extraction
                 </button>
               )}
 

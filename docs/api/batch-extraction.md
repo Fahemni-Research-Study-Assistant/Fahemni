@@ -24,6 +24,7 @@ RQ worker, per paper:
   on error: fail; transient errors (Ollama down, bad JSON) go straight back to queued
 GET  /collections/{cid}/batches/{bid}/progress (Rama)  counts, % done, per-paper state
 POST /collections/{cid}/batches/{bid}/retry-failed     re-queue failed papers only
+POST /collections/{cid}/batches/{bid}/stop             cancel the papers that are not being read yet
 GET  /collections/{cid}/extractions          (Salma)  results for the comparison table
 PUT  /extractions/{eid}/fields/{fid}         (Salma)  accept or correct a value (history kept)
 ```
@@ -35,7 +36,7 @@ PUT  /extractions/{eid}/fields/{fid}         (Salma)  accept or correct a value 
 | `app/extraction/builder.py` | First method: grounding, value check, experiment numbering, coverage of every field |
 | `app/extraction/worker.py` | RQ job: claim, checkpoint, heartbeat, complete, fail, retry |
 | `app/extraction/dispatch.py` | Puts jobs on the RQ queue |
-| `app/routers/extraction_runs.py` | run, retry-failed, progress endpoints |
+| `app/routers/extraction_runs.py` | run, stop, retry-failed, progress endpoints |
 | `scripts/batch_extraction_demo.py` | End-to-end demo on any PDFs (no Redis needed) |
 
 Reused from Week 2: `app/llm/ollama.py` (model client), `app/concepts/grounding.py`
@@ -78,6 +79,12 @@ Moves failed papers back to queued and enqueues them; finished papers are never 
 | 409 | Batch without requested fields (created before #57) |
 | 422 | Batch with more than 8 fields (`run` and `retry-failed`); create a smaller batch |
 | 503 | Redis unavailable; nothing is lost, call run again |
+
+### Stop — `POST /collections/{cid}/batches/{bid}/stop`
+Cancels the waiting papers: `{"batch_id": "…", "cancelled": ["paper id", …]}`. The paper being
+read finishes and its answers are kept, like all earlier ones. A cancelled paper has no job any
+more, so it can be removed or read again with other fields. When every paper of the batch was
+cancelled, the batch is deleted too and answers 404. Safe to repeat.
 
 ## Result format
 

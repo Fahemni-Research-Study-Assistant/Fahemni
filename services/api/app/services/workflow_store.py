@@ -315,6 +315,41 @@ def validate_requested_output(fields, extraction):
         )
 
 
+def stop_batch(db, batch):
+    """Forget the papers of a batch that nobody is reading. Returns their paper IDs.
+
+    A paper that is being read is left alone, and so are finished and failed ones. The
+    others have no result, so without their job they can be read again or removed. An
+    RQ message for a deleted job is skipped by the worker.
+    """
+    waiting = db.execute(
+        select(Job.job_id, Job.paper_id)
+        .join(WorkflowJob, Job.job_id == WorkflowJob.job_id)
+        .where(
+            WorkflowJob.batch_id == batch.batch_id,
+            or_(
+                Job.status == "queued",
+                # Its worker died.
+                (Job.status == "started") & (WorkflowJob.lease_expires_at <= now(db)),
+            ),
+        )
+        .order_by(Job.job_id)
+        # A locked job is being claimed at this moment. Waiting for it could deadlock.
+        .with_for_update(skip_locked=True)
+    ).all()
+    job_ids = [job_id for job_id, _ in waiting]
+    for model in (WorkflowJob, Job):
+        db.execute(
+            delete(model)
+            .where(model.job_id.in_(job_ids))
+            .execution_options(synchronize_session=False)
+        )
+    if db.scalar(select(WorkflowJob.job_id).where(WorkflowJob.batch_id == batch.batch_id).limit(1)) is None:
+        db.delete(batch)  # nothing of it is left
+    db.flush()
+    return [paper_id for _, paper_id in waiting]
+
+
 def job_dict(db, job, workflow, *, token=False):
     value = {
         **columns(job),
