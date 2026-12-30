@@ -114,6 +114,8 @@ test('a paper is deleted only after a confirmation that names what is lost', asy
   await page.getByRole('button', { name: 'Delete my-study.pdf' }).click();
   const dialog = page.getByRole('dialog', { name: 'Delete "my-study.pdf"?' });
   await expect(dialog).toContainText('Leaf papers');
+  // Half-transparent text fails the contrast check, so wait until the dialog has faded in.
+  await dialog.evaluate(element => Promise.all(element.getAnimations({ subtree: true }).map(animation => animation.finished)));
   const result = await new AxeBuilder({ page }).withTags(['wcag2a', 'wcag2aa', 'wcag21a', 'wcag21aa', 'wcag22aa']).analyze();
   expect(result.violations.map(v => v.id)).toEqual([]);
   await dialog.getByRole('button', { name: 'Cancel' }).click();
