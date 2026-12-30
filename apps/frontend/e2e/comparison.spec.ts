@@ -91,3 +91,48 @@ test('Resume is offered only when no paper is being read', async ({ page }) => {
   await expect(page.getByText('Extraction started for 2 paper(s).')).toBeVisible();
   expect(runs).toBe(1);
 });
+
+test('Stop asks first, then only the paper being read goes on', async ({ page }) => {
+  let started = 1;
+  let queued = 1;
+  let stops = 0;
+  await page.addInitScript(() => { if (!sessionStorage.getItem('seen')) localStorage.setItem('fahemni:collection-batch:c1', 'b1'); sessionStorage.setItem('seen', '1'); });
+  await page.route('**/backend/collections/c1/batches/b1', route => started + queued === 0
+    ? route.fulfill({ status: 404, json: { detail: 'Record not found.' } })
+    : route.fulfill({ json: {
+      batch_id: 'b1', total: started + queued, counts: { queued, started, finished: 0, failed: 0 },
+      jobs: ['p1', 'p2'].slice(0, started + queued).map((paper_id, i) => ({ job_id: `j${i}`, paper_id, status: i < started ? 'started' : 'queued', revision: 1, error_message: null })) } }));
+  await page.route('**/backend/collections/c1/batches/b1/stop', async route => {
+    stops++;
+    const cancelled = ['p1', 'p2'].slice(started, started + queued);
+    queued = 0;
+    await route.fulfill({ json: { batch_id: 'b1', cancelled } });
+  });
+
+  await page.goto('/collections');
+  const stop = page.getByRole('main').getByRole('button', { name: 'Stop extraction' });
+  await stop.click();
+  const dialog = page.getByRole('dialog', { name: 'Stop the extraction?' });
+  await expect(dialog).toContainText('The paper being read now will finish.');
+  await dialog.getByRole('button', { name: 'Keep reading' }).click();
+  await expect(dialog).toHaveCount(0);
+  expect(stops).toBe(0);
+
+  await stop.click();
+  await dialog.getByRole('button', { name: 'Stop extraction' }).click();
+  await expect(page.getByText('Stopped. 1 paper(s) will not be read.')).toBeVisible();
+  await expect(page.getByText('two.pdf: Waiting')).toHaveCount(0);
+  await expect(page.getByText('one.pdf: Reading')).toBeVisible();
+  await expect(stop).toHaveCount(0);
+
+  // Nothing was read yet: the form comes back.
+  started = 0;
+  queued = 2;
+  await page.reload();
+  await stop.click();
+  await dialog.getByRole('button', { name: 'Stop extraction' }).click();
+  await expect(page.getByText('Stopped. 2 paper(s) will not be read.')).toBeVisible();
+  await expect(page.getByLabel('Column 1 name')).toBeVisible();
+  await expect(page.getByRole('main').getByRole('alert')).toHaveCount(0);
+  expect(stops).toBe(2);
+});

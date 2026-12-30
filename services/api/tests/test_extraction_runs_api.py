@@ -1,11 +1,12 @@
 """Run / retry / progress endpoints (queue faked, no Redis)."""
 
+from datetime import UTC, datetime
 from uuid import UUID, uuid4
 
 import pytest
 from app.extraction import dispatch
 from app.extraction.builder import MAX_FIELDS
-from app.workflow_models import BatchRun
+from app.workflow_models import BatchRun, WorkflowJob
 from redis.exceptions import ConnectionError as RedisConnectionError
 from test_extraction_worker import FakeModel, batch, run, session  # noqa: F401
 
@@ -105,3 +106,47 @@ def test_legacy_batch_over_the_field_limit_is_rejected(client, batch, queue, ses
     outcome = run(big, "gamma", model, session)
     assert outcome["status"] == "failed" and f"at most {MAX_FIELDS}" in outcome["error"]
     assert model.calls == []
+
+
+def test_stop_cancels_waiting_papers_and_keeps_answers(client, batch, queue, session):  # noqa: F811
+    run(batch, "gamma", FakeModel(), session)  # finished
+    papers = {j["job_id"]: j["paper_id"] for j in client.get(url(batch, "")[:-1]).json()["jobs"]}
+    reading = batch["jobs"]["broken"]
+    assert client.post(f"/workflow-jobs/{reading}/claim", json={}).status_code == 200
+    waiting = next(job for key, job in batch["jobs"].items() if key not in ("gamma", "broken"))
+
+    response = client.post(url(batch, "stop"))
+    assert response.status_code == 200, response.text
+    assert response.json()["cancelled"] == [papers[waiting]]
+    counts = client.get(url(batch, "progress")).json()["counts"]
+    assert counts == {"queued": 0, "started": 1, "finished": 1, "failed": 0}
+    assert client.post(url(batch, "stop")).json()["cancelled"] == []  # safe to repeat
+
+    # The message that still waits in Redis does nothing.
+    left = [key for key, job in batch["jobs"].items() if job == waiting][0]
+    assert run(batch, left, FakeModel(), session)["status"] == "skipped"
+    # The cancelled paper is free: it can be read with other columns, or removed.
+    members = f"/collections/{batch['collection_id']}/papers"
+    again = {"request_key": uuid4().hex, "paper_ids": [papers[waiting]],
+             "fields": [{"field_id": "other", "description": "Another column"}]}
+    created = client.post(f"/collections/{batch['collection_id']}/batches", json=again)
+    assert created.status_code == 201, created.text
+    second = {**batch, "batch_id": created.json()["batch_id"]}
+    assert client.post(url(second, "stop")).json()["cancelled"] == [papers[waiting]]
+    assert client.get(url(second, "progress")).status_code == 404  # nothing of it is left
+    assert client.delete(f"{members}/{papers[waiting]}").status_code == 204
+    assert client.delete(f"{members}/{papers[reading]}").status_code == 409
+
+
+def test_stop_cancels_a_paper_whose_worker_died(client, batch, queue, db):  # noqa: F811
+    job_id = batch["jobs"]["gamma"]
+    assert client.post(f"/workflow-jobs/{job_id}/claim", json={}).status_code == 200
+    db.get(WorkflowJob, UUID(job_id)).lease_expires_at = datetime(2020, 1, 1, tzinfo=UTC)
+    db.commit()
+    assert len(client.post(url(batch, "stop")).json()["cancelled"]) == 3
+
+
+def test_stop_checks_the_collection(client, batch):  # noqa: F811
+    other = client.post("/collections", json={"name": "Other"}).json()["collection_id"]
+    assert client.post(url({**batch, "collection_id": other}, "stop")).status_code == 404
+    assert client.get(url(batch, "progress")).json()["total"] == 3
