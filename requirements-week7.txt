@@ -3,3 +3,6 @@
 fastapi>=0.115,<1
 httpx>=0.27,<1
 python-multipart>=0.0.20,<1
+# Imported by the account checks of the routers; no Redis server is needed.
+redis>=5,<7
+rq>=2,<3
