@@ -21,7 +21,20 @@ function memory() {
   const saved = new Map();
   return { saved, getItem: key => saved.get(key) ?? null, setItem: (key, value) => saved.set(key, value), removeItem: key => saved.delete(key) };
 }
-function render(props, api, cutEquation, localStorage = memory()) {
+// The part of the server that keeps chats. `limit` is the longest chat it takes.
+function account(chats = {}, limit = Infinity) {
+  const server = { chats, down: false, fetch: async (url, options) => {
+    if (server.down) return reply({}, 503);
+    const id = url.match(/papers\/(.+)\/saved-chat$/)[1];
+    if (options.method !== 'PUT') return reply({ messages: chats[id] ?? [] });
+    if (options.body.length > limit) return reply({}, 413);
+    chats[id] = JSON.parse(options.body).messages;
+    return reply(null, 204);
+  } };
+  return server;
+}
+const tick = () => new Promise(resolve => setTimeout(resolve, 5));
+function render(props, api, cutEquation, server = account()) {
   const slots = [], refs = [], started = new Set();
   let state = 0, ref = 0, effect = 0;
   const React = {
@@ -35,7 +48,7 @@ function render(props, api, cutEquation, localStorage = memory()) {
   };
   const jsx = (type, props) => typeof type === 'function' ? type(props) : { type, props };
   const Chat = load('components/StudyChat.tsx', {
-    react: React, 'lucide-react': { ArrowUp: 'svg', MessageCircle: 'svg' }, 'react/jsx-runtime': { jsx, jsxs: jsx }, '../chatApi': api, '../chatStorage': load('chatStorage.ts', {}, { localStorage }),
+    react: React, 'lucide-react': { ArrowUp: 'svg', MessageCircle: 'svg' }, 'react/jsx-runtime': { jsx, jsxs: jsx }, '../chatApi': api, '../chatStorage': load('chatStorage.ts', {}, { localStorage: memory(), fetch: server.fetch }),
     '../equation': equation, './AnswerText': { default: ({ text }) => text }, './PDFViewer': { cutEquation },
   }).default;
   const walk = node => Array.isArray(node) ? node.flatMap(walk) : node?.props ? [node, ...walk(node.props.children)] : [];
@@ -47,6 +60,8 @@ function render(props, api, cutEquation, localStorage = memory()) {
     page: () => text(nodes()[0]),
     type: value => box().onChange({ target: { value } }),
     async key(event = {}) {
+      nodes(); // the first look starts loading the saved chat
+      await tick();
       let prevented = false;
       box().onKeyDown({ key: 'Enter', nativeEvent: {}, preventDefault: () => { prevented = true; }, ...event });
       await new Promise(resolve => setImmediate(resolve));
@@ -206,34 +221,61 @@ test('the picture is sent without its data URL prefix', async () => {
 });
 
 test('the chat of a paper is still there when the paper is opened again', async () => {
-  const storage = memory(), sent = [];
+  const server = account(), sent = [];
   const api = { askPaper: async (id, question, messages) => { sent.push(messages.length); return { kind: 'paper', answered: true, text: `Re: ${question}`, sources: [], equations: [] }; } };
-  const open = paperId => render({ paperId }, api, undefined, storage);
-  const first = open('a');
+  const open = async paperId => { const chat = render({ paperId }, api, undefined, server); chat.page(); await tick(); return chat; };
+  const first = await open('a');
   first.type('One');
   await first.key();
-  assert.ok(!open('b').page().includes('One')); // another paper has its own chat
-  const again = open('a');
+  assert.ok(!(await open('b')).page().includes('One')); // another paper has its own chat
+  const again = await open('a');
   assert.match(again.page(), /One.*Re: One/s);
   again.type('Two');
   await again.key();
   assert.deepEqual(sent, [0, 1]); // the restored chat is also the context of a follow-up
-  assert.match(open('a').page(), /Re: One.*Re: Two/s);
+  assert.match((await open('a')).page(), /Re: One.*Re: Two/s);
   again.button('Clear chat').props.onClick();
-  assert.equal(storage.saved.size, 0);
-  assert.ok(!open('a').page().includes('One'));
+  await tick();
+  assert.deepEqual(server.chats.a, []);
+  assert.ok(!(await open('a')).page().includes('One'));
 });
 
-test('damaged or full storage never breaks the chat', () => {
-  const broken = load('chatStorage.ts', {}, { localStorage: { getItem: () => '{"not": "a list"', setItem() { throw new Error('full'); }, removeItem() {} } });
-  assert.deepEqual(plain(broken.loadChat('a')), []);
-  const message = { id: 0, question: 'q', answer: { kind: 'equation', answered: true, text: 't', sources: [], equations: [], picture: { label: '5', page: 4, url: 'x'.repeat(50) } } };
-  broken.saveChat('a', [message]);
-  const storage = memory(), store = storage.setItem;
-  storage.setItem = (key, value) => { if (value.includes('xxx')) throw new Error('full'); store(key, value); };
-  const small = load('chatStorage.ts', {}, { localStorage: storage });
-  small.saveChat('a', [message]);
-  assert.equal(small.loadChat('a')[0].answer.text, 't'); // the text survives without its picture
-  storage.saved.set('fahemni-chat:a', '[null, {"id": 1}]');
-  assert.deepEqual(plain(small.loadChat('a')), []);
+test('a chat that could not be loaded is never replaced by a new one', async () => {
+  const old = [{ id: 0, question: 'Old', answer: { kind: 'paper', answered: true, text: 'Kept', sources: [], equations: [] } }];
+  const server = account({ a: old });
+  server.down = true;
+  const chat = render({ paperId: 'a' }, { askPaper: async () => ({ kind: 'paper', answered: true, text: 'New', sources: [], equations: [] }) }, undefined, server);
+  chat.type('Question');
+  await chat.key();
+  assert.match(chat.page(), /could not be loaded, so new messages are not saved/);
+  server.down = false;
+  chat.type('Another');
+  await chat.key();
+  await tick();
+  assert.match(chat.page(), /New/);
+  assert.equal(server.chats.a, old);
+});
+
+test('a chat from before accounts moves from the browser to the account', async () => {
+  const message = { id: 0, question: 'q', answer: { kind: 'paper', answered: true, text: 't', sources: [], equations: [] } };
+  const storage = memory(), server = account();
+  storage.setItem('fahemni-chat:a', JSON.stringify([message]));
+  storage.setItem('fahemni-chat:b', '{"not": "a list"');
+  const saved = load('chatStorage.ts', {}, { localStorage: storage, fetch: server.fetch });
+  assert.equal((await saved.loadChat('a'))[0].answer.text, 't');
+  assert.equal(server.chats.a.length, 1);
+  assert.equal(storage.getItem('fahemni-chat:a'), null);
+  assert.deepEqual(plain(await saved.loadChat('b')), []); // a damaged entry does no harm
+  server.chats.a = [null, { id: 1 }];
+  assert.deepEqual(plain(await saved.loadChat('a')), []);
+});
+
+test('a chat that is too long is saved without its pictures', async () => {
+  const server = account({}, 300);
+  const saved = load('chatStorage.ts', {}, { localStorage: memory(), fetch: server.fetch });
+  await saved.saveChat('a', [{ id: 0, question: 'q', answer: { kind: 'equation', answered: true, text: 't', sources: [], equations: [], picture: { label: '5', page: 4, url: 'x'.repeat(500) } } }]);
+  assert.equal(server.chats.a[0].answer.text, 't');
+  assert.equal(server.chats.a[0].answer.picture, undefined);
+  server.down = true;
+  await assert.rejects(saved.saveChat('a', []), /Unable to save/);
 });

@@ -325,12 +325,38 @@ button:disabled {
   color: var(--fa-navy);
 }
 
-.fa-topbar-brand {
+.fa-account {
   display: flex;
   align-items: center;
-  gap: 8px;
+  justify-content: flex-end;
+  flex-wrap: wrap;
+  gap: 6px 14px;
+  min-width: 0;
   color: var(--fa-blue);
   font-size: 12px;
+}
+
+.fa-account-name {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  max-width: 180px;
+  font-weight: 600;
+}
+
+.fa-account-leave {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  min-height: 28px;
+  text-decoration: underline;
+}
+
+.fa-login {
+  display: grid;
+  place-items: center;
+  min-height: 100vh;
+  padding: 16px;
 }
 
 /* ========================================
@@ -635,10 +661,6 @@ button:disabled {
 
   .fa-sidebar-divider {
     margin: 12px 4px;
-  }
-
-  .fa-topbar-brand {
-    display: none;
   }
 
   .fa-feature-grid {

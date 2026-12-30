@@ -1,6 +1,7 @@
 [tool.pytest.ini_options]
 testpaths = ["tests/unit"]
 pythonpath = [".", "services/api"]
+markers = ["accounts: signs in for real instead of skipping accounts"]
 
 [tool.ruff]
 target-version = "py311"

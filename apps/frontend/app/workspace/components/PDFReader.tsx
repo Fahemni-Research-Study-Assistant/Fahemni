@@ -1,10 +1,12 @@
 "use client";
 
-import { useEffect, useRef, useState } from "react";
+import { useEffect, useEffectEvent, useRef, useState } from "react";
 import dynamic from "next/dynamic";
 import type { NoteDraft } from "../notesApi";
 import { FileText, BookOpen, Upload } from "lucide-react";
 import type { AudioSelection } from "../audioSelection";
+import { lastPage, rememberPage } from "../lastPaper";
+import { loadPdf } from "../papersApi";
 
 const PDFViewer = dynamic(
   () => import("./PDFViewer"),
@@ -32,7 +34,9 @@ interface PDFReaderProps {
   onSaveNote: (note: NoteDraft) => Promise<void>;
   onClearNotes: () => void;
   paperId: string | null;
-  onPaperChange: (id: string, fileUrl: string) => void;
+  /** A paper from My papers to show; a new object each time it is asked for. */
+  saved: { id: string; name: string } | null;
+  onPaperChange: (id: string, fileUrl: string | null) => void;
   onAudioSelection: (selection: AudioSelection) => void;
   onExplainTerm: (term: string) => void;
   explaining: boolean;
@@ -48,12 +52,13 @@ export default function PDFReader({
   onSaveNote,
   onClearNotes,
   paperId,
+  saved,
   onPaperChange,
   onAudioSelection,
   onExplainTerm,
   explaining,
 }: PDFReaderProps) {
-  const [file, setFile] = useState<File | null>(null);
+  const [file, setFile] = useState<{ name: string } | null>(null);
   const [fileUrl, setFileUrl] = useState<string | null>(null);
 
   const [numPages, setNumPages] = useState(0);
@@ -65,6 +70,7 @@ export default function PDFReader({
   const requestRef = useRef<AbortController | null>(null);
   const [loadError, setLoadError] = useState<string | null>(null);
   const [pending, setPending] = useState<{ file: File; url: string } | null>(null);
+  const [opening, setOpening] = useState<string | null>(null);
   const pendingRef = useRef<string | null>(null);
   const [copyMessage, setCopyMessage] = useState("");
   const messageTimer = useRef<ReturnType<typeof setTimeout> | undefined>(undefined);
@@ -113,6 +119,7 @@ export default function PDFReader({
       pendingRef.current = null;
     }
     setPending(null);
+    setOpening(null);
     setUploadError(null);
     setLoadError(null);
     setApiError(null);
@@ -194,14 +201,8 @@ export default function PDFReader({
     pendingRef.current = null;
   }, []);
 
-  function commitReplacement(candidate: { file: File; url: string }, numPages: number, storedPaperId: string) {
-    if (pendingRef.current !== candidate.url) return;
-    pendingRef.current = null;
-    setPending(null);
-    setFile(candidate.file);
-    setFileUrl(candidate.url);
-    setNumPages(numPages);
-    setPageNumber(1);
+  function showPaper(id: string, url: string | null, page: number) {
+    setPageNumber(page);
     setScale(1);
     setSelectedText("");
     setToolbarPosition(null);
@@ -210,7 +211,73 @@ export default function PDFReader({
     setLoadError(null);
     window.getSelection()?.removeAllRanges();
     onClearNotes();
-    onPaperChange(storedPaperId, candidate.url);
+    onPaperChange(id, url);
+  }
+
+  // Show a paper that was saved before
+  const show = useEffectEvent((paper: { id: string; name: string }, url: string | null, pages: number) => {
+    setFile({ name: paper.name });
+    setFileUrl(url);
+    setNumPages(pages);
+    showPaper(paper.id, url, Math.min(lastPage(paper.id), Math.max(1, pages)));
+  });
+
+  useEffect(() => {
+    if (!saved) return;
+    // Opening a paper takes the place of an upload that is still running.
+    requestRef.current?.abort();
+    if (pendingRef.current) URL.revokeObjectURL(pendingRef.current);
+    pendingRef.current = null;
+    const controller = new AbortController();
+    requestRef.current = controller;
+    async function open(paper: { id: string; name: string }) {
+      setPending(null);
+      setUploadError(null);
+      setLoadError(null);
+      setApiError(null);
+      setOpening(paper.name);
+      let url: string | null = null;
+      try {
+        const pdf = await loadPdf(paper.id, controller.signal);
+        if (controller.signal.aborted) return;
+        if (!pdf) {
+          show(paper, null, 0);
+          return;
+        }
+        url = URL.createObjectURL(pdf);
+        const { validatePDF } = await import("./PDFViewer");
+        const pages = await validatePDF(url);
+        if (controller.signal.aborted) {
+          URL.revokeObjectURL(url);
+          return;
+        }
+        show(paper, url, pages);
+      } catch (error) {
+        if (url) URL.revokeObjectURL(url);
+        if (!controller.signal.aborted) {
+          setApiError(`This paper could not be opened. ${error instanceof Error ? error.message : ""}`);
+        }
+      } finally {
+        if (!controller.signal.aborted) setOpening(null);
+        if (requestRef.current === controller) requestRef.current = null;
+      }
+    }
+    void open(saved);
+    return () => controller.abort();
+  }, [saved]);
+
+  useEffect(() => {
+    if (paperId && fileUrl) rememberPage(paperId, pageNumber);
+  }, [paperId, fileUrl, pageNumber]);
+
+  function commitReplacement(candidate: { file: File; url: string }, numPages: number, storedPaperId: string) {
+    if (pendingRef.current !== candidate.url) return;
+    pendingRef.current = null;
+    setPending(null);
+    setFile(candidate.file);
+    setFileUrl(candidate.url);
+    setNumPages(numPages);
+    showPaper(storedPaperId, candidate.url, 1);
   }
 
   function rejectReplacement(url: string) {
@@ -437,6 +504,12 @@ export default function PDFReader({
         </p>
       )}
 
+      {opening && (
+        <p role="status" className="px-5 py-2 text-sm text-[#526174]">
+          Opening {opening}...
+        </p>
+      )}
+
       {noteError && (
         <div role="alert" className="mx-4 my-2 rounded-lg bg-red-50 px-3 py-2 text-sm text-red-800">
           {noteError}
@@ -617,12 +690,13 @@ export default function PDFReader({
             </div>
 
             <h3 className="fa-heading text-xl">
-              Your document will appear here
+              {file ? "This PDF is not saved yet" : "Your document will appear here"}
             </h3>
 
             <p className="mt-2 max-w-sm text-sm leading-6 text-[#596779]">
-              Upload a research paper to start reading and
-              exploring its concepts with Fahemni.
+              {file
+                ? "You added this paper before Fahemni kept PDFs. Your notes and chat are still here. Upload the same PDF once, and it will stay saved."
+                : "Upload a research paper to start reading and exploring its concepts with Fahemni."}
             </p>
 
             <p className="mt-5 text-xs text-[#596779]">

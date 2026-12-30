@@ -13,7 +13,7 @@ from scripts import week6_release as release
 from scripts import week6_retention as retention
 
 LEGACY = "e3140a190002"
-HEAD = "a4190c190004"
+HEAD = "b5210c200005"
 
 
 @pytest.fixture

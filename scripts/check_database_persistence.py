@@ -14,6 +14,7 @@ from uuid import UUID
 
 import httpx
 import pymupdf
+from api_sign_in import sign_in
 
 PAGE_TEXTS = [
     "Fahemni persistence smoke test: introduction on page one.",
@@ -129,6 +130,7 @@ def main():
     try:
         # This client talks to the API on the private Compose network.
         with httpx.Client(base_url=args.base_url.rstrip("/"), timeout=30, trust_env=False) as client:
+            sign_in(client)
             if args.action == "seed":
                 seed(client, args.state)
             else:

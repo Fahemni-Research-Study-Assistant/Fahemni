@@ -15,7 +15,11 @@ const GENERAL_EXAMPLES = ["What is a control group?", "What does a p-value mean?
 /** Enter sends. With a paper open, answers come from that paper; otherwise from general knowledge. */
 export default function StudyChat({ paperId, fileUrl = null }: { paperId: string | null; fileUrl?: string | null }) {
   const [question, setQuestion] = useState("");
-  const [messages, setMessages] = useState<ChatMessage[]>(() => loadChat(paperId));
+  const [messages, setMessages] = useState<ChatMessage[]>([]);
+  const [loading, setLoading] = useState(paperId !== null);
+  const [notSaved, setNotSaved] = useState("");
+  // Without the saved chat, saving would replace it.
+  const canSave = useRef(false);
   const [waiting, setWaiting] = useState<string | null>(null);
   const [error, setError] = useState("");
 
@@ -24,13 +28,38 @@ export default function StudyChat({ paperId, fileUrl = null }: { paperId: string
 
   useEffect(() => () => request.current?.abort(), []);
 
+  // The page gives every paper its own chat, so this runs once for each.
+  useEffect(() => {
+    if (paperId === null) return;
+    let left = false;
+    loadChat(paperId)
+      .then((saved) => {
+        if (left) return;
+        canSave.current = true;
+        setMessages(saved);
+      })
+      .catch(() => {
+        if (!left) setNotSaved("Your earlier chat could not be loaded, so new messages are not saved. Refresh the page to try again.");
+      })
+      .finally(() => { if (!left) setLoading(false); });
+    return () => { left = true; };
+  }, [paperId]);
+
+  function keep(next: ChatMessage[]) {
+    setMessages(next);
+    if (paperId === null || !canSave.current) return;
+    saveChat(paperId, next)
+      .then(() => setNotSaved(""))
+      .catch(() => setNotSaved("The last message could not be saved. It will be saved with the next one."));
+  }
+
   useEffect(() => {
     log.current?.scrollTo({ top: log.current.scrollHeight });
   }, [messages, waiting]);
 
   async function send(text: string, general = paperId === null) {
     const asked = text.trim();
-    if (!asked || request.current) return;
+    if (!asked || loading || request.current) return;
 
     const controller = new AbortController();
     request.current = controller;
@@ -58,8 +87,7 @@ export default function StudyChat({ paperId, fileUrl = null }: { paperId: string
       if (controller.signal.aborted) return;
       // Only one question runs at a time, so `messages` is still the whole conversation.
       const next = [...messages, { id: (messages.at(-1)?.id ?? -1) + 1, question: asked, answer }];
-      setMessages(next);
-      saveChat(paperId, next);
+      keep(next);
     } catch (cause) {
       if (controller.signal.aborted) return;
       setError(cause instanceof Error ? cause.message : "Unable to get an answer.");
@@ -91,7 +119,7 @@ export default function StudyChat({ paperId, fileUrl = null }: { paperId: string
           {paperId ? "Ask about this paper" : "Ask a study question"}
         </h3>
         {messages.length > 0 && !waiting && (
-          <button type="button" className="text-xs text-[#665185] underline" onClick={() => { setMessages([]); saveChat(paperId, []); setError(""); }}>
+          <button type="button" className="text-xs text-[#665185] underline" onClick={() => { keep([]); setError(""); }}>
             Clear chat
           </button>
         )}
@@ -99,11 +127,14 @@ export default function StudyChat({ paperId, fileUrl = null }: { paperId: string
 
       <p className="fa-muted mt-2 text-xs leading-5">
         {paperId
-          ? "Answers from the paper show their pages. Other questions get general knowledge. This chat is saved in this browser."
+          ? "Answers from the paper show their pages. Other questions get general knowledge. This chat is saved in your account."
           : "These answers are general knowledge and may contain mistakes. Open a PDF to ask about a paper."}
       </p>
 
-      {messages.length === 0 && !waiting && (
+      {loading && <p role="status" className="fa-muted mt-3 text-xs">Loading your chat...</p>}
+      {notSaved && <p role="status" className="mt-2 text-xs text-[#854d0e]">{notSaved}</p>}
+
+      {messages.length === 0 && !waiting && !loading && (
         <div className="mt-3 flex flex-wrap gap-2">
           {(paperId ? PAPER_EXAMPLES : GENERAL_EXAMPLES).map((example) => (
             <button key={example} type="button" onClick={() => void send(example)}

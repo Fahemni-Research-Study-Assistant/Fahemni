@@ -139,7 +139,7 @@ def test_final_missing_import_session_is_404(client):
 
 
 def test_final_import_outage_is_safe_503(client, monkeypatch):
-    monkeypatch.setattr(imports, "create_import", lambda _total: (_ for _ in ()).throw(RedisConnectionError("secret redis URL")))
+    monkeypatch.setattr(imports, "create_import", lambda _total, _owner: (_ for _ in ()).throw(RedisConnectionError("secret redis URL")))
     result = client.post("/papers/imports", json={"total": 1})
     assert result.status_code == 503
     assert "secret redis URL" not in result.text

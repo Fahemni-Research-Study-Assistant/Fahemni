@@ -359,6 +359,7 @@ def main():
     if min(args.sizes) < 2 or args.workers < 1:
         parser.error("sizes must be at least 2 and workers at least 1")
 
+    from app.accounts import skip_accounts
     from app.extraction import dispatch
     from app.main import app
     from fastapi.testclient import TestClient
@@ -381,6 +382,7 @@ def main():
     if args.out:
         args.out.parent.mkdir(parents=True, exist_ok=True)
     try:
+        skip_accounts(app)
         with TestClient(app) as client:
             for size in sorted(args.sizes):
                 results.append(run_size(client, size, args.workers, fake,

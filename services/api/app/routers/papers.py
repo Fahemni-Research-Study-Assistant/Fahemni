@@ -6,6 +6,7 @@ from pydantic import BaseModel, Field
 from sqlalchemy.exc import SQLAlchemyError
 from sqlalchemy.orm import Session
 
+from app.accounts import CurrentUser
 from app.database import get_db
 from app.services.audio_source import list_sections, map_audio_section, map_audio_selection
 from app.services.paper_store import get_stored_paper, save_extracted_paper
@@ -17,6 +18,7 @@ router = APIRouter(prefix="/papers", tags=["Papers"])
 
 @router.post("")
 async def upload_paper(
+    user: CurrentUser,
     file: UploadFile = File(...),
     db: Session = Depends(get_db),
 ):
@@ -52,6 +54,7 @@ async def upload_paper(
                 file.filename or "uploaded.pdf",
                 result,
                 data=bytes(data),
+                owner_id=user.user_id,
             )
         except SQLAlchemyError as exc:
             raise HTTPException(

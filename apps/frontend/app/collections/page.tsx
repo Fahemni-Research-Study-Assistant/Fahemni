@@ -548,9 +548,16 @@ function CollectionView({ id }: { id: string }) {
           setResults(extractions);
         }
       } catch (e) {
-        if (!controller.signal.aborted) {
-          setPollError(message(e));
+        if (controller.signal.aborted) return;
+        if (e instanceof ApiError && e.status === 404) {
+          // Its papers were deleted, so there is no progress to show any more.
+          setAttached('');
+          setBatch(null);
+          rememberBatch(id, '');
+          setPollError('This extraction no longer exists.');
+          return;
         }
+        setPollError(message(e));
       } finally {
         if (!controller.signal.aborted) {
           timer = setTimeout(poll, 3000);
@@ -564,7 +571,7 @@ function CollectionView({ id }: { id: string }) {
       controller.abort();
       clearTimeout(timer);
     };
-  }, [path, attached, refresh]);
+  }, [id, path, attached, refresh]);
 
   async function action(fn: () => Promise<void>) {
     if (busy) return;

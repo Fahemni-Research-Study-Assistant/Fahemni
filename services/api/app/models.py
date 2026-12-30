@@ -6,13 +6,16 @@ from sqlalchemy import (
     DateTime,
     ForeignKey,
     ForeignKeyConstraint,
+    Index,
     Integer,
     Text,
     UniqueConstraint,
     func,
+    text,
 )
 from sqlalchemy.dialects.postgresql import UUID
 
+from app import account_models  # noqa: F401 - papers and collections refer to users
 from app.database import Base
 
 
@@ -20,11 +23,12 @@ class Paper(Base):
     __tablename__ = "papers"
 
     paper_id = Column(UUID(as_uuid=True), primary_key=True, default=uuid4)
+    owner_id = Column(UUID(as_uuid=True), ForeignKey("users.user_id"), nullable=True, index=True)
     filename = Column(Text, nullable=False)
     title = Column(Text, nullable=True)
-    doi = Column(Text, nullable=True, unique=True, index=True)
-    arxiv_id = Column(Text, nullable=True, unique=True, index=True)
-    content_hash = Column(Text, nullable=True, unique=True, index=True)
+    doi = Column(Text, nullable=True)
+    arxiv_id = Column(Text, nullable=True)
+    content_hash = Column(Text, nullable=True)
     page_count = Column(Integer, nullable=False)
     created_at = Column(
         DateTime(timezone=True), nullable=False, server_default=func.now()
@@ -32,6 +36,15 @@ class Paper(Base):
 
     __table_args__ = (
         CheckConstraint("page_count > 0", name="ck_papers_page_count_positive"),
+        # One person has a paper only once; another person can add it too.
+        *(
+            Index(
+                f"uq_papers_owner_{column}", "owner_id", column, unique=True,
+                postgresql_nulls_not_distinct=True,
+                postgresql_where=text(f"{column} IS NOT NULL"),
+            )
+            for column in ("doi", "arxiv_id", "content_hash")
+        ),
     )
 
 

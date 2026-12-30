@@ -41,7 +41,7 @@ export default function RemoteImport() {
   }
   return <section className="fa-panel p-4">
     <h2 className="fa-heading text-lg">Import by identifier</h2>
-    <p className="fa-muted text-sm">Imported text is stored for research processing. This does not replace the PDF currently open in the reader.</p>
+    <p className="fa-muted text-sm">Imported text is stored for research processing. It does not replace the PDF currently open in the reader: open it from My papers.</p>
     <form className="mt-3 grid gap-2" onSubmit={event => { event.preventDefault(); void run("lookup"); }}>
       <label htmlFor="remote-kind">Identifier type</label>
       <select id="remote-kind" disabled={busy} value={kind} onChange={event => { setKind(event.target.value as "doi" | "arxiv"); setIdentifier(""); reset(); }}>

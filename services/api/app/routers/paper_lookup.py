@@ -3,6 +3,7 @@ from fastapi import APIRouter, Depends, HTTPException
 from pydantic import BaseModel
 from sqlalchemy.orm import Session
 from sqlalchemy.exc import SQLAlchemyError
+from app.accounts import CurrentUser
 from app.database import get_db
 from app.services.crossref import CrossrefError, lookup_doi
 from app.services.arxiv import ArxivError, lookup_arxiv
@@ -55,11 +56,12 @@ async def fulltext_check(request: FulltextRequest):
 
 
 @router.post('/import')
-async def import_remote(request: RemoteImportRequest, db: Session = Depends(get_db)):
+async def import_remote(request: RemoteImportRequest, user: CurrentUser, db: Session = Depends(get_db)):
     try:
         if sum(bool(v) for v in (request.doi, request.arxiv_id, request.url)) != 1:
             raise ValueError('Provide exactly one DOI, arXiv ID, or PDF URL')
-        existing = find_duplicate(db, doi=request.doi, arxiv_id=request.arxiv_id)
+        existing = find_duplicate(db, doi=request.doi, arxiv_id=request.arxiv_id,
+                                  owner_id=user.user_id)
         if existing:
             return {'paper_id': str(existing.paper_id), 'status': 'duplicate',
                     'page_count': existing.page_count}
@@ -72,7 +74,7 @@ async def import_remote(request: RemoteImportRequest, db: Session = Depends(get_
         extracted = extract_pdf(data)
         paper = save_extracted_paper(db, 'imported.pdf', extracted, data=data,
                                      doi=request.doi, arxiv_id=request.arxiv_id,
-                                     title=metadata.get('title'))
+                                     title=metadata.get('title'), owner_id=user.user_id)
         return {'paper_id': str(paper.paper_id), 'page_count': paper.page_count,
                 'status': 'stored' if str(paper.paper_id) == extracted['paper_id'] else 'duplicate'}
     except (ValueError, PDFValidationError) as exc:

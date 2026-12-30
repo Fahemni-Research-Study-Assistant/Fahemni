@@ -13,6 +13,8 @@ export type Jargon = {
   error: string;
   notice: string;
   open: (paperId: string) => Promise<void>;
+  /** No paper is open any more. */
+  close: () => void;
   explain: (term: string | null) => Promise<boolean>;
   cancel: () => void;
   remove: (id: string) => Promise<void>;
@@ -34,7 +36,7 @@ export default function useJargon(): Jargon {
 
   useEffect(() => () => request.current?.abort(), []);
 
-  async function open(paperId: string) {
+  function start(paperId: string | null) {
     request.current?.abort();
     request.current = null;
     paper.current = paperId;
@@ -42,6 +44,10 @@ export default function useJargon(): Jargon {
     setWorking(null);
     setError("");
     setNotice("");
+  }
+
+  async function open(paperId: string) {
+    start(paperId);
     try {
       const saved = await listJargon(paperId);
       // Newest first; a term explained while this was loading stays.
@@ -94,5 +100,5 @@ export default function useJargon(): Jargon {
     }
   }
 
-  return { entries, working, error, notice, open, explain, cancel, remove };
+  return { entries, working, error, notice, open, close: () => start(null), explain, cancel, remove };
 }

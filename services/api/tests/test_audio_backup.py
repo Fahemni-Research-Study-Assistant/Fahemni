@@ -97,10 +97,16 @@ def test_real_backup_and_restore_in_isolated_database(tmp_path):
             check=True,
         )
         new_snapshot = backup.snapshot(tools)
+        # Accounts add an owner column to papers and collections, so only their number stays equal.
+        changed = {"alembic_version", "papers", "collections"}
         assert all(
             new_snapshot[name] == value
             for name, value in old_snapshot.items()
-            if name != "alembic_version"
+            if name not in changed
+        )
+        assert all(
+            new_snapshot[name]["count"] == old_snapshot[name]["count"]
+            for name in ("papers", "collections")
         )
         # Rehearse downgrade/upgrade only in this isolated synthetic database,
         # before creating audio. Existing Week 1-3 records must remain identical.

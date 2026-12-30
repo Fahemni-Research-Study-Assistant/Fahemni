@@ -45,7 +45,7 @@ def upload_dependencies(monkeypatch, tmp_path):
         failed_files.append((session_id, file_id, job_id))
         return True
 
-    def fake_enqueue(function, *args, job_id=None, filename=None):
+    def fake_enqueue(function, *args, job_id=None, filename=None, owner_id=None):
         job = MagicMock()
         job.id = job_id
         queued_jobs.append((function, args, job_id))

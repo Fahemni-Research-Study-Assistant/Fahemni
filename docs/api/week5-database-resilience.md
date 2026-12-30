@@ -3,7 +3,7 @@
 Owner: Salma. Base snapshot: main at `6cafead` (Week 4 database PR #66).
 Week 5 does not change the app API, ORM, migration files, inference, RQ workers
 or frontend. It adds isolated maintenance commands, DVC versioning, tests and
-a dedicated CI workflow. The current Alembic head is `a4190c190004`.
+a dedicated CI workflow. The current Alembic head is `b5210c200005` ([accounts](accounts.md)).
 
 ## 1. Evaluation versions
 

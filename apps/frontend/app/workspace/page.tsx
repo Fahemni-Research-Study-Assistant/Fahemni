@@ -15,6 +15,9 @@ import JargonPanel from "./components/JargonPanel";
 import useJargon from "./useJargon";
 import type { AudioSelection } from "./audioSelection";
 
+import PaperLibrary from "./components/PaperLibrary";
+import { forgetLastPaper, lastPaper, rememberPaper } from "./lastPaper";
+import { paperName } from "./papersApi";
 import { createNote, listNotes, type NoteDraft } from "./notesApi";
 
 const MIN_PANEL_WIDTH = 280;
@@ -39,8 +42,33 @@ export default function WorkspacePage() {
   const [audioSelection, setAudioSelection] =
   useState<AudioSelection | null>(null);
   const jargon = useJargon();
+  const [saved, setSaved] = useState<{ id: string; name: string } | null>(null);
+  const [libraryOpen, setLibraryOpen] = useState(false);
+  // A new key empties the reader.
+  const [readerKey, setReaderKey] = useState(0);
 
   useEffect(() => () => loadController.current?.abort(), []);
+
+  // After a refresh, or coming back from another page, continue with the same paper.
+  useEffect(() => {
+    const controller = new AbortController();
+    async function reopen() {
+      const id = lastPaper();
+      let name: string | null = null;
+      try {
+        name = id && await paperName(id, controller.signal);
+        // Not a paper of this account, for example after somebody else signed in.
+        if (id && !name && !controller.signal.aborted) forgetLastPaper();
+      } catch {
+        // My papers opens below and says what is wrong.
+      }
+      if (controller.signal.aborted || activePaper.current) return;
+      if (id && name) setSaved({ id, name });
+      else setLibraryOpen(true);
+    }
+    void reopen();
+    return () => controller.abort();
+  }, []);
 
   async function loadSavedNotes(id: string) {
     loadController.current?.abort();
@@ -69,7 +97,9 @@ export default function WorkspacePage() {
     }
   }
 
-function handlePaperChange(id: string, url: string) {
+function handlePaperChange(id: string, url: string | null) {
+  rememberPaper(id);
+  setLibraryOpen(false);
   setFileUrl(url);
   activePaper.current = id;
   setAudioSelection(null);
@@ -77,6 +107,22 @@ function handlePaperChange(id: string, url: string) {
   void loadSavedNotes(id);
   void jargon.open(id);
 }
+
+  function handlePaperDeleted(id: string) {
+    if (lastPaper() === id) forgetLastPaper();
+    // The deleted paper may be the open one, or still opening.
+    if (activePaper.current !== id && saved?.id !== id) return;
+    setSaved(null);
+    setReaderKey((key) => key + 1);
+    if (activePaper.current !== id) return;
+    activePaper.current = null;
+    jargon.close();
+    handleClearNotes();
+    setLoadingNotes(false);
+    setAudioSelection(null);
+    setPaperId(null);
+    setFileUrl(null);
+  }
 
   function handleExplainTerm(term: string) {
     setPanelCollapsed(false);
@@ -170,6 +216,8 @@ function handlePaperChange(id: string, url: string) {
         </Link>
       </header>
 
+      <PaperLibrary paperId={paperId} open={libraryOpen} onToggle={setLibraryOpen} onOpen={setSaved} onDeleted={handlePaperDeleted} />
+
       <details className="fa-panel p-4">
         <summary className="cursor-pointer font-semibold">Import research papers</summary>
         <div className="mt-3 grid gap-3">
@@ -184,9 +232,11 @@ function handlePaperChange(id: string, url: string) {
       >
         <div className="fa-study-reader">
 <PDFReader
+  key={readerKey}
   onSaveNote={handleSaveNote}
   onClearNotes={handleClearNotes}
   paperId={paperId}
+  saved={saved}
   onPaperChange={handlePaperChange}
   onAudioSelection={setAudioSelection}
   onExplainTerm={handleExplainTerm}
