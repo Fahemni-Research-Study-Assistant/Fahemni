@@ -2,15 +2,15 @@
 
 Follows Salma's durable job protocol (app/services/workflow_store.py):
 
-    claim -> one model call -> checkpoint -> complete-extraction
+    claim -> model calls -> checkpoint -> complete-extraction
                     \\-> fail (+ retry at once if transient) -> wait -> claim again
 
 - The requested fields are read from the claimed job, so a restarted worker
   rebuilds its instructions from the database, not from memory.
-- All fields are extracted in one model call, so experiment numbers stay
-  consistent (see builder.MAX_FIELDS).
-- The model call runs outside database transactions; its result is saved in the
-  checkpoint cursor, so a crash before completion does not repeat the call.
+- The fields are read with small questions (cells.py). A model without this method,
+  such as the one of the Week 6 and 7 measurements, gets one large question (builder.py).
+- The model calls run outside database transactions; their result is saved in the
+  checkpoint cursor, so a crash before completion does not repeat them.
 - Ollama being down or replying badly, or a short database outage, is retried
   automatically (MAX_ATTEMPTS); any other problem fails the paper at once, so it
   never looks busy when nobody is working on it. The user can retry it.
@@ -33,8 +33,11 @@ from app.extraction.builder import (
     ExtractionError,
     build_extraction,
 )
+from app.extraction.cells import PROMPT_VERSION as CELLS_VERSION
+from app.extraction.cells import build_cells
 from app.extraction.prompt import PROMPT_VERSION
-from app.llm.ollama import LLMConfigError, LLMError, OllamaClient
+from app.llm.chat_model import ExtractionModel
+from app.llm.ollama import LLMConfigError, LLMError
 from app.workflow_schemas import (
     CheckpointWrite,
     ClaimWrite,
@@ -143,25 +146,34 @@ def _sanitize(exc: Exception) -> str:
     return text[:500]
 
 
-def _resumable(cursor: dict | None, fields: list[dict], model_name: str) -> dict | None:
+def _method(model):
+    """How this model reads a paper: (function, version for the checkpoint)."""
+    if getattr(model, "small_questions", False):
+        return build_cells, CELLS_VERSION
+    return build_extraction, PROMPT_VERSION
+
+
+def _resumable(cursor: dict | None, fields: list[dict], model_name: str,
+               version: str = PROMPT_VERSION) -> dict | None:
     """The saved extraction, if it still matches this batch, model and prompt."""
     if not cursor:
         return None
     same = (
         cursor.get("field_ids") == [f["field_id"] for f in fields]
         and cursor.get("model") == model_name
-        and cursor.get("prompt_version") == PROMPT_VERSION
+        and cursor.get("prompt_version") == version
         and cursor.get("evidence_version") == EVIDENCE_CHECKPOINT_VERSION
     )
     return cursor.get("extraction") if same else None
 
 
-def _cursor(fields: list[dict], model_name: str, extraction: dict, warnings: list[str]) -> dict:
+def _cursor(fields: list[dict], model_name: str, extraction: dict, warnings: list[str],
+            version: str = PROMPT_VERSION) -> dict:
     cursor = {
         "stage": "extracted",
         "field_ids": [f["field_id"] for f in fields],
         "model": model_name,
-        "prompt_version": PROMPT_VERSION,
+        "prompt_version": version,
         "evidence_version": EVIDENCE_CHECKPOINT_VERSION,
         "extraction": extraction,
         "warnings": warnings[-30:],
@@ -201,7 +213,8 @@ def run_once(job_id: str, model, session_factory, allow_retry: bool = False) -> 
 
     token, revision = state["owner_token"], state["revision"]
     fields = state["fields"] or []
-    extraction = _resumable(state.get("cursor"), fields, model.model_name)
+    build, version = _method(model)
+    extraction = _resumable(state.get("cursor"), fields, model.model_name, version)
     warnings: list[str] = list(state["cursor"].get("warnings") or []) if extraction else []
 
     def write(action, payload):
@@ -254,10 +267,10 @@ def run_once(job_id: str, model, session_factory, allow_retry: bool = False) -> 
 
         if extraction is None:
             with _Heartbeat(renew, heartbeat_seconds(lease)) as beat:
-                extraction, warnings = build_extraction(paper, fields, model)
+                extraction, warnings = build(paper, fields, model)
             if beat.error is not None:
                 raise beat.error
-            cursor = _cursor(fields, model.model_name, extraction, warnings)
+            cursor = _cursor(fields, model.model_name, extraction, warnings, version)
             write("checkpoint", CheckpointWrite(owner_token=token, expected_revision=revision,
                                                 cursor=cursor, lease_seconds=lease))
 
@@ -285,7 +298,7 @@ def run_once(job_id: str, model, session_factory, allow_retry: bool = False) -> 
 def run_extraction_job(job_id: str, model=None, session_factory=None, sleep=time.sleep) -> dict:
     """RQ entry point: run one paper, retrying transient failures with backoff."""
     session_factory = session_factory or _default_session
-    model = model or OllamaClient()
+    model = model or ExtractionModel()
     delays = retry_delays()
 
     attempts = max_attempts()

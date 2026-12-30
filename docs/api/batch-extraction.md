@@ -16,8 +16,9 @@ POST /collections/{cid}/batches              (Salma)  papers + requested fields 
 POST /collections/{cid}/batches/{bid}/run    (Rama)   enqueue waiting jobs on RQ
 RQ worker, per paper:
   claim job (reads requested fields from the database)
-  one model call for all fields (at most 8):
-      prompt Qwen -> parse each answer -> ground quotes -> check values
+  small questions about at most 8 fields (extraction-v7, see extraction-cells.md):
+      sort the columns -> read the results as rows -> one question per other field
+      -> check each answer against its sentence -> search again if needed
   checkpoint (result saved in the cursor; lease renewed)
   complete-extraction (result + finished status in one transaction)
   on error: fail; transient errors (Ollama down, bad JSON) go straight back to queued
@@ -29,8 +30,9 @@ PUT  /extractions/{eid}/fields/{fid}         (Salma)  accept or correct a value 
 
 | File | Role |
 |---|---|
-| `app/extraction/prompt.py` | Prompt (`PROMPT_VERSION`), per-batch reply schema, per-item parsing |
-| `app/extraction/builder.py` | Grounding, value check, experiment numbering, coverage of every field |
+| `app/extraction/cells.py` | The method in use: small questions, numbered sentences, checks |
+| `app/extraction/prompt.py` | First method: prompt (`PROMPT_VERSION`), per-batch reply schema, per-item parsing |
+| `app/extraction/builder.py` | First method: grounding, value check, experiment numbering, coverage of every field |
 | `app/extraction/worker.py` | RQ job: claim, checkpoint, heartbeat, complete, fail, retry |
 | `app/extraction/dispatch.py` | Puts jobs on the RQ queue |
 | `app/routers/extraction_runs.py` | run, retry-failed, progress endpoints |
@@ -95,7 +97,9 @@ Saved through Salma's `complete-extraction` (ExtractionWrite 1.0 + `model`, `pro
   field, it is saved as `needs_review` with a reason.
 - **Provenance:** every result records `model` and `prompt_version`.
 
-### Safety rules (builder)
+### Safety rules of the first method (builder)
+
+Used only with `OllamaClient`, which the Week 6 and Week 7 scripts create.
 
 Week 6 added quote repair, a check for mixed-up rows and a warning for left-out results:
 `week6-extraction-concept-fixes.md`.
@@ -192,6 +196,7 @@ Batches of 20 to 60 papers, with a fake model and with Qwen: `batch-load-test.md
 | `RECOVERY_MAX_ATTEMPTS` | `6` | Attempts after which an interrupted job is marked failed |
 | `EXTRACTION_HEARTBEAT_SECONDS` | lease / 3 | Lease renewal interval during a model call |
 | `EXTRACTION_JOB_TIMEOUT` | `3600` | RQ job timeout |
+| `EXTRACTION_MODEL` | `CHAT_MODEL`, else `qwen3.5:4b` | Model that fills the table; without it, `OLLAMA_MODEL` answers |
 | `OLLAMA_MODEL`, `OLLAMA_NUM_CTX`, `OLLAMA_TIMEOUT`, `OLLAMA_URL` | see concept-graph.md | Model settings |
 
 ## Run it

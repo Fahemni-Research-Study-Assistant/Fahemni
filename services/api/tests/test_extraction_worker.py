@@ -241,3 +241,39 @@ def test_heartbeat_renews_the_lease_during_a_slow_model_call(batch, session, db,
     state = db.get(WorkflowJob, UUID(batch["jobs"]["gamma"]))
     # claim + heartbeats + final checkpoint + completion; heartbeats add revisions
     assert state.revision > 4
+
+
+def test_small_questions_are_saved_and_not_repeated_after_a_crash(client, batch, session, monkeypatch):
+    """The method of cells.py: real storage, evidence and checkpoint."""
+    from app.extraction import cells
+    from test_extraction_cells import Model
+
+    kinds = {"model": ("name", True), "accuracy": ("number", True), "optimizer": ("name", False)}
+    cells._SORTED.clear()
+    model = Model(rows=[[("Model Alpha", "91.2%"), ("91.2%", "91.2%")],
+                        [("Model Beta", "85.0%"), ("85.0%", "85.0%")]], kinds=kinds)
+    model.small_questions = True
+
+    real = worker.ExtractionWrite.model_validate
+    monkeypatch.setattr(worker.ExtractionWrite, "model_validate", staticmethod(
+        lambda value: (_ for _ in ()).throw(LLMUnavailableError("crash after the checkpoint"))))
+    worker.run_once(batch["jobs"]["alpha"], model, session, allow_retry=True)
+    asked = len(model.calls)
+    monkeypatch.setattr(worker.ExtractionWrite, "model_validate", real)
+
+    assert run(batch, "alpha", model, session)["status"] == "finished"
+    assert len(model.calls) == asked > 0
+    saved = client.get(f"/collections/{batch['collection_id']}/extractions").json()[0]
+    values = {f["field_id"]: f["value"] or f["status"] for f in saved["fields"]}
+    assert values == {"exp1.model": "Model Alpha", "exp1.accuracy": "91.2%", "exp2.model": "Model Beta",
+                      "exp2.accuracy": "85.0%", "optimizer": "not_reported"}
+    assert saved["prompt_version"] == "extraction-v7"
+    cells._SORTED.clear()
+
+
+def test_the_worker_uses_the_table_model_by_default(monkeypatch):
+    monkeypatch.setenv("EXTRACTION_MODEL", "some-model:1b")
+    model = worker.ExtractionModel()
+    assert model.model_name == "some-model:1b" and worker._method(model)[1] == "extraction-v7"
+    monkeypatch.delenv("EXTRACTION_MODEL")
+    assert worker.ExtractionModel().model_name == "qwen3.5:4b"

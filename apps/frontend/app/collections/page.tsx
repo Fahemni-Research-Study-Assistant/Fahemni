@@ -51,10 +51,14 @@ import { csvFile } from './csv';
 import { folderFiles, importRemote, previewImport, type ImportKind, type ImportPreview } from './importApi';
 
 import {
+  cellColors,
   cellStatus,
   cellValue,
   comparisonExportRows,
   comparisonTable,
+  hasExperiments,
+  possibleAnswer,
+  type ComparisonCell,
 } from './comparison';
 import EvidenceSource from './EvidenceSource';
 import { useConfirm } from '../../components/ConfirmDialog';
@@ -265,7 +269,7 @@ export default function CollectionsPage() {
           <div className="min-w-0">
             <p className="text-sm font-semibold">AI answers from your papers</p>
             <p className="mt-1 text-xs leading-relaxed">
-              The local AI model reads each paper and quotes its source. It can miss values, so check the evidence before you use a result.
+              The local AI model reads each paper and quotes its source. It can make mistakes, so open the evidence to see where an answer comes from.
             </p>
           </div>
         </div>
@@ -414,19 +418,23 @@ function CollectionView({ id }: { id: string }) {
     field: Field;
   } | null>(null);
 
-  const [evidence, setEvidence] =
-    useState<Evidence[] | null>(null);
+  // The answer whose evidence the user opened.
+  const [opened, setOpened] = useState<{
+    extraction: Extraction;
+    cell: ComparisonCell;
+    name: string;
+  } | null>(null);
 
   const evidencePanel = useRef<HTMLElement>(null);
   const reviewPanel = useRef<HTMLDivElement>(null);
 
   // Both panels open below the table, often off screen.
   useEffect(() => {
-    if (evidence) {
+    if (opened) {
       evidencePanel.current?.focus({ preventScroll: true });
       evidencePanel.current?.scrollIntoView({ block: 'center', behavior: 'instant' });
     }
-  }, [evidence]);
+  }, [opened]);
 
   useEffect(() => {
     if (edit) {
@@ -656,6 +664,8 @@ function CollectionView({ id }: { id: string }) {
     paperIds,
     results
   );
+
+  const showExperiments = hasExperiments(rows);
 
   // Storage currently supports one extraction per collection/paper.
   const eligibleIds = paperIds.filter(
@@ -1447,7 +1457,7 @@ function CollectionView({ id }: { id: string }) {
             </div>
             <div className="min-w-0">
               <h2 className="fa-heading text-xl">Comparison table</h2>
-              <p className="fa-muted mt-1 text-xs">{paperIds.length} paper(s) · {columns.length} field(s) · one row per experiment</p>
+              <p className="fa-muted mt-1 text-xs">{paperIds.length} paper(s) · {columns.length} field(s) · open the evidence to see the source or to correct an answer</p>
             </div>
           </div>
 
@@ -1482,9 +1492,11 @@ function CollectionView({ id }: { id: string }) {
                   Paper
                 </th>
 
-                <th className="p-3 font-semibold">
-                  Experiment
-                </th>
+                {showExperiments && (
+                  <th className="p-3 font-semibold">
+                    Experiment
+                  </th>
+                )}
 
                 {columns.map((column) => (
                   <th
@@ -1515,9 +1527,11 @@ function CollectionView({ id }: { id: string }) {
                       {displayName(paperId)}
                     </th>
 
-                    <td className="border-b border-[#d5dfe9] p-3 tabular-nums">
-                      {experiment ?? '—'}
-                    </td>
+                    {showExperiments && (
+                      <td className="border-b border-[#d5dfe9] p-3 tabular-nums">
+                        {experiment ?? '—'}
+                      </td>
+                    )}
 
                     {columns.map((column) => {
                       const cell = row.cells[column];
@@ -1530,57 +1544,21 @@ function CollectionView({ id }: { id: string }) {
                         >
                           {field && result ? (
                             <>
-                              <p className="whitespace-pre-wrap break-words">
+                              <p className={`whitespace-pre-wrap break-words ${cellColors[field.status]}`}>
                                 {cellValue(cell)}
                               </p>
 
-                              <p className="mt-1 text-xs text-[#596779]">
-                                {cellStatus(cell)}
-                              </p>
-
-                              {field.value === null &&
-                                field.reason && (
-                                  <p className="mt-1 text-xs text-[#596779]">
-                                    {field.reason}
-                                  </p>
-                                )}
-
-                              <div className="mt-2 flex flex-wrap gap-2">
-                                <button
-                                  className="rounded-md border border-[#cbd8e4] bg-white/80 px-2 py-1 text-xs font-medium text-[#345577] hover:bg-[#e8eef5] disabled:opacity-40"
-                                  disabled={busy}
-                                  onClick={() =>
-                                    setEdit({
-                                      extraction:
-                                        result,
-                                      field,
-                                    })
-                                  }
-                                >
-                                  Review / edit
-                                </button>
-
-                                {field.evidence
-                                  .length > 0 && (
-                                  <button
-                                    className="rounded-md border border-[#cbd8e4] bg-white/80 px-2 py-1 text-xs font-medium text-[#345577] hover:bg-[#e8eef5] disabled:opacity-40"
-                                    onClick={() =>
-                                      // A copy, so a repeated click scrolls again.
-                                      setEvidence([
-                                        ...field.evidence,
-                                      ])
-                                    }
-                                  >
-                                    Evidence (
-                                    {
-                                      field
-                                        .evidence
-                                        .length
-                                    }
-                                    )
-                                  </button>
-                                )}
-                              </div>
+                              <button
+                                type="button"
+                                className="mt-2 rounded-md border border-[#cbd8e4] bg-white/80 px-2 py-1 text-xs font-medium text-[#345577] hover:bg-[#e8eef5]"
+                                onClick={() =>
+                                  // A new object, so a repeated click scrolls again.
+                                  setOpened({ extraction: result, cell, name: column })
+                                }
+                              >
+                                {/* Without a quote, the panel explains the answer. */}
+                                {field.evidence.length ? 'Evidence' : 'Details'}
+                              </button>
                             </>
                           ) : (
                             <span className="text-[#687789]">
@@ -1600,29 +1578,53 @@ function CollectionView({ id }: { id: string }) {
         </div>
       </section>
 
-      {/* Evidence panel */}
-      {evidence && (
+      {/* Where the opened answer comes from */}
+      {opened && (
         <section
           ref={evidencePanel}
           tabIndex={-1}
-          aria-label="Source evidence"
+          aria-label="About this answer"
           className={panel}
         >
-          <div className="flex justify-between">
-            <h2 className="fa-heading flex items-center gap-2 text-xl">
-              <Quote size={21} strokeWidth={1.6} aria-hidden="true" />
-              Source evidence
+          <div className="flex flex-wrap justify-between gap-2">
+            <h2 className="fa-heading flex min-w-0 items-center gap-2 break-words text-xl">
+              <Quote size={21} strokeWidth={1.6} className="shrink-0" aria-hidden="true" />
+              {opened.name}
             </h2>
 
-            <button
-              className={secondary}
-              onClick={() => setEvidence(null)}
-            >
-              Close
-            </button>
+            <div className="flex gap-2">
+              <button
+                className={secondary}
+                disabled={busy}
+                onClick={() => setEdit({ extraction: opened.extraction, field: opened.cell.field })}
+              >
+                Review / edit
+              </button>
+
+              <button
+                className={secondary}
+                onClick={() => setOpened(null)}
+              >
+                Close
+              </button>
+            </div>
           </div>
 
-          {evidence.map((item, index) => (
+          <p className="mt-2 whitespace-pre-wrap break-words text-sm font-medium">
+            {cellValue(opened.cell)}
+          </p>
+
+          <p className="mt-1 text-xs text-[#596779]">
+            {displayName(opened.extraction.paper_id)} · {cellStatus(opened.cell)}
+          </p>
+
+          {opened.cell.field.value === null && opened.cell.field.reason && (
+            <p className="mt-2 break-words text-sm">
+              {opened.cell.field.reason}
+            </p>
+          )}
+
+          {opened.cell.field.evidence.map((item, index) => (
             <div
               key={`${item.passage_id}-${index}`}
               className="mt-3 rounded-xl border border-[#d5dfe9] bg-[#edf1f6]/80 p-4"
@@ -1658,6 +1660,8 @@ function CollectionView({ id }: { id: string }) {
             onClose={() => setEdit(null)}
             onSaved={() => {
               setEdit(null);
+              // It shows the answer from before the correction.
+              setOpened(null);
               setRefresh((n) => n + 1);
             }}
           />
@@ -1682,7 +1686,7 @@ function Correction({
     useState<FieldStatus>(field.status);
 
   const [value, setValue] = useState(
-    field.value || ''
+    field.value || possibleAnswer(field)
   );
 
   const [reason, setReason] = useState(
@@ -1709,7 +1713,7 @@ function Correction({
 
   const changed =
     status !== field.status ||
-    value.trim() !== (field.value || '') ||
+    (status === 'reported' && value.trim() !== (field.value || '')) ||
     reason.trim() !== (field.reason || '') ||
     JSON.stringify(ev) !==
       JSON.stringify(field.evidence);

@@ -9,7 +9,7 @@ const context = { exports: {} };
 vm.runInNewContext(ts.transpileModule(source, {
   compilerOptions: { module: ts.ModuleKind.CommonJS, target: ts.ScriptTarget.ES2022 },
 }).outputText, context);
-const { comparisonTable, comparisonExportRows } = context.exports;
+const { comparisonTable, comparisonExportRows, possibleAnswer, cellStatus, cellValue } = context.exports;
 const plain = value => JSON.parse(JSON.stringify(value));
 
 const found = (field_id, value, quote) => ({
@@ -24,26 +24,26 @@ const exported = (papers, results) => {
   return plain(comparisonExportRows(columns, rows, id => `${id}.pdf`));
 };
 
+// The answer and its status for one column, row by row.
+const shownCells = (papers, results, column) => plain(comparisonTable(papers, results).rows
+  .map(({ cells }) => [cellValue(cells[column]), cellStatus(cells[column])]));
+
 test('each experiment is one row with its own values', () => {
   const fields = [
     found('exp10.model', 'Ten', 'q10'), found('exp2.model', 'B', 'qB'),
     found('exp1.model', 'A', 'qA'), found('exp1.accuracy', '90%', 'q90'),
   ];
   assert.deepEqual(exported(['one'], [{ paper_id: 'one', fields }]), [
-    ['Paper', 'Paper ID', 'Experiment',
-      'accuracy', 'accuracy status', 'accuracy evidence', 'accuracy passage ID',
-      'model', 'model status', 'model evidence', 'model passage ID'],
-    ['one.pdf', 'one', '1', '90%', 'Found, not checked', 'Page 2: q90', 'passage-q90',
-      'A', 'Found, not checked', 'Page 2: qA', 'passage-qA'],
-    ['one.pdf', 'one', '2', '', '', '', '', 'B', 'Found, not checked', 'Page 2: qB', 'passage-qB'],
-    ['one.pdf', 'one', '10', '', '', '', '', 'Ten', 'Found, not checked', 'Page 2: q10', 'passage-q10'],
+    ['Paper', 'Experiment', 'accuracy', 'model'],
+    ['one.pdf', '1', '90%', 'A'],
+    ['one.pdf', '2', '', 'B'],
+    ['one.pdf', '10', '', 'Ten'],
   ]);
 });
 
 test('an answer for the whole paper is repeated and labelled', () => {
   const fields = [found('optimizer', 'AdamW', 'q'), found('exp1.model', 'A', 'a'), found('exp2.model', 'B', 'b')];
-  const rows = exported(['one'], [{ paper_id: 'one', fields }]).slice(1);
-  assert.deepEqual(rows.map(row => row.slice(7, 9)), [
+  assert.deepEqual(shownCells(['one'], [{ paper_id: 'one', fields }], 'optimizer'), [
     ['AdamW', 'Found, not checked, whole paper'], ['AdamW', 'Found, not checked, whole paper'],
   ]);
 });
@@ -51,7 +51,7 @@ test('an answer for the whole paper is repeated and labelled', () => {
 test('a proven whole-paper answer replaces an unproven one when there is one experiment', () => {
   const unproven = missing('exp1.model', 'needs_review', 'No quote.');
   const proven = found('model', 'CP-Mobile', 'q');
-  const cells = fields => exported(['one'], [{ paper_id: 'one', fields }]).slice(1).map(row => row.slice(3, 5));
+  const cells = fields => shownCells(['one'], [{ paper_id: 'one', fields }], 'model');
   const shown = [['CP-Mobile', 'Found, not checked, whole paper']];
   assert.deepEqual(cells([unproven, proven]), shown);
   assert.deepEqual(cells([proven, unproven]), shown);
@@ -70,7 +70,7 @@ test('with several experiments an unproven answer is not filled in from the whol
     found('model', 'LSTM', 'q'), found('exp1.model', 'LSTM', 'a'),
     missing('exp2.model', 'needs_review', "The value 'LSTM with regularization' is not in its quotes."),
   ];
-  assert.deepEqual(exported(['one'], [{ paper_id: 'one', fields }]).slice(1).map(row => row.slice(3, 5)), [
+  assert.deepEqual(shownCells(['one'], [{ paper_id: 'one', fields }], 'model'), [
     ['LSTM', 'Found, not checked'], ['Needs review', 'Needs review, not checked'],
   ]);
 });
@@ -78,22 +78,24 @@ test('with several experiments an unproven answer is not filled in from the whol
 test('papers without experiments or without results keep one row', () => {
   const fields = [missing('dataset', 'not_applicable', 'No dataset.')];
   assert.deepEqual(exported(['survey', 'new'], [{ paper_id: 'survey', fields }]).slice(1), [
-    ['survey.pdf', 'survey', '', 'Not applicable', 'Not applicable, not checked', 'No dataset.', ''],
-    ['new.pdf', 'new', '', '', 'No results yet', '', ''],
+    ['survey.pdf', 'Not applicable'],
+    ['new.pdf', 'No results yet'],
   ]);
 });
 
-test('every exported value can be traced to its paper and passages', () => {
-  const field = {
-    ...found('model', 'A', 'first'),
-    evidence: [
-      { paper_id: 'one', passage_id: 'passage-1', page: 1, quote: 'first' },
-      { paper_id: 'one', passage_id: 'passage-2', page: 4, quote: 'second' },
-    ],
-  };
-  const [header, row] = exported(['one'], [{ paper_id: 'one', fields: [field] }]);
-  const cell = name => row[header.indexOf(name)];
-  assert.equal(cell('Paper ID'), 'one');
-  assert.equal(cell('model evidence'), 'Page 1: first\nPage 4: second');
-  assert.equal(cell('model passage ID'), 'passage-1\npassage-2');
+test('the files have only the answers, like the table', () => {
+  const fields = [found('model', 'A', 'a quote'), missing('dataset', 'needs_review', 'Possible answer: "B".')];
+  assert.deepEqual(exported(['one'], [{ paper_id: 'one', fields }]), [
+    ['Paper', 'dataset', 'model'], ['one.pdf', 'Needs review', 'A'],
+  ]);
+});
+
+test('a doubtful answer is offered to the reviewer but never shown as a value', () => {
+  const field = missing('model', 'needs_review',
+    'Possible answer: "The "small" net". Please check it: it may not be what this column asks for.');
+  assert.equal(possibleAnswer(field), 'The "small" net');
+  assert.equal(cellValue({ field }), 'Needs review');
+  assert.equal(possibleAnswer(missing('model', 'needs_review', 'Unclear.')), '');
+  assert.equal(possibleAnswer(found('model', 'Net', 'Net wins.')), '');
+  assert.equal(cellValue({ field: missing('model', 'not_reported', 'Not found.') }), 'Not found in the paper');
 });

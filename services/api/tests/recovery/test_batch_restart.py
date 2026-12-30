@@ -162,7 +162,7 @@ def make_batch(tmp_path):
 def rq_queue(monkeypatch, tmp_path):
     """A private queue on the real Redis; work() empties it like the Compose worker."""
     monkeypatch.setenv("EXTRACTION_QUEUE", f"week5-test-{uuid4()}")
-    monkeypatch.setattr(worker, "OllamaClient", lambda: LoggedModel(tmp_path / "calls.log"))
+    monkeypatch.setattr(worker, "ExtractionModel", lambda: LoggedModel(tmp_path / "calls.log"))
     queue = dispatch.extraction_queue()
     queue.work = lambda: SimpleWorker([queue], connection=queue.connection).work(burst=True)
     seen = set()

@@ -1,7 +1,7 @@
-"""The model behind the workspace chat.
+"""The model behind the workspace chat, the jargon and the comparison table.
 
-Only the chat uses it. Extraction, podcasts, concept maps and the Week 6 evaluation keep
-OLLAMA_MODEL, so their measured results stay valid.
+Podcasts, concept maps and the Week 6 evaluation keep OLLAMA_MODEL, so their measured
+results stay valid.
 """
 
 import os
@@ -81,3 +81,13 @@ class ChatModel(OllamaClient):
         if not text:
             raise LLMError("The model reply was empty.")
         return text
+
+
+class ExtractionModel(ChatModel):
+    """Fills the comparison table. The same model and size as the chat, so it stays loaded."""
+
+    small_questions = True  # read by app/extraction/worker.py
+
+    def __init__(self, client: httpx.Client | None = None):
+        super().__init__(client)
+        self.model_name = os.getenv("EXTRACTION_MODEL") or self.model_name
