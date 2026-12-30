@@ -1,7 +1,7 @@
 "use client";
 
 import { useEffect, useRef, useState } from "react";
-import { Headphones } from "lucide-react";
+
 
 import AudioPlayer from "./AudioPlayer";
 import SectionPicker from "./SectionPicker";
@@ -488,20 +488,7 @@ async function generate() {
 
   return (
     <section className="fa-study-card">
-      <div className="flex items-center gap-2">
-        <Headphones size={18} />
-        <h3 className="fa-heading font-semibold">
-          Research audio
-        </h3>
-      </div>
-
-      <p className="fa-muted mt-2 text-sm">
-        Generate spoken audio from your research paper
-        and listen while studying.
-      </p>
-
-
-<div className="mt-3 flex flex-wrap gap-2">
+<div className="grid grid-cols-2 gap-2">
   {(["read_aloud", "podcast"] as const).map(value => (
     <button key={value} type="button" className={`fa-button ${kind === value ? "fa-button-primary" : "fa-button-secondary"}`}
       aria-pressed={kind === value} disabled={busy || active || Boolean(pendingRequest)}
@@ -527,12 +514,9 @@ async function generate() {
       onChange={value => { setMode(value as PodcastMode); setScript(null); }} />
     <Choices label="Length" options={[3, 5, 10, 15].map(value => [String(value), `${value} min`])} value={String(duration)} disabled={busy || active}
       onChange={value => { setDuration(Number(value)); setScript(null); }} />
-    <p className="fa-muted text-xs">Short sections make shorter podcasts. While listening, you can pause and ask the hosts a question.</p>
   </div>
 ) : (
 <div className="mt-3 rounded-lg border border-[#d8cde8] p-3 text-sm">
-  <p className="fa-muted text-xs">Audio source</p>
-
   {pendingRequest && !busy ? (
     <>
       <p className="font-medium">
@@ -562,7 +546,7 @@ async function generate() {
 
       {!currentPreview && (
         <p role="status" className="mt-2 text-xs">
-          Resolving selected source...
+          Finding the highlighted text…
         </p>
       )}
 
@@ -574,21 +558,10 @@ async function generate() {
 
       {currentPreview?.source && (
         <>
-          <p className="fa-muted mt-2 text-xs">
-            Source preview
-          </p>
-
           <div className="mt-1 max-h-48 overflow-y-auto whitespace-pre-wrap rounded-md bg-[#f3eff8] p-2 text-xs leading-5">
             {currentPreview.source.text}
           </div>
 
-          {selection.kind === "section" && (
-            <p className="fa-muted mt-2 text-xs">
-              Section boundaries are detected
-              automatically. Review the preview before
-              generating audio.
-            </p>
-          )}
         </>
       )}
 
@@ -606,9 +579,7 @@ async function generate() {
       <p className="font-medium">Entire paper</p>
 
       <p className="fa-muted mt-1 text-xs">
-        Highlight PDF text to read a selection, or
-        highlight a heading, such as Abstract or
-        1. Introduction, to read a section.
+        Highlight text in the PDF to read only that part.
       </p>
     </>
   )}
@@ -675,7 +646,7 @@ async function generate() {
             <span>
               {progress?.status === "started"
                 ? "Generating speech..."
-                : "Waiting for audio worker..."}
+                : "Waiting to start..."}
             </span>
 
             <span>{percent}%</span>
@@ -688,27 +659,13 @@ async function generate() {
             className="w-full accent-[#665185]"
           />
 
-          {progress && (
-            <p className="fa-muted text-xs">
-              Steps: {progress.done}/{progress.total}
-              {" · "}
-              Attempts: {progress.attempts}
-            </p>
-          )}
-
-          {progress?.synthesizer && (
-            <p className="fa-muted text-xs">
-              Engine: {progress.synthesizer}
-            </p>
-          )}
-
           <button
             type="button"
             disabled={busy}
             onClick={() => void resumeOrRetry()}
             className="text-xs font-medium text-[#665185] underline"
           >
-            Resume / check status
+            Check again
           </button>
         </div>
       )}
@@ -741,7 +698,7 @@ async function generate() {
             Saved recordings
           </h4>
 
-          <div className="max-h-48 space-y-2 overflow-y-auto">
+          <div className="max-h-56 space-y-2 overflow-y-auto">
             {records.map((record) => (
               <button
                 key={record.audio_id}
@@ -767,9 +724,8 @@ async function generate() {
                 </span>
 
                 <span className="fa-muted text-xs">
-                  {record.kind === "podcast" ? `Podcast · ${podcastModes[record.podcast_mode as PodcastMode] ?? record.podcast_mode} · ${(record.generation?.podcast_script as PodcastScript | undefined)?.section ?? "Whole paper"}` : record.source_kind}
-                  {" · "}
-                  {record.job.status}
+                  {record.kind === "podcast" ? `Podcast · ${podcastModes[record.podcast_mode as PodcastMode] ?? record.podcast_mode} · ${(record.generation?.podcast_script as PodcastScript | undefined)?.section ?? "Whole paper"}` : record.source_kind === "paper" ? "Whole paper" : record.source_kind === "section" ? "Section" : "Selected text"}
+                  {record.job.status !== "finished" && ` · ${record.job.status}`}
                 </span>
               </button>
             ))}

@@ -1,7 +1,6 @@
 "use client";
 
 import { useEffect, useRef, useState } from "react";
-import { Network } from "lucide-react";
 import ConceptFlow from "./ConceptFlow";
 import {
   buildGraph,
@@ -14,7 +13,7 @@ import {
 const ROW = 44;
 
 /** Mount with key={paperId}, so a new paper never shows the previous paper's map. */
-export default function ConceptsPanel({ paperId }: { paperId: string }) {
+export default function ConceptsPanel({ paperId, visible = true }: { paperId: string; visible?: boolean }) {
   const [graph, setGraph] = useState<ConceptGraph | null>(null);
   const [status, setStatus] = useState<"loading" | "idle" | "building" | "saving">("loading");
   const [error, setError] = useState("");
@@ -84,19 +83,7 @@ export default function ConceptsPanel({ paperId }: { paperId: string }) {
 
   return (
     <section className="fa-study-card">
-      <div className="flex items-center justify-between gap-2">
-        <div className="flex items-center gap-2">
-          <Network size={19} className="text-[#665185]" aria-hidden="true" />
-          <h3 className="fa-heading text-lg">Concepts</h3>
-        </div>
-        {graph && <span className="fa-study-count">{concepts.length}</span>}
-      </div>
-
-      <p className="fa-muted mt-2 text-xs leading-5">
-        {graph
-          ? "Learn from top to bottom. Each arrow goes from a concept to learn first to a concept that builds on it. Zoom or pan to explore the map, and select a concept for details."
-          : "Find the key concepts in this paper and what to learn first."}
-      </p>
+      {graph && <p className="fa-muted text-xs">Each arrow points to what to learn next.</p>}
 
       {status === "loading" && (
         <p role="status" className="fa-muted mt-2 text-xs">Loading the concept map...</p>
@@ -105,15 +92,9 @@ export default function ConceptsPanel({ paperId }: { paperId: string }) {
 
 {graph && (
   <div className="mt-3">
-    <ConceptFlow
-      graph={graph}
-      selected={selected}
-      onSelect={setSelected}
-    />
-
-    <p className="fa-muted mb-2 mt-3 text-xs font-semibold">
-      Recommended learning order
-    </p>
+    {/* Drawn only when it can be seen: the map fits itself to the space it has. */}
+    {visible && <ConceptFlow graph={graph} selected={selected} onSelect={setSelected} />}
+    <div className="mt-3" />
           <ol aria-label="Concepts in learning order">
             {concepts.map((concept, index) => (
               <li key={concept.concept_id} className="flex items-center" style={{ height: ROW }}>
@@ -176,6 +157,7 @@ export default function ConceptsPanel({ paperId }: { paperId: string }) {
         <button
           type="button"
           disabled={status !== "idle"}
+          title={graph ? "Replaces the saved map" : undefined}
           onClick={() => void build()}
           className={`fa-button mt-3 w-full text-sm ${graph ? "fa-button-secondary" : "fa-button-primary"}`}
         >
@@ -192,18 +174,14 @@ export default function ConceptsPanel({ paperId }: { paperId: string }) {
             Cancel
           </button>
           <p role="status" className="fa-muted mt-2 text-xs leading-5">
-            The local model is reading the paper. This can take a minute or more. Keep this paper open.
+            This can take a minute or more. Keep this paper open.
           </p>
         </>
       )}
       {cancelled && (
         <p role="status" className="fa-muted mt-2 text-xs leading-5">
-          Cancelled. Nothing was changed. The local model may still be finishing this
-          request, so a new build can take longer to start.
+          Cancelled. Nothing was changed. The AI may still be finishing, so a new map can take longer.
         </p>
-      )}
-      {graph && status === "idle" && (
-        <p className="fa-muted mt-2 text-xs">Building again replaces the saved map.</p>
       )}
     </section>
   );

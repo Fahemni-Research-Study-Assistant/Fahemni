@@ -257,10 +257,10 @@ export function extractionHint(
   if (!total || withoutResults === total) return null;
 
   if (!withoutResults) {
-    return 'Every paper here already has results, and each paper can be extracted only once per collection. To find new fields, create a new collection, add the same papers, and enter all your fields before you start.';
+    return 'All papers here already have answers. For other columns, make a new collection with the same papers.';
   }
 
-  return `Only the ${withoutResults} paper(s) without results will be read. New fields are not added to papers that already have results.`;
+  return `Only the ${withoutResults} new paper(s) will be read. Papers that already have answers do not get new columns.`;
 }
 
 // The API keeps papers that have results or an extraction job, even a failed one.
@@ -289,7 +289,7 @@ export function validateRequestedFields(
   fields: RequestedField[]
 ): string | null {
   if (fields.length < 1 || fields.length > 8) {
-    return 'Enter between 1 and 8 extraction fields.';
+    return 'Enter between 1 and 8 columns.';
   }
 
   const names = fields.map((field) =>
@@ -297,19 +297,19 @@ export function validateRequestedFields(
   );
 
   if (names.some((name) => !name)) {
-    return 'Give every field a name. It becomes the column title in the table.';
+    return 'Give every column a name.';
   }
 
   if (names.some((name) => name.length > 200)) {
-    return 'Field names must contain 1–200 characters.';
+    return 'Column names can have at most 200 characters.';
   }
 
   if (names.some((name) => /^exp\d+\./.test(name))) {
-    return 'Use base field names, without exp<N>. prefixes.';
+    return 'Do not start a column name with exp1., exp2. and so on.';
   }
 
   if (new Set(names).size !== names.length) {
-    return 'Field names must be unique.';
+    return 'Two columns have the same name.';
   }
 
   if (
@@ -319,7 +319,7 @@ export function validateRequestedFields(
         field.description.trim().length > 2000
     )
   ) {
-    return 'Descriptions must contain 1–2,000 characters.';
+    return 'Say what to look for in every column (at most 2,000 characters).';
   }
 
   return null;

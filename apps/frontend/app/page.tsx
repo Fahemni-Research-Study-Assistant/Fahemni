@@ -1,189 +1,76 @@
-
 "use client";
 
 import { useEffect, useState } from "react";
 import Link from "next/link";
-import {
-  ArrowRight,
-  BookOpen,
-  Network,
-  Sparkles,
-  Layers,
-  Activity,
-  Sprout,
-} from "lucide-react";
+import { ArrowRight, BookOpen, Table2 } from "lucide-react";
 
-type HealthResponse = {
-  status: string;
-  service: string;
-};
-
-const features = [
+const actions = [
   {
-    title: "Paper Reader",
-    description:
-      "Study research papers with source-linked explanations and an integrated reading workspace.",
+    href: "/workspace",
+    title: "Study a paper",
+    description: "Chat, notes, key terms, concept map and audio.",
     icon: BookOpen,
     background: "#dce6f0",
     color: "#345577",
   },
   {
-    title: "Concept Maps",
-    description:
-      "Explore relationships between research concepts and build a deeper understanding of scientific ideas.",
-    icon: Network,
-    background: "#dcd4ed",
-    color: "#665185",
-  },
-  {
-    title: "Research Assistant",
-    description:
-      "Ask questions grounded in your sources and work through complex academic information.",
-    icon: Sparkles,
-    background: "#f0d6c5",
-    color: "#98664d",
+    href: "/collections",
+    title: "Compare papers",
+    description: "The answers from all your papers in one table.",
+    icon: Table2,
+    background: "#dfeee8",
+    color: "#326c58",
   },
 ];
 
 export default function Home() {
-  const [apiStatus, setApiStatus] =
-    useState("Checking...");
+  // Only a problem is worth telling.
+  const [offline, setOffline] = useState(false);
 
   useEffect(() => {
-    let cancelled = false;
+    const controller = new AbortController();
 
-    async function checkHealth() {
-      try {
-        const response = await fetch("/backend/health", {
-          cache: "no-store",
-        });
+    fetch("/backend/health", { cache: "no-store", signal: controller.signal })
+      .then(async (response) => {
+        const data = response.ok ? await response.json() : null;
+        if (!controller.signal.aborted) setOffline(data?.status !== "ok");
+      })
+      .catch(() => {
+        if (!controller.signal.aborted) setOffline(true);
+      });
 
-        if (!response.ok) {
-          throw new Error("API unavailable");
-        }
-
-        const data: HealthResponse =
-          await response.json();
-
-        if (!cancelled) {
-          setApiStatus(
-            data.status === "ok"
-              ? "Connected"
-              : "Unavailable"
-          );
-        }
-      } catch {
-        if (!cancelled) {
-          setApiStatus("Disconnected");
-        }
-      }
-    }
-
-    checkHealth();
-
-    return () => {
-      cancelled = true;
-    };
+    return () => controller.abort();
   }, []);
 
   return (
     <main id="main-content" tabIndex={-1} className="fa-home">
-      {/* Hero section */}
-      <section className="fa-panel fa-home-hero">
-        <div className="flex items-center gap-2 fa-home-eyebrow">
-          <Sprout size={17} strokeWidth={1.6} />
-          Your personal research workspace
-        </div>
-
-        <h1 className="fa-home-title">
-          Understand research papers,
-          <br />
-          <span className="italic text-[#71839b]">
-            not just read them.
-          </span>
-        </h1>
-
-        <p className="fa-home-description">
-          Discover scientific knowledge, explore concepts,
-          ask meaningful questions, and organize your research
-          in one thoughtfully designed workspace.
+      {offline && (
+        <p role="alert" className="rounded-xl border border-[#e9c4c8] bg-[#fdf0f0] p-3 text-sm text-[#943743]">
+          Fahemni is not answering right now. Wait a moment, then reload the page.
         </p>
+      )}
 
-        {/* Main navigation actions */}
-        <div className="mt-6 flex flex-wrap gap-3">
-          <Link
-            href="/workspace" tabIndex={0}
-            className="fa-button fa-button-primary"
-          >
-            <BookOpen size={18} />
-            Open workspace
-            <ArrowRight size={16} />
-          </Link>
-
-          <Link
-            href="/collections" tabIndex={0}
-            className="fa-button fa-button-secondary"
-          >
-            <Layers size={18} />
-            Explore collections
-          </Link>
-        </div>
-
-        {/* Live API connection status */}
-        <div className="mt-6 flex items-center gap-2 text-xs text-[#596779]">
-          <span
-            className={`h-2 w-2 rounded-full ${
-              apiStatus === "Connected"
-                ? "bg-emerald-500"
-                : apiStatus === "Checking..."
-                  ? "bg-amber-400"
-                  : "bg-red-400"
-            }`}
-          />
-          Research API: {apiStatus}
-        </div>
+      <section className="fa-panel fa-home-hero">
+        <h1 className="fa-home-title">
+          Understand research papers,{" "}
+          <span className="block italic text-[#596f8a]">not just read them.</span>
+        </h1>
       </section>
 
-      {/* Feature cards */}
-      <section className="fa-feature-grid">
-        {features.map(
-          ({
-            title,
-            description,
-            icon: Icon,
-            background,
-            color,
-          }) => (
-            <article
-              key={title}
-              className="fa-panel fa-feature-card"
-            >
-              <div
-                className="fa-icon-tile"
-                style={{ background, color }}
-              >
-                <Icon size={24} strokeWidth={1.6} />
-              </div>
-
-              <h3>{title}</h3>
-
-              <p>{description}</p>
-            </article>
-          )
-        )}
-      </section>
-
-      {/* Footer */}
-      <footer className="fa-home-footer">
-        <span>
-          Fahemni · Research. Understand. Connect.
-        </span>
-
-        <span className="flex items-center gap-2">
-          <Activity size={15} />
-          API status: {apiStatus}
-        </span>
-      </footer>
+      <div className="fa-home-actions">
+        {actions.map(({ href, title, description, icon: Icon, background, color }) => (
+          <Link key={href} href={href} className="fa-panel fa-home-action">
+            <span className="fa-icon-tile" style={{ background, color }}>
+              <Icon size={26} strokeWidth={1.6} aria-hidden="true" />
+            </span>
+            <span className="min-w-0 flex-1">
+              <strong>{title}</strong>
+              <span className="fa-home-action-text">{description}</span>
+            </span>
+            <ArrowRight size={20} className="shrink-0" aria-hidden="true" />
+          </Link>
+        ))}
+      </div>
     </main>
   );
 }

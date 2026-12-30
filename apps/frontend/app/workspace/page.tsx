@@ -1,8 +1,10 @@
 "use client";
 
 import { useEffect, useRef, useState } from "react";
-import Link from "next/link";
-import { BookOpen, Layers, NotebookPen, Network, PanelRightClose, PanelRightOpen } from "lucide-react";
+import { FilePlus2, LibraryBig, PanelRightClose, PanelRightOpen } from "lucide-react";
+import AccountMenu from "../../components/account/AccountMenu";
+import BarMenu from "../../components/layout/BarMenu";
+import StudyTabs, { type StudyTab } from "./components/StudyTabs";
 import PDFReader, {
   type StudyNote,
 } from "./components/PDFReader";
@@ -17,12 +19,12 @@ import type { AudioSelection } from "./audioSelection";
 
 import PaperLibrary from "./components/PaperLibrary";
 import { forgetLastPaper, lastPaper, rememberPaper } from "./lastPaper";
-import { paperName } from "./papersApi";
+import { listPapers, paperName } from "./papersApi";
 import { createNote, listNotes, type NoteDraft } from "./notesApi";
 
-const MIN_PANEL_WIDTH = 280;
+const MIN_PANEL_WIDTH = 320;
 const MAX_PANEL_WIDTH = 560;
-const INITIAL_PANEL_WIDTH = 346;
+const INITIAL_PANEL_WIDTH = 380;
 
 export default function WorkspacePage() {
   const [paperId, setPaperId] = useState<string | null>(null);
@@ -34,6 +36,7 @@ export default function WorkspacePage() {
   const panelToggleLabel = panelCollapsed ? "Expand study panel" : "Shrink study panel";
 
   const workspaceRef = useRef<HTMLElement>(null);
+  const panelRef = useRef<HTMLElement>(null);
 
   const activePaper = useRef<string | null>(null);
   const loadController = useRef<AbortController | null>(null);
@@ -43,7 +46,8 @@ export default function WorkspacePage() {
   useState<AudioSelection | null>(null);
   const jargon = useJargon();
   const [saved, setSaved] = useState<{ id: string; name: string } | null>(null);
-  const [libraryOpen, setLibraryOpen] = useState(false);
+  const [menu, setMenu] = useState<"papers" | "import" | null>(null);
+  const [tab, setTab] = useState<StudyTab>("chat");
   // A new key empties the reader.
   const [readerKey, setReaderKey] = useState(0);
 
@@ -60,11 +64,16 @@ export default function WorkspacePage() {
         // Not a paper of this account, for example after somebody else signed in.
         if (id && !name && !controller.signal.aborted) forgetLastPaper();
       } catch {
-        // My papers opens below and says what is wrong.
+        // My papers opens and says what is wrong.
       }
       if (controller.signal.aborted || activePaper.current) return;
-      if (id && name) setSaved({ id, name });
-      else setLibraryOpen(true);
+      if (id && name) {
+        setSaved({ id, name });
+        return;
+      }
+      // Offer the saved papers, but not an empty list. An error is shown in the list itself.
+      const empty = await listPapers("", 0, controller.signal).then(({ total }) => total === 0, () => false);
+      if (!controller.signal.aborted && !activePaper.current && !empty) setMenu((open) => open ?? "papers");
     }
     void reopen();
     return () => controller.abort();
@@ -99,7 +108,7 @@ export default function WorkspacePage() {
 
 function handlePaperChange(id: string, url: string | null) {
   rememberPaper(id);
-  setLibraryOpen(false);
+  setMenu((open) => open === "papers" ? null : open);
   setFileUrl(url);
   activePaper.current = id;
   setAudioSelection(null);
@@ -124,11 +133,21 @@ function handlePaperChange(id: string, url: string | null) {
     setFileUrl(null);
   }
 
-  function handleExplainTerm(term: string) {
+  function showTab(next: StudyTab) {
     setPanelCollapsed(false);
+    setTab(next);
+    // On a small screen the panel is below the paper.
+    requestAnimationFrame(() => panelRef.current?.scrollIntoView({ block: "nearest", behavior: "smooth" }));
+  }
+
+  function handleExplainTerm(term: string) {
+    showTab("terms");
     void jargon.explain(term);
-    // After the panel has opened, so that the reader sees the answer arrive.
-    requestAnimationFrame(() => document.getElementById("jargon-card")?.scrollIntoView({ block: "nearest", behavior: "smooth" }));
+  }
+
+  function handleAudioSelection(selection: AudioSelection) {
+    showTab("audio");
+    setAudioSelection(selection);
   }
 
   async function handleSaveNote(draft: NoteDraft) {
@@ -198,34 +217,25 @@ function handlePaperChange(id: string, url: string | null) {
   }
 
   return (
-    <main id="main-content" tabIndex={-1} className="fa-study">
-      <header className="fa-panel fa-study-heading">
-        <div className="fa-icon-tile bg-[#dce6f0] text-[#29445f]">
-          <BookOpen size={25} strokeWidth={1.6} aria-hidden="true" />
-        </div>
-        <div className="min-w-0 flex-1">
-          <p className="fa-study-kicker">Single-paper research workspace</p>
-          <h1 className="fa-heading text-2xl">Study Workspace</h1>
-          <p className="fa-muted mt-1 text-sm">
-            Read, organize, and understand your research papers.
-          </p>
-        </div>
-        <Link href="/collections" className="fa-button fa-button-secondary">
-          <Layers size={17} aria-hidden="true" />
-          Open Collections
-        </Link>
+    <div className="fa-study">
+      <header className="fa-topbar">
+        <h1 className="fa-topbar-title">Study Workspace</h1>
+        <BarMenu label="My papers" icon={<LibraryBig size={17} aria-hidden="true" />}
+          open={menu === "papers"} onToggle={(open) => setMenu(open ? "papers" : null)}>
+          <PaperLibrary paperId={paperId} open={menu === "papers"} onDeleted={handlePaperDeleted}
+            onOpen={(paper) => { setMenu(null); setSaved(paper); }} />
+        </BarMenu>
+        <BarMenu label="Import" icon={<FilePlus2 size={17} aria-hidden="true" />}
+          open={menu === "import"} onToggle={(open) => setMenu(open ? "import" : null)}>
+          <div className="grid gap-6 sm:grid-cols-2">
+            <RemoteImport />
+            <FolderImport />
+          </div>
+        </BarMenu>
+        <AccountMenu />
       </header>
 
-      <PaperLibrary paperId={paperId} open={libraryOpen} onToggle={setLibraryOpen} onOpen={setSaved} onDeleted={handlePaperDeleted} />
-
-      <details className="fa-panel p-4">
-        <summary className="cursor-pointer font-semibold">Import research papers</summary>
-        <div className="mt-3 grid gap-3">
-          <RemoteImport />
-          <FolderImport />
-        </div>
-      </details>
-
+      <main id="main-content" tabIndex={-1}>
       <section
         ref={workspaceRef}
         className={`fa-study-grid ${isDragging ? "select-none" : ""}`}
@@ -238,7 +248,7 @@ function handlePaperChange(id: string, url: string | null) {
   paperId={paperId}
   saved={saved}
   onPaperChange={handlePaperChange}
-  onAudioSelection={setAudioSelection}
+  onAudioSelection={handleAudioSelection}
   onExplainTerm={handleExplainTerm}
   explaining={jargon.working !== null}
 />
@@ -264,6 +274,8 @@ function handlePaperChange(id: string, url: string | null) {
         </div>
 
         <aside
+          ref={panelRef}
+          aria-label="Study tools"
           style={{
             "--panel-width": `${panelWidth}px`,
             width: panelCollapsed ? "50px" : `${panelWidth}px`,
@@ -283,95 +295,46 @@ function handlePaperChange(id: string, url: string | null) {
               : <PanelRightClose size={18} strokeWidth={1.7} aria-hidden="true" />}
           </button>
 
-          <div className="fa-study-assistant-header">
-            <div className="fa-icon-tile bg-[#dcd4ed] text-[#665185]">
-              <NotebookPen size={24} strokeWidth={1.6} aria-hidden="true" />
-            </div>
-            <div className="min-w-0 flex-1">
-              <h2 className="fa-heading text-xl">AI Study Assistant</h2>
-              <p className="fa-muted mt-1 text-xs">Your research companion</p>
-              {paperId && (
-                <p className="fa-muted mt-2 break-all text-xs">
-                  Paper ID: {paperId}
-                </p>
-              )}
-            </div>
-          </div>
-
-          {/* Hidden, not removed, so work in progress in the panel continues. */}
-          <div className="fa-study-assistant-body">
-            <StudyChat key={paperId ?? "general"} paperId={paperId} fileUrl={fileUrl} />
-            <section className="fa-study-card">
-              <div className="flex items-center justify-between gap-2">
-                <div className="flex items-center gap-2">
-                  <NotebookPen size={19} className="text-[#94664c]" aria-hidden="true" />
-                  <h3 className="fa-heading text-lg">Notes</h3>
-                </div>
-                <span className="fa-study-count">{notes.length}</span>
-              </div>
-              <p className="fa-muted mt-1 text-xs">Your saved highlights · database</p>
-              {loadingNotes && <p role="status" className="fa-muted mt-2 text-xs">Loading saved notes...</p>}
-              {notesError && (
-                <div role="alert" className="mt-2 text-sm text-red-800">
-                  {notesError}
-                  <button type="button" className="ml-2 underline" onClick={() => paperId && void loadSavedNotes(paperId)}>Retry</button>
-                </div>
-              )}
-              {notes.length === 0 ? (!loadingNotes && !notesError && (
-                <div className="fa-study-empty mt-3">
-                  <NotebookPen size={25} strokeWidth={1.4} aria-hidden="true" />
-                  <p className="mt-2 text-sm font-medium">No notes yet</p>
-                  <p className="fa-muted mt-1 text-xs">
-                    Select text in your PDF and click Save Note.
-                  </p>
-                </div>
-              )) : (
-                <div className="mt-3 max-h-[350px] space-y-3 overflow-y-auto">
+          <StudyTabs tab={tab} onTab={setTab} counts={{ notes: notes.length, terms: jargon.entries.length }} panels={{
+            chat: <StudyChat key={paperId ?? "general"} paperId={paperId} fileUrl={fileUrl} visible={tab === "chat"} />,
+            notes: (
+              <section className="fa-study-card">
+                {loadingNotes && <p role="status" className="fa-muted text-xs">Loading saved notes...</p>}
+                {notesError && (
+                  <div role="alert" className="text-sm text-red-800">
+                    {notesError}
+                    <button type="button" className="ml-2 underline" onClick={() => paperId && void loadSavedNotes(paperId)}>Retry</button>
+                  </div>
+                )}
+                {notes.length === 0 && !loadingNotes && !notesError && (
+                  <p className="fa-study-empty">{paperId ? "Select text in the PDF and click Save Note." : "Open a paper to save notes."}</p>
+                )}
+                <div className="space-y-3">
                   {notes.map((note) => (
                     <div key={note.id} className="fa-study-note">
-                      <p className="whitespace-pre-wrap break-words text-sm leading-6">
-                        {note.text}
-                      </p>
+                      <p className="whitespace-pre-wrap break-words text-sm leading-6">{note.text}</p>
                       <div className="fa-study-note-meta">
                         <span>{note.pageNumber === null ? "No page" : `Page ${note.pageNumber}`}</span>
-                        <span>{new Date(note.createdAt).toLocaleString()}</span>
+                        <span>{new Date(note.createdAt).toLocaleDateString()}</span>
                       </div>
                     </div>
                   ))}
                 </div>
-              )}
-            </section>
-
-            <JargonPanel key={`jargon-${paperId}`} paperId={paperId} jargon={jargon} />
-
-            {paperId ? (
-              <>
-  <ConceptsPanel key={paperId} paperId={paperId} />
-<AudioPanel
-  key={`audio-${paperId}`}
-  paperId={paperId}
-  selection={
-    audioSelection?.paperId === paperId
-      ? audioSelection
-      : null
-  }
-  onClearSelection={() => setAudioSelection(null)}
-/>
-</>
-            ) : (
-              <section className="fa-study-card">
-                <div className="flex items-center gap-2">
-                  <Network size={19} className="text-[#665185]" aria-hidden="true" />
-                  <h3 className="fa-heading text-lg">Concepts</h3>
-                </div>
-                <p className="fa-muted mt-2 text-xs leading-5">
-                  Upload a paper to build its concept map.
-                </p>
               </section>
-            )}
-          </div>
+            ),
+            terms: <JargonPanel key={`jargon-${paperId}`} paperId={paperId} jargon={jargon} />,
+            concepts: paperId
+              ? <ConceptsPanel key={paperId} paperId={paperId} visible={tab === "concepts" && !panelCollapsed} />
+              : <p className="fa-study-empty">Open a paper to build its concept map.</p>,
+            audio: paperId
+              ? <AudioPanel key={`audio-${paperId}`} paperId={paperId}
+                  selection={audioSelection?.paperId === paperId ? audioSelection : null}
+                  onClearSelection={() => setAudioSelection(null)} />
+              : <p className="fa-study-empty">Open a paper to listen to it.</p>,
+          }} />
         </aside>
       </section>
-    </main>
+      </main>
+    </div>
   );
 }

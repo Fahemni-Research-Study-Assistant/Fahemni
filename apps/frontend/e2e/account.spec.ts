@@ -81,12 +81,12 @@ test('a saved paper opens again, and a refresh keeps the paper and the page', as
   await page.getByRole('list', { name: 'Saved papers' }).getByRole('button', { name: /^my-study\.pdf/ }).click();
   await expect(page.getByLabel('Page 1 of 2')).toBeVisible();
   await expect(page.getByText('Answered before')).toBeVisible();
-  await page.getByRole('button', { name: 'Next →' }).click();
+  await page.getByRole('button', { name: 'Next page' }).click();
   await page.reload();
   await expect(page.getByLabel('Page 2 of 2')).toBeVisible();
   await expect(page.getByText('Answered before')).toBeVisible();
 
-  await page.getByText('My papers', { exact: true }).click();
+  await page.getByRole('button', { name: 'My papers' }).click();
   await page.getByRole('button', { name: /^older\.pdf/ }).click();
   await expect(page.getByText('This PDF is not saved yet')).toBeVisible();
 });
@@ -110,7 +110,7 @@ test('a paper is deleted only after a confirmation that names what is lost', asy
   await page.goto('/workspace');
   await page.getByRole('button', { name: /^my-study\.pdf/ }).click();
   await expect(page.getByText('This PDF is not saved yet')).toBeVisible();
-  await page.getByText('My papers', { exact: true }).click();
+  await page.getByRole('button', { name: 'My papers' }).click();
   await page.getByRole('button', { name: 'Delete my-study.pdf' }).click();
   const dialog = page.getByRole('dialog', { name: 'Delete "my-study.pdf"?' });
   await expect(dialog).toContainText('Leaf papers');
@@ -128,5 +128,6 @@ test('a paper is deleted only after a confirmation that names what is lost', asy
   expect(deletions).toBe(1);
   await expect(page.getByText('Your document will appear here')).toBeVisible(); // it was the open paper
   await page.reload();
-  await expect(page.getByText('Papers you upload are saved here')).toBeVisible();
+  await page.getByRole('button', { name: 'My papers' }).click();
+  await expect(page.getByText('No papers yet.')).toBeVisible();
 });

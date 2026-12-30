@@ -1,7 +1,7 @@
 "use client";
 
 import { useEffect, useState } from "react";
-import { FileText, LibraryBig, Trash2 } from "lucide-react";
+import { FileText, Trash2 } from "lucide-react";
 
 import { useConfirm } from "../../../components/ConfirmDialog";
 import { deletePaper, listPapers, PAGE_SIZE, paperCollections, type SavedPaper } from "../papersApi";
@@ -9,10 +9,9 @@ import { deletePaper, listPapers, PAGE_SIZE, paperCollections, type SavedPaper }
 const SEARCH_FROM = 6;
 
 /** Every paper of this account. `paperId` is the open one; opening another closes the list. */
-export default function PaperLibrary({ paperId, open, onToggle, onOpen, onDeleted }: {
+export default function PaperLibrary({ paperId, open, onOpen, onDeleted }: {
   paperId: string | null;
   open: boolean;
-  onToggle: (open: boolean) => void;
   onOpen: (paper: { id: string; name: string }) => void;
   onDeleted: (paperId: string) => void;
 }) {
@@ -87,12 +86,7 @@ export default function PaperLibrary({ paperId, open, onToggle, onOpen, onDelete
   }
 
   return (
-    <details className="fa-panel p-4" open={open} onToggle={(event) => onToggle(event.currentTarget.open)}>
-      <summary className="cursor-pointer font-semibold">
-        <LibraryBig size={18} className="mx-2 inline text-[#665185]" aria-hidden="true" />
-        My papers
-      </summary>
-      <div className="mt-3">
+      <div>
         {dialog}
         {notice && <p role="status" className="mb-2 break-words text-sm text-[#166534]">{notice}</p>}
         {canSearch && (
@@ -108,11 +102,11 @@ export default function PaperLibrary({ paperId, open, onToggle, onOpen, onDelete
         {papers === null && !error && <p role="status" className="fa-muted text-sm">Loading your papers...</p>}
         {papers?.length === 0 && (
           <p className="fa-muted text-sm">
-            {search ? "No paper has this name." : "Papers you upload are saved here, so you can open them again anytime."}
+            {search ? "No paper has this name." : "No papers yet. Upload a PDF to start."}
           </p>
         )}
         {papers !== null && papers.length > 0 && (
-          <ul aria-label="Saved papers" className="grid max-h-[300px] gap-2 overflow-y-auto sm:grid-cols-2 xl:grid-cols-3">
+          <ul aria-label="Saved papers" className="grid gap-2 sm:grid-cols-2">
             {papers.map((paper) => {
               const current = paper.paper_id === paperId;
               return (
@@ -145,6 +139,5 @@ export default function PaperLibrary({ paperId, open, onToggle, onOpen, onDelete
           </button>
         )}
       </div>
-    </details>
   );
 }

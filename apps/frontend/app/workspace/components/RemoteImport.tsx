@@ -39,23 +39,22 @@ export default function RemoteImport() {
       if (active.current === controller) { active.current = null; if (!controller.signal.aborted) setBusy(false); }
     }
   }
-  return <section className="fa-panel p-4">
-    <h2 className="fa-heading text-lg">Import by identifier</h2>
-    <p className="fa-muted text-sm">Imported text is stored for research processing. It does not replace the PDF currently open in the reader: open it from My papers.</p>
-    <form className="mt-3 grid gap-2" onSubmit={event => { event.preventDefault(); void run("lookup"); }}>
-      <label htmlFor="remote-kind">Identifier type</label>
-      <select id="remote-kind" disabled={busy} value={kind} onChange={event => { setKind(event.target.value as "doi" | "arxiv"); setIdentifier(""); reset(); }}>
+  return <section>
+    <h2 className="fa-heading text-lg">By DOI or arXiv ID</h2>
+    <form className="mt-3 grid gap-2 text-sm" onSubmit={event => { event.preventDefault(); void run("lookup"); }}>
+      <label htmlFor="remote-kind" className="sr-only">Identifier type</label>
+      <select id="remote-kind" className="rounded-lg border border-[#91a4b9] bg-white p-2" disabled={busy} value={kind} onChange={event => { setKind(event.target.value as "doi" | "arxiv"); setIdentifier(""); reset(); }}>
         <option value="doi">DOI</option><option value="arxiv">arXiv ID</option>
       </select>
-      <label htmlFor="remote-id">{kind === "doi" ? "DOI" : "arXiv ID"}</label>
-      <input id="remote-id" className="border rounded p-2" required disabled={busy} value={identifier} onChange={event => { setIdentifier(event.target.value); reset(); }} placeholder={kind === "doi" ? "10.21105/joss.03021" : "1706.03762"} />
+      <label htmlFor="remote-id" className="sr-only">{kind === "doi" ? "DOI" : "arXiv ID"}</label>
+      <input id="remote-id" className="rounded-lg border border-[#91a4b9] bg-white p-2" required disabled={busy} value={identifier} onChange={event => { setIdentifier(event.target.value); reset(); }} placeholder={kind === "doi" ? "10.21105/joss.03021" : "1706.03762"} />
       <button className="fa-button fa-button-secondary" disabled={busy || !identifier.trim()} type="submit">Look up paper</button>
       <button className="fa-button fa-button-secondary" disabled={busy || !identifier.trim()} type="button" onClick={() => void run("import")}>Import paper</button>
     </form>
     {busy && <p role="status">Request in progress...</p>}
     {metadata && <div className="mt-3"><p className="font-semibold">{metadata.title}</p><p>{(metadata.authors ?? []).join(", ")}</p></div>}
-    {access && <p role="status">Full-text availability: {access}</p>}
-    {result && <p role="status" className="break-all">{result.status === "duplicate" ? "Already imported" : "Paper imported"}: {result.paper_id} ({result.page_count} pages)</p>}
+    {access && <p role="status">Full text: {access}</p>}
+    {result && <p role="status" className="mt-2 text-sm">{result.status === "duplicate" ? "You already have this paper" : "Paper imported"} ({result.page_count} pages). Open it from My papers.</p>}
     {error && <p role="alert" className="text-red-800">{error}</p>}
   </section>;
 }

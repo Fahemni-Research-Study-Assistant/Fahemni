@@ -79,15 +79,15 @@ test('field validation rejects excessive, duplicate and malformed fields', () =>
   const fields = Array.from({ length: 8 }, (_, i) => ({ field_id: `field${i}`, description: 'Extract value' }));
   assert.equal(h.validateRequestedFields(fields), null);
   assert.match(h.validateRequestedFields([...fields, { field_id: 'extra', description: 'Extract' }]), /1 and 8/);
-  assert.match(h.validateRequestedFields([fields[0], { ...fields[0], field_id: ' field0 ' }]), /unique/);
-  assert.match(h.validateRequestedFields([{ field_id: 'exp1.model', description: 'Extract' }]), /base field/);
-  assert.match(h.validateRequestedFields([{ field_id: 'model', description: '' }]), /Descriptions/);
+  assert.match(h.validateRequestedFields([fields[0], { ...fields[0], field_id: ' field0 ' }]), /same name/);
+  assert.match(h.validateRequestedFields([{ field_id: 'exp1.model', description: 'Extract' }]), /start a column name/);
+  assert.match(h.validateRequestedFields([{ field_id: 'model', description: '' }]), /what to look for/);
 });
 
 test('an empty field asks for a name before anything can start', () => {
   const h = harness();
-  assert.match(h.validateRequestedFields([{ field_id: ' ', description: '' }]), /column title/);
-  assert.match(h.validateRequestedFields([{ field_id: 'x'.repeat(201), description: 'Extract' }]), /1–200/);
+  assert.match(h.validateRequestedFields([{ field_id: ' ', description: '' }]), /every column a name/);
+  assert.match(h.validateRequestedFields([{ field_id: 'x'.repeat(201), description: 'Extract' }]), /at most 200/);
 });
 
 test('papers with results or any extraction job cannot be removed', () => {

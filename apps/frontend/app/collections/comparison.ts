@@ -102,7 +102,7 @@ export function hasExperiments(rows: ComparisonRow[]): boolean {
   return rows.some(({ experiment }) => experiment !== null);
 }
 
-const statusLabels: Record<Field['status'], string> = {
+export const statusLabels: Record<Field['status'], string> = {
   reported: 'Found',
   not_reported: 'Not found in the paper',
   not_applicable: 'Not applicable',

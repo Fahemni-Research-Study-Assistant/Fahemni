@@ -1,7 +1,7 @@
 "use client";
 
 import { useState } from "react";
-import { ArrowUp, BookMarked, X } from "lucide-react";
+import { ArrowUp, X } from "lucide-react";
 
 import type { Jargon } from "../useJargon";
 
@@ -16,22 +16,13 @@ export default function JargonPanel({ paperId, jargon }: { paperId: string | nul
   }
 
   return (
-    <section id="jargon-card" className="fa-study-card min-w-0" aria-labelledby="jargon-heading">
-      <div className="flex items-center gap-2">
-        <BookMarked size={19} className="text-[#94664c]" aria-hidden="true" />
-        <h3 id="jargon-heading" className="fa-heading flex-1 text-lg">Jargon</h3>
-        {entries.length > 0 && <span className="fa-study-count">{entries.length}</span>}
-      </div>
-      <p className="fa-muted mt-2 text-xs leading-5">
-        {paperId
-          ? "Difficult terms in simple words. You can also select a term in the PDF and choose “Explain term”."
-          : "Open a paper to get its difficult terms explained in simple words."}
-      </p>
+    <section className="fa-study-card">
+      {!paperId && <p className="fa-study-empty">Open a paper to explain its difficult terms.</p>}
 
       {paperId && (
         <>
           <button type="button" disabled={working !== null} onClick={() => void jargon.explain(null)}
-            className="mt-3 w-full rounded-xl bg-[#665185] px-3 py-2.5 text-sm font-semibold text-white hover:bg-[#54416f] disabled:bg-[#d8cde8]">
+            className="w-full rounded-xl bg-[#665185] px-3 py-2.5 text-sm font-semibold text-white hover:bg-[#54416f] disabled:bg-[#d8cde8]">
             {entries.length > 0 ? "Find more key terms" : "Find key terms"}
           </button>
 
@@ -65,8 +56,7 @@ export default function JargonPanel({ paperId, jargon }: { paperId: string | nul
       {notice && <p role="status" className="fa-muted mt-3 text-sm">{notice}</p>}
 
       {entries.length > 0 && (
-        <ul aria-label="Explained terms" className="mt-3 max-h-[420px] space-y-2 overflow-y-auto pr-1"
-          style={{ scrollbarWidth: "thin", scrollbarColor: "#c9bbdf transparent" }}>
+        <ul aria-label="Explained terms" className="mt-3 space-y-2">
           {entries.map((entry) => (
             <li key={entry.id} className="rounded-xl border border-[#d8cde8] bg-white px-3 py-2.5">
               <div className="flex items-start gap-2">

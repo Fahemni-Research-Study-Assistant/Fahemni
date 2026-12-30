@@ -243,19 +243,11 @@ export default function FolderImport() {
   }
 
   return (
-    <section className="fa-panel p-4">
-      <h2 className="text-2xl font-semibold">
-        Import PDF folder
-      </h2>
-
-      <p className="mt-2 text-sm fa-muted">
-        Select a folder containing research PDFs.
-        Files in nested folders are included.
-        Each PDF must be 25 MB or smaller.
-      </p>
+    <section>
+      <h2 className="fa-heading text-lg">A folder of PDFs</h2>
 
 
-    <div className="mt-5">
+    <div className="mt-3">
     <input
         ref={inputRef}
         type="file"
@@ -278,7 +270,7 @@ export default function FolderImport() {
 
 
       <p className="mt-3 text-sm fa-muted">
-        {files.length} PDF file(s) selected
+        {files.length > 0 ? `${files.length} PDF file(s) selected` : "Up to 25 MB for each PDF"}
       </p>
 
       <button
@@ -293,7 +285,7 @@ export default function FolderImport() {
       {progress && (
         <div className="mt-6 space-y-2 text-sm">
           <p>
-            Progress: {progress.progress_percent}%
+            {progress.processed} of {progress.total} done
           </p>
 
           <progress
@@ -304,15 +296,7 @@ export default function FolderImport() {
           />
 
           <p>
-            Imported: {progress.imported} |
-            Duplicates: {progress.duplicates} |
-            Failed: {progress.failed} |
-            Rejected: {progress.rejected ?? 0}
-          </p>
-
-          <p>
-            Processed: {progress.processed} /{" "}
-            {progress.total}
+            Added: {progress.imported} | Already saved: {progress.duplicates} | Failed: {progress.failed + (progress.rejected ?? 0)}
           </p>
         </div>
       )}
@@ -320,7 +304,6 @@ export default function FolderImport() {
       <ul className="mt-4 space-y-2" aria-live="polite">
         {fileStatuses.map(file => <li key={file.file_id}>
           {fileNames[file.file_id] || file.file_id}: {file.status}
-          {file.paper_id && <span> — Paper {file.paper_id}</span>}
         </li>)}
       </ul>
       {notice && <p role="status" className="mt-2 text-sm">{notice}</p>}

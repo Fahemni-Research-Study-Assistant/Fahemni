@@ -113,13 +113,6 @@ export default function AudioPlayer({ record }: Props) {
         </p>
       )}
 
-      {record.byte_count != null && (
-        <p className="fa-muted text-xs">
-          {record.media_type ?? "Audio"} ·{" "}
-          {(record.byte_count / 1024).toFixed(1)} KiB
-        </p>
-      )}
-
       <audio
         ref={audioRef}
         src={contentUrl}

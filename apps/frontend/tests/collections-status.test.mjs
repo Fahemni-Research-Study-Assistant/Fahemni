@@ -79,6 +79,6 @@ test('the batch summary describes waiting, running, done and failed', () => {
 test('the start hint explains why papers with results are not read again', () => {
   assert.equal(extractionHint(0, 0), null);
   assert.equal(extractionHint(3, 3), null);
-  assert.match(extractionHint(3, 0), /only once per collection.*new collection/);
-  assert.match(extractionHint(3, 1), /^Only the 1 paper/);
+  assert.match(extractionHint(3, 0), /already have answers.*new collection/);
+  assert.match(extractionHint(3, 1), /^Only the 1 new paper/);
 });

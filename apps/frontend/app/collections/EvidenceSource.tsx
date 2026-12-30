@@ -19,7 +19,7 @@ export default function EvidenceSource({ evidence }: { evidence: Evidence }) {
         aria-expanded={open}
         onClick={() => setOpen(value => !value)}
       >
-        {open ? 'Hide source page' : `Open source page ${evidence.page}`}
+        {open ? 'Hide page' : `Show page ${evidence.page}`}
       </button>
       {open && <SourcePage evidence={evidence} />}
     </div>
@@ -46,12 +46,12 @@ function SourcePage({ evidence }: { evidence: Evidence }) {
   }, [paper_id, passage_id, page, quote, attempt]);
 
   if (state.status === 'loading') {
-    return <p role="status" className="mt-3 text-sm">Loading stored source page…</p>;
+    return <p role="status" className="mt-3 text-sm">Loading the page…</p>;
   }
   if (state.status === 'error') {
     return (
       <div className="mt-3 rounded-lg border border-red-300 bg-red-50 p-3 text-sm text-red-900">
-        <p role="alert">Unable to open source page: {state.message}</p>
+        <p role="alert">The page could not be opened: {state.message}</p>
         <button
           type="button"
           className="fa-button fa-button-secondary mt-2"
@@ -60,7 +60,7 @@ function SourcePage({ evidence }: { evidence: Evidence }) {
             setAttempt(value => value + 1);
           }}
         >
-          Retry source page
+          Try again
         </button>
       </div>
     );
@@ -68,13 +68,13 @@ function SourcePage({ evidence }: { evidence: Evidence }) {
 
   const source = state.page;
   return (
-    <section aria-label={`Stored source page ${source.page}`} className="mt-3 rounded-xl border border-[#ccd6e1] bg-white/80 p-4">
+    <section aria-label={`Source page ${source.page}`} className="mt-3 rounded-xl border border-[#ccd6e1] bg-white/80 p-4">
       <h3 className="break-words text-sm font-semibold text-[#25364a]">{source.paperName}</h3>
-      <p className="mt-1 text-xs text-[#596779]">Page {source.page} of {source.pageCount} · Extracted text (not original PDF layout)</p>
+      <p className="mt-1 text-xs text-[#596779]">Page {source.page} of {source.pageCount} · text only</p>
       <p role={source.quoteMatches ? 'status' : 'alert'} className={`mt-2 text-sm ${source.quoteMatches ? 'text-green-800' : 'text-amber-800'}`}>
         {source.quoteMatches
-          ? 'Evidence quotation matches the stored passage.'
-          : 'Evidence quotation does not match the stored passage. Review before accepting this result.'}
+          ? 'The quote is in the paper.'
+          : 'The quote was not found in the paper. Check this answer.'}
       </p>
       <div className="mt-3 space-y-3">
         {source.passages.map(passage => {
@@ -82,7 +82,7 @@ function SourcePage({ evidence }: { evidence: Evidence }) {
           return (
             <div key={passage.passage_id} className={`rounded-lg border p-3 ${cited ? 'border-[#7695b5] bg-[#edf1f6]' : 'border-[#d5dfe9]'}`}>
               <p className="mb-2 break-all text-xs font-medium text-[#345577]">
-                {cited ? 'Cited passage' : 'Page context'} · {passage.passage_id}
+                {cited ? 'Used for this answer' : 'Same page'}
               </p>
               <p className="whitespace-pre-wrap break-words text-sm leading-relaxed text-[#25364a]">{passage.text}</p>
             </div>

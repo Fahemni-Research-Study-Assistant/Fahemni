@@ -4,7 +4,7 @@ import { test, expect } from './fixtures';
 const routes = [
   { path: '/', heading: /Understand research papers/i },
   { path: '/workspace', heading: 'Study Workspace' },
-  { path: '/collections', heading: 'Research collections' },
+  { path: '/collections', heading: 'Comparison' },
 ];
 
 for (const { path, heading } of routes) {
@@ -50,9 +50,9 @@ test('keyboard workspace resizing and panel toggle', async ({ page }) => {
   const divider = page.getByRole('separator', { name: 'Resize PDF reader and AI panel' });
   await divider.focus();
   await divider.press('ArrowLeft');
-  await expect(divider).toHaveAttribute('aria-valuenow', '366');
+  await expect(divider).toHaveAttribute('aria-valuenow', '400');
   await divider.press('ArrowRight');
-  await expect(divider).toHaveAttribute('aria-valuenow', '346');
+  await expect(divider).toHaveAttribute('aria-valuenow', '380');
   const collapse = page.getByRole('button', { name: 'Shrink study panel' });
   await collapse.focus();
   await collapse.press('Enter');
@@ -62,10 +62,19 @@ test('keyboard workspace resizing and panel toggle', async ({ page }) => {
   await expect(collapse).toHaveAttribute('aria-expanded', 'true');
 });
 
-test('navigation and invalid PDF feedback', async ({ page }) => {
+test('home tells when the service is down', async ({ page }) => {
+  await page.route('**/backend/health', route => route.fulfill({ status: 503, json: {} }));
   await page.goto('/');
-  await expect(page.getByText('Research API: Connected')).toBeVisible();
-  await page.getByRole('link', { name: 'Open workspace' }).click();
+  await expect(page.getByRole('main').getByRole('alert')).toContainText('not answering');
+});
+
+test('navigation and invalid PDF feedback', async ({ page }) => {
+  const health = page.waitForResponse('**/backend/health');
+  await page.goto('/');
+  await health;
+  await expect(page.getByRole('main').getByRole('alert')).toHaveCount(0);
+  await expect(page.getByRole('link', { name: 'Compare papers' })).toHaveAttribute('href', '/collections');
+  await page.getByRole('link', { name: 'Study a paper' }).click();
   await expect(page).toHaveURL(/\/workspace$/);
   await page.getByLabel('Upload a PDF document').setInputFiles({ name: 'invalid.txt', mimeType: 'text/plain', buffer: Buffer.from('synthetic') });
   await expect(page.getByRole('alert').filter({ hasText: 'Invalid file type' })).toBeVisible();
@@ -98,6 +107,36 @@ test('API failure is announced and refresh recovers', async ({ page }) => {
   );
   await page.reload();
   await recovered;
-  await expect(page.getByLabel('Active collection')).toBeVisible();
+  await expect(page.getByLabel('New collection name')).toBeVisible();
   await expect(error).toHaveCount(0);
+});
+
+test('study tools are tabs, and each keeps its work while another is shown', async ({ page }) => {
+  await page.setViewportSize({ width: 1440, height: 900 });
+  await page.goto('/workspace');
+  const tab = (name: string) => page.getByRole('tab', { name });
+  await expect(tab('Chat')).toHaveAttribute('aria-selected', 'true');
+  await page.getByLabel('Your question').fill('Half a question');
+  await tab('Audio').click();
+  await expect(page.getByText('Open a paper to listen to it.')).toBeVisible();
+  await expect(page.getByLabel('Your question')).toBeHidden();
+  await tab('Audio').press('ArrowRight');
+  await expect(tab('Chat')).toBeFocused();
+  await expect(page.getByLabel('Your question')).toHaveValue('Half a question');
+  // Everything fits on one screen: the page itself does not scroll.
+  expect(await page.evaluate(() => document.documentElement.scrollHeight - window.innerHeight)).toBeLessThanOrEqual(0);
+});
+
+test('a menu of the top bar closes with Escape or a click outside', async ({ page }) => {
+  await page.goto('/workspace');
+  const button = page.getByRole('button', { name: 'Import', exact: true });
+  const folder = page.getByRole('button', { name: 'Choose PDF folder' });
+  await button.click();
+  await expect(folder).toBeVisible();
+  await page.keyboard.press('Escape');
+  await expect(folder).toBeHidden();
+  await expect(button).toBeFocused();
+  await button.click();
+  await page.getByLabel('Your question').click();
+  await expect(folder).toBeHidden();
 });
