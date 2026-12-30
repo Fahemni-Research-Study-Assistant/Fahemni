@@ -3,7 +3,7 @@
 import { useEffect, useEffectEvent, useRef, useState } from "react";
 import dynamic from "next/dynamic";
 import type { NoteDraft } from "../notesApi";
-import { FileText, BookOpen, Upload } from "lucide-react";
+import { BookOpen, ChevronLeft, ChevronRight, FileText, Minus, Plus, Upload } from "lucide-react";
 import type { AudioSelection } from "../audioSelection";
 import { lastPage, rememberPage } from "../lastPaper";
 import { loadPdf } from "../papersApi";
@@ -447,25 +447,44 @@ export default function PDFReader({
 
   return (
     <div className="flex min-h-0 flex-1 flex-col">
-      {/* PDF Reader Header */}
-      <div className="flex flex-wrap items-center justify-between gap-3 border-b border-[#d5dce5] bg-[#fffcf9]/80 px-4 py-3">
-        <div className="flex min-w-0 items-center gap-3">
-          <div className="flex h-10 w-10 shrink-0 items-center justify-center rounded-xl border border-[#d8cde8] bg-[#e6dff0] text-sm font-semibold text-[#665185]">
-            <FileText size={21} strokeWidth={1.5} aria-hidden="true" />
-          </div>
+      {/* One toolbar: name, page, zoom, upload */}
+      <div className="fa-reader-bar">
+        <h2 className="fa-reader-name" title={file?.name}>
+          <FileText size={18} strokeWidth={1.6} className="shrink-0 text-[#665185]" aria-hidden="true" />
+          <span className="truncate">{file ? file.name : "No paper open"}</span>
+        </h2>
 
-          <div className="min-w-0">
-            <h2 className="fa-heading text-lg">
-              PDF Reader
-            </h2>
+        {fileUrl && (
+          <>
+            <div className="fa-reader-group">
+              <button type="button" className="fa-reader-button" aria-label="Previous page" title="Previous page"
+                onClick={goToPreviousPage} disabled={savingNote || pageNumber <= 1}>
+                <ChevronLeft size={18} aria-hidden="true" />
+              </button>
+              <span role="status" aria-label={`Page ${pageNumber} of ${numPages || "loading"}`} className="min-w-14 text-center tabular-nums">
+                <strong className="text-[#665185]">{pageNumber}</strong> / {numPages || "..."}
+              </span>
+              <button type="button" className="fa-reader-button" aria-label="Next page" title="Next page"
+                onClick={goToNextPage} disabled={savingNote || pageNumber >= numPages || numPages === 0}>
+                <ChevronRight size={18} aria-hidden="true" />
+              </button>
+            </div>
 
-            <p className="mt-1 max-w-[180px] truncate sm:max-w-[240px] text-xs text-[#526174]">
-              {file ? file.name : "No document uploaded"}
-            </p>
-          </div>
-        </div>
+            <div className="fa-reader-group">
+              <button type="button" className="fa-reader-button" aria-label="Zoom out" title="Zoom out" onClick={zoomOut} disabled={scale <= 0.6}>
+                <Minus size={16} aria-hidden="true" />
+              </button>
+              <button type="button" onClick={resetZoom} title="Reset zoom" aria-label={`Reset zoom (current ${Math.round(scale * 100)}%)`}
+                className="fa-reader-button min-w-12 px-1 text-xs font-semibold tabular-nums">
+                {Math.round(scale * 100)}%
+              </button>
+              <button type="button" className="fa-reader-button" aria-label="Zoom in" title="Zoom in" onClick={zoomIn} disabled={scale >= 2}>
+                <Plus size={16} aria-hidden="true" />
+              </button>
+            </div>
+          </>
+        )}
 
-        {/* Keyboard-accessible PDF upload */}
         <label className="flex cursor-pointer has-[:disabled]:cursor-not-allowed has-[:disabled]:opacity-50 items-center gap-2 rounded-lg border border-[#d8cde8] bg-[#29445f] px-4 py-2.5 text-sm font-medium text-white shadow-sm shadow-[#172b43]/10 transition hover:bg-[#172b43] focus-within:outline-none focus-within:ring-2 focus-within:ring-[#8e80ad] focus-within:ring-offset-2 focus-within:ring-offset-[#fffcf9]">
           <Upload size={16} aria-hidden="true" />
 
@@ -500,7 +519,7 @@ export default function PDFReader({
       )}
       {pending && (
         <p role="status" className="px-5 py-2 text-sm text-[#526174]">
-          Validating and storing PDF: {pending.file.name}...
+          Saving {pending.file.name}...
         </p>
       )}
 
@@ -529,81 +548,6 @@ export default function PDFReader({
           </div>
         )}
 
-      {/* Page and Zoom Controls */}
-      {fileUrl && (
-        <div className="flex flex-wrap items-center justify-between gap-3 border-b border-[#d5dce5] bg-[#edf1f5]/85 px-3 py-2">
-          <div className="flex flex-wrap items-center gap-2">
-            <button
-              type="button"
-              onClick={goToPreviousPage}
-              disabled={savingNote || pageNumber <= 1}
-              className="rounded-lg border border-[#cbd5e1] bg-white/90 px-3 py-2 text-xs font-medium text-[#29445f] transition hover:border-[#91a4b9] hover:bg-[#dce6f0] hover:text-[#172b43] disabled:cursor-not-allowed disabled:opacity-30"
-            >
-              ← Previous
-            </button>
-
-            <div
-              className="flex items-center gap-1.5 rounded-lg border border-[#d5dce5] bg-white/80 px-3 py-2"
-              aria-live="polite"
-              aria-label={`Page ${pageNumber} of ${numPages || "loading"}`}
-            >
-              <span className="text-sm font-semibold tabular-nums text-[#665185]">
-                {pageNumber}
-              </span>
-
-              <span className="text-xs text-[#596779]">
-                /
-              </span>
-
-              <span className="text-xs tabular-nums text-[#526174]">
-                {numPages || "..."}
-              </span>
-            </div>
-
-            <button
-              type="button"
-              onClick={goToNextPage}
-              disabled={savingNote || pageNumber >= numPages || numPages === 0}
-              className="rounded-lg border border-[#cbd5e1] bg-white/90 px-3 py-2 text-xs font-medium text-[#29445f] transition hover:border-[#91a4b9] hover:bg-[#dce6f0] hover:text-[#172b43] disabled:cursor-not-allowed disabled:opacity-30"
-            >
-              Next →
-            </button>
-          </div>
-
-          <div className="flex flex-wrap items-center gap-2">
-            <button
-              type="button"
-              onClick={zoomOut}
-              disabled={scale <= 0.6}
-              aria-label="Zoom out"
-              className="flex h-9 w-9 items-center justify-center rounded-lg border border-[#cbd5e1] bg-white/90 text-lg text-[#29445f] transition hover:border-[#91a4b9] hover:text-[#172b43] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#8e80ad] disabled:opacity-30"
-            >
-              −
-            </button>
-
-            <button
-              type="button"
-              onClick={resetZoom}
-              className="min-w-[70px] rounded-lg border border-[#d8cde8] bg-[#e6dff0] px-3 py-2 text-xs font-semibold tabular-nums text-[#665185] transition hover:bg-[#d9cfea] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#8e80ad]"
-              aria-label={`Reset zoom (current ${Math.round(scale * 100)}%)`}
-              title="Reset zoom"
-            >
-              {Math.round(scale * 100)}%
-            </button>
-
-            <button
-              type="button"
-              onClick={zoomIn}
-              disabled={scale >= 2}
-              aria-label="Zoom in"
-              className="flex h-9 w-9 items-center justify-center rounded-lg border border-[#cbd5e1] bg-white/90 text-lg text-[#29445f] transition hover:border-[#91a4b9] hover:text-[#172b43] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#8e80ad] disabled:opacity-30"
-            >
-              +
-            </button>
-          </div>
-        </div>
-      )}
-
       {/* PDF Display Area */}
       <div
         ref={readerRef}
@@ -616,7 +560,7 @@ export default function PDFReader({
         role="region"
         aria-label="PDF reading area. Use browser caret browsing to select text with the keyboard."
 
-        className="relative min-h-0 min-w-0 flex-1 overflow-auto bg-[#e1e7ee] p-4 md:p-6"
+        className="relative min-h-0 min-w-0 flex-1 overflow-auto bg-[#e1e7ee] p-2 md:p-3"
       >
         {/* Selection Toolbar */}
 
@@ -695,13 +639,10 @@ export default function PDFReader({
 
             <p className="mt-2 max-w-sm text-sm leading-6 text-[#596779]">
               {file
-                ? "You added this paper before Fahemni kept PDFs. Your notes and chat are still here. Upload the same PDF once, and it will stay saved."
-                : "Upload a research paper to start reading and exploring its concepts with Fahemni."}
+                ? "Upload the same PDF once, and it will stay saved. Your notes and chat are still here."
+                : "Upload a PDF, or open one from My papers."}
             </p>
 
-            <p className="mt-5 text-xs text-[#596779]">
-              Supported format: PDF
-            </p>
           </div>
         )}
 

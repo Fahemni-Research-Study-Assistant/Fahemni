@@ -256,12 +256,12 @@ test('switching papers during a save causes no late update', async () => {
 });
 
 test('the workspace remounts the panel for each paper', () => {
-  assert.match(read('page.tsx'), /<ConceptsPanel key=\{paperId\} paperId=\{paperId\} \/>/);
+  assert.match(read('page.tsx'), /<ConceptsPanel key=\{paperId\} paperId=\{paperId\} /);
 });
 
 test('the help text explains the arrow direction', async () => {
   const { fetch, requests } = server();
   const panel = mount('a', fetch);
   await requests[0].reply(200, graph());
-  assert.match(panel.text(), /from a concept to learn first to a concept that builds on it/);
+  assert.match(panel.text(), /arrow points to what to learn next/);
 });

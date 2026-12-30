@@ -57,3 +57,16 @@ export async function loadEvidencePage(
     quoteMatches: quote.length > 0 && compact(cited.text).includes(quote),
   };
 }
+
+// The user gives the page and the sentence; the passage that holds it is found here.
+export async function findPassage(evidence: Evidence): Promise<Evidence> {
+  const paper = await api<StoredPaper>(`/papers/${encodeURIComponent(evidence.paper_id)}`);
+  const quote = compact(evidence.quote);
+  const found = paper.passages.filter(({ page_number, text }) =>
+    page_number === evidence.page && quote && compact(text).includes(quote));
+  const passage = found.find(({ passage_id }) => passage_id === evidence.passage_id) ?? found[0];
+  if (!passage) {
+    throw new Error(`This sentence was not found on page ${evidence.page}. Copy it exactly from the paper.`);
+  }
+  return { ...evidence, passage_id: passage.passage_id };
+}

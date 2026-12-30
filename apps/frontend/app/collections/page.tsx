@@ -1,19 +1,15 @@
 'use client';
 
-import Link from 'next/link';
 import { useEffect, useRef, useState } from 'react';
 import {
-  ArrowUpRight,
-  BookOpen,
   Download,
-  FileText,
-  FolderOpen,
-  Layers,
-  ListChecks,
-  ShieldCheck,
-  Table2,
+  FolderPlus,
   PencilLine,
+  Plus,
   Quote,
+  Trash2,
+  Upload,
+  X,
 } from 'lucide-react';
 
 import {
@@ -58,9 +54,14 @@ import {
   comparisonTable,
   hasExperiments,
   possibleAnswer,
+  statusLabels,
   type ComparisonCell,
 } from './comparison';
 import EvidenceSource from './EvidenceSource';
+import { findPassage } from './evidenceApi';
+import SavedPaperPicker from './SavedPaperPicker';
+import AccountMenu from '../../components/account/AccountMenu';
+import BarMenu from '../../components/layout/BarMenu';
 import { useConfirm } from '../../components/ConfirmDialog';
 
 const panel =
@@ -74,6 +75,10 @@ const button =
 
 const secondary =
   'fa-button fa-button-secondary';
+
+// A label that looks like a button; the file input inside it has the focus.
+const pickFile =
+  'cursor-pointer focus-within:ring-2 focus-within:ring-[#8e80ad] focus-within:ring-offset-2 has-[:disabled]:cursor-not-allowed has-[:disabled]:opacity-45';
 
 const message = (e: unknown) =>
   e instanceof Error ? e.message : String(e);
@@ -93,7 +98,7 @@ function rememberBatch(id: string, batch: string) {
   try {
     localStorage.setItem(storageKey(id), batch);
   } catch {
-    // Manual batch ID remains available.
+    // The progress is still shown until the page is closed.
   }
 }
 
@@ -123,6 +128,8 @@ export default function CollectionsPage() {
   const [collections, setCollections] =
     useState<Collection[]>([]);
 
+  const [loaded, setLoaded] = useState(false);
+  const [creating, setCreating] = useState(false);
   const [active, setActive] = useState('');
   const [name, setName] = useState('');
   const [error, setError] = useState('');
@@ -138,6 +145,7 @@ export default function CollectionsPage() {
         if (controller.signal.aborted) return;
 
         setCollections(rows);
+        setLoaded(true);
 
         const saved = storedActive();
 
@@ -178,6 +186,7 @@ export default function CollectionsPage() {
       setActive(row.collection_id);
       rememberActive(row.collection_id);
       setName('');
+      setCreating(false);
     } catch (e) {
       setError(message(e));
     } finally {
@@ -239,41 +248,79 @@ export default function CollectionsPage() {
     }
   }
 
+  const newCollection = (
+    <form
+      className="flex flex-wrap items-center gap-2"
+      onSubmit={(e) => {
+        e.preventDefault();
+        void create();
+      }}
+    >
+      <input
+        aria-label="New collection name"
+        className={`${input} !mt-0 max-w-sm flex-1`}
+        placeholder="Name, e.g. Leaf disease papers"
+        value={name}
+        maxLength={200}
+        onChange={(e) => setName(e.target.value)}
+        required
+      />
+      <button className={button} disabled={busy || !name.trim()}>
+        Create
+      </button>
+    </form>
+  );
+
   return (
-    <main id="main-content" tabIndex={-1} className="mx-auto w-full min-w-0 max-w-[1600px] space-y-4">
+    <div className="fa-study">
       {dialog}
 
-      <header className="fa-panel flex flex-wrap items-center justify-between gap-5">
-        <div className="min-w-0">
-          <div className="fa-home-eyebrow flex items-center gap-2">
-            <Layers size={16} strokeWidth={1.7} aria-hidden="true" />
-            Multi-paper research workspace
-          </div>
-          <h1 className="fa-heading mt-3 text-3xl sm:text-4xl">
-            Research collections
-          </h1>
-          <p className="fa-muted mt-2 text-sm leading-relaxed">
-            Organize, extract and compare research papers.
-          </p>
-        </div>
-        <Link href="/workspace" className="fa-button fa-button-secondary">
-          <BookOpen size={17} aria-hidden="true" />
-          PDF workspace
-          <ArrowUpRight size={14} aria-hidden="true" />
-        </Link>
+      <header className="fa-topbar">
+        <h1 className="fa-topbar-title">Comparison</h1>
+
+        {collections.length > 0 && (
+          <>
+            <select
+              aria-label="Active collection"
+              className="fa-bar-button w-56 min-w-0 max-w-full"
+              value={active}
+              disabled={busy}
+              onChange={(e) => {
+                setActive(e.target.value);
+                rememberActive(e.target.value);
+                setError('');
+                setNotice('');
+              }}
+            >
+              <option value="">Select a collection</option>
+              {collections.map((collection) => (
+                <option key={collection.collection_id} value={collection.collection_id}>
+                  {collection.name}
+                </option>
+              ))}
+            </select>
+
+            <button
+              type="button"
+              className="fa-bar-button !text-[#a63f49] disabled:opacity-40"
+              aria-label="Delete collection"
+              title="Delete collection"
+              disabled={!active || busy}
+              onClick={() => void remove()}
+            >
+              <Trash2 size={17} aria-hidden="true" />
+            </button>
+
+            <BarMenu label="New collection" icon={<FolderPlus size={17} aria-hidden="true" />} open={creating} onToggle={setCreating}>
+              {newCollection}
+            </BarMenu>
+          </>
+        )}
+
+        <AccountMenu />
       </header>
 
-      <div className="min-w-0 space-y-4">
-        <div className="flex items-start gap-3 rounded-2xl border border-[#d0dce5] bg-[#eef4f5]/90 p-4 text-[#29445f] shadow-sm">
-          <ShieldCheck size={21} className="mt-0.5 shrink-0" strokeWidth={1.7} aria-hidden="true" />
-          <div className="min-w-0">
-            <p className="text-sm font-semibold">AI answers from your papers</p>
-            <p className="mt-1 text-xs leading-relaxed">
-              The local AI model reads each paper and quotes its source. It can make mistakes, so open the evidence to see where an answer comes from.
-            </p>
-          </div>
-        </div>
-
+      <main id="main-content" tabIndex={-1} className="min-w-0 space-y-3">
         {error && (
           <p
             role="alert"
@@ -285,106 +332,19 @@ export default function CollectionsPage() {
 
         {notice && <p role="status" className="rounded-xl border border-[#c5dcd4] bg-[#edf6f1] p-3 text-sm text-[#245c4a]">{notice}</p>}
 
-        <section className={panel}>
-          <div className="mb-5 flex items-center gap-3">
-            <div className="fa-icon-tile bg-[#dce6f0] text-[#29445f]">
-              <FolderOpen size={24} strokeWidth={1.6} aria-hidden="true" />
-            </div>
-            <div>
-              <h2 className="fa-heading text-xl">Collection manager</h2>
-              <p className="fa-muted mt-1 text-xs">Create or select a group of research papers.</p>
-            </div>
-          </div>
-
-          <form
-            className="flex flex-wrap items-center gap-2"
-            onSubmit={(e) => {
-              e.preventDefault();
-              void create();
-            }}
-          >
-            <label
-              className="sr-only"
-              htmlFor="collection-name"
-            >
-              New collection name
-            </label>
-
-            <input
-              id="collection-name"
-              className={`${input} max-w-sm`}
-              placeholder="New collection name"
-              value={name}
-              maxLength={200}
-              onChange={(e) => setName(e.target.value)}
-              required
-            />
-
-            <button
-              className={button}
-              disabled={busy || !name.trim()}
-            >
-              Create
-            </button>
-          </form>
-
-          <div className="mt-3 flex flex-wrap items-center gap-2">
-            <label
-              className="sr-only"
-              htmlFor="active-collection"
-            >
-              Active collection
-            </label>
-
-            <select
-              id="active-collection"
-              className={`${input} max-w-sm`}
-              value={active}
-              disabled={busy}
-              onChange={(e) => {
-                setActive(e.target.value);
-                rememberActive(e.target.value);
-                setError('');
-                setNotice('');
-              }}
-            >
-              <option value="">
-                Select a collection
-              </option>
-
-              {collections.map((collection) => (
-                <option
-                  key={collection.collection_id}
-                  value={collection.collection_id}
-                >
-                  {collection.name}
-                </option>
-              ))}
-            </select>
-
-            <button
-              className={secondary}
-              disabled={!active || busy}
-              onClick={() => void remove()}
-            >
-              Delete collection
-            </button>
-
-            <button
-              className={secondary}
-              disabled={busy}
-              onClick={() => setRefresh((n) => n + 1)}
-            >
-              Refresh collections
-            </button>
-          </div>
-        </section>
+        {loaded && collections.length === 0 && (
+          <section className={`${panel} max-w-xl space-y-3`}>
+            <h2 className="fa-heading text-xl">Compare papers side by side</h2>
+            <p className="fa-muted text-sm">Start with a collection: a group of papers to compare.</p>
+            {newCollection}
+          </section>
+        )}
 
         {active && (
           <CollectionView key={active} id={active} />
         )}
-      </div>
-    </main>
+      </main>
+    </div>
   );
 }
 
@@ -401,7 +361,6 @@ function CollectionView({ id }: { id: string }) {
   const [batch, setBatch] =
     useState<Batch | null>(null);
 
-  const [batchId, setBatchId] = useState('');
 
   const [attached, setAttached] = useState(
     () => storedBatch(id)
@@ -443,8 +402,6 @@ function CollectionView({ id }: { id: string }) {
     }
   }, [edit]);
 
-  const { ask, dialog } = useConfirm();
-
   const [pendingRequest, setPendingRequest] =
     useState<BatchRequest | null>(null);
 
@@ -457,7 +414,7 @@ function CollectionView({ id }: { id: string }) {
     ]);
 
   const [loading, setLoading] = useState(true);
-  const [existing, setExisting] = useState('');
+  const [picking, setPicking] = useState(false);
   const [importKind, setImportKind] = useState<ImportKind>('doi');
   const [identifier, setIdentifier] = useState('');
   const [preview, setPreview] = useState<ImportPreview | null>(null);
@@ -600,7 +557,7 @@ function CollectionView({ id }: { id: string }) {
       let count = 0;
 
       for (const [index, file] of files.entries()) {
-        setImportProgress(`Importing ${index + 1} of ${files.length}: ${file.name}`);
+        setImportProgress(`Adding ${index + 1} of ${files.length}: ${file.name}`);
         let storedId = '';
 
         try {
@@ -620,7 +577,7 @@ function CollectionView({ id }: { id: string }) {
           errors.push(
             `${file.name}: ${message(e)}${
               storedId
-                ? ` (stored paper ID: ${storedId}; membership not confirmed, use Add stored paper ID.)`
+                ? ` (it is saved in My papers, but not added here)`
                 : ''
             }`
           );
@@ -629,7 +586,7 @@ function CollectionView({ id }: { id: string }) {
 
       setImportProgress('');
       setNotice(
-        `${count} PDF upload(s) and membership requests succeeded; duplicates reuse stored IDs.${excluded ? ` ${excluded} non-PDF, empty or oversized file(s) excluded.` : ''}`
+        `${count} paper(s) added.${excluded ? ` ${excluded} file(s) skipped: not a PDF, empty, or over 25 MB.` : ''}`
       );
 
       if (errors.length) {
@@ -644,9 +601,9 @@ function CollectionView({ id }: { id: string }) {
       try {
         await api(path + '/papers', json('POST', { paper_ids: [imported.paper_id] }));
       } catch (error) {
-        throw new Error(`${message(error)} (stored paper ID: ${imported.paper_id}; membership not confirmed, use Add stored paper ID.)`);
+        throw new Error(`${message(error)} (the paper is saved in My papers, but not added here)`);
       }
-      setNotice(imported.status === 'duplicate' ? 'Existing paper added to the collection.' : 'Imported paper added to the collection.');
+      setNotice('Paper added.');
       setIdentifier('');
       setPreview(null);
     });
@@ -689,6 +646,9 @@ function CollectionView({ id }: { id: string }) {
   // Do not allow edits to an uncertain creation request.
   const locked = busy || !!pendingRequest;
 
+  // Every paper has its answers: there is nothing left to fill in or start.
+  const allAnswered = paperIds.length > 0 && !eligibleIds.length && !pendingRequest;
+
   const startHint = extractionHint(
     paperIds.length,
     eligibleIds.length
@@ -711,7 +671,7 @@ function CollectionView({ id }: { id: string }) {
       setNotice(
         result.enqueued.length
           ? `Extraction started for ${result.enqueued.length} paper(s). Watch the progress below.`
-          : 'No papers are waiting in this batch.'
+          : 'No papers are waiting.'
       );
     } catch (e) {
       throw new Error(
@@ -835,13 +795,6 @@ function CollectionView({ id }: { id: string }) {
     failed: 'bg-[#c86e77]',
   };
 
-  const jobCardColors = {
-    queued: 'bg-[#e8edf3] text-[#455b73]',
-    started: 'bg-[#eee6f6] text-[#675186]',
-    finished: 'bg-[#e1f1e9] text-[#25634f]',
-    failed: 'bg-[#fae6e7] text-[#943743]',
-  };
-
   const jobLabels = {
     queued: 'Waiting',
     started: 'Reading',
@@ -854,17 +807,8 @@ function CollectionView({ id }: { id: string }) {
     batch.counts.finished + batch.counts.failed >=
       batch.total;
 
-  const jobStatuses = [
-    'queued',
-    'started',
-    'finished',
-    'failed',
-  ] as const;
-
   return (
-    <div className="space-y-4">
-      {dialog}
-
+    <div className="space-y-3">
       {error && (
         <p
           role="alert"
@@ -890,71 +834,68 @@ function CollectionView({ id }: { id: string }) {
       <div className="grid min-w-0 items-start gap-4 xl:grid-cols-[minmax(0,1fr)_minmax(0,1.55fr)]">
         {/* Collection papers */}
         <section className={panel}>
-          <div className="flex items-start gap-3">
-            <div className="fa-icon-tile bg-[#dce6f0] text-[#29445f]">
-              <FileText size={23} strokeWidth={1.6} aria-hidden="true" />
-            </div>
-            <div className="min-w-0">
-              <p className="fa-home-eyebrow !tracking-wider">Collection papers</p>
-              <h2 className="fa-heading mt-1 break-words text-xl">
-                {detail?.name || 'Collection papers'}
-              </h2>
-              <p className="fa-muted mt-1 text-xs">{paperIds.length} paper(s) in this collection</p>
-            </div>
+          <h2 className="fa-heading text-xl">Papers ({paperIds.length})</h2>
+
+          <div className="mt-3 flex flex-wrap gap-2">
+            <label className={`${button} ${pickFile}`}>
+              <Upload size={16} aria-hidden="true" />
+              Add PDFs
+              <input
+                type="file"
+                multiple
+                accept="application/pdf,.pdf"
+                disabled={locked || !detail}
+                className="sr-only"
+                onChange={(e) => {
+                  const files = Array.from(e.target.files || []);
+                  e.target.value = '';
+                  void addFiles(files);
+                }}
+              />
+            </label>
+
+            <label className={`${secondary} ${pickFile}`}>
+              <FolderPlus size={16} aria-hidden="true" />
+              Add a folder
+              <input
+                ref={folderInput}
+                type="file"
+                multiple
+                disabled={locked || !detail}
+                className="sr-only"
+                onChange={event => {
+                  const { eligible, excluded } = folderFiles(Array.from(event.target.files ?? []));
+                  event.target.value = '';
+                  void addFiles(eligible, excluded);
+                }}
+              />
+            </label>
           </div>
-
-          <label className="mt-5 block rounded-2xl border border-dashed border-[#b1c1d2] bg-white/45 p-4 text-sm font-medium">
-            Add PDFs (25 MB each)
-
-            <input
-              type="file"
-              multiple
-              accept="application/pdf,.pdf"
-              disabled={locked || !detail}
-              className="mt-3 block w-full min-w-0 text-xs text-[#596779] file:mr-3 file:cursor-pointer file:rounded-lg file:border-0 file:bg-[#29445f] file:px-3 file:py-2.5 file:font-medium file:text-white disabled:opacity-50"
-              onChange={(e) => {
-                const files = Array.from(
-                  e.target.files || []
-                );
-
-                e.target.value = '';
-
-                void addFiles(files);
-              }}
-            />
-          </label>
-
-          <label className="mt-3 block rounded-2xl border border-dashed border-[#b1c1d2] bg-white/45 p-4 text-sm font-medium">
-            Add a folder of PDFs
-            <input
-              ref={folderInput}
-              type="file"
-              multiple
-              disabled={locked || !detail}
-              className="mt-2 block w-full min-w-0 text-xs"
-              onChange={event => {
-                const { eligible, excluded } = folderFiles(Array.from(event.target.files ?? []));
-                event.target.value = '';
-                void addFiles(eligible, excluded);
-              }}
-            />
-            <span className="fa-muted mt-1 block text-xs">Nested PDFs are included; use Add PDFs if your browser does not support folder selection.</span>
-          </label>
           {importProgress && <p role="status" className="mt-2 break-words text-sm">{importProgress}</p>}
 
-          <form className="mt-4 space-y-2" onSubmit={event => {
+          <details className="mt-4 text-sm" onToggle={(event) => setPicking(event.currentTarget.open)}>
+            <summary className="cursor-pointer font-medium text-[#29445f]">Add from My papers</summary>
+            {picking && (
+              <SavedPaperPicker inCollection={paperIds} disabled={locked || !detail}
+                onAdd={(paperId) => void action(async () => {
+                  await api(path + '/papers', json('POST', { paper_ids: [paperId] }));
+                })} />
+            )}
+          </details>
+
+          <details className="mt-3 text-sm">
+          <summary className="cursor-pointer font-medium text-[#29445f]">Add by DOI, arXiv ID or link</summary>
+          <form className="mt-1 space-y-2" onSubmit={event => {
             event.preventDefault();
             if (!locked && detail && identifier.trim()) void addRemote();
           }}>
-            <label htmlFor="remote-kind" className="block text-sm font-medium">Import from an identifier or URL</label>
-            <select id="remote-kind" className={input} value={importKind} disabled={locked || !detail}
+            <select aria-label="Type" className={input} value={importKind} disabled={locked || !detail}
               onChange={event => { setImportKind(event.target.value as ImportKind); setPreview(null); setIdentifier(''); }}>
-              <option value="doi">DOI (Crossref)</option>
+              <option value="doi">DOI</option>
               <option value="arxiv_id">arXiv ID</option>
-              <option value="url">Public HTTPS PDF URL</option>
+              <option value="url">Link to a PDF</option>
             </select>
-            <label htmlFor="remote-identifier" className="block text-xs fa-muted">Identifier or PDF address</label>
-            <input id="remote-identifier" className={input} required value={identifier} disabled={locked || !detail}
+            <input aria-label={importKind === 'doi' ? 'DOI' : importKind === 'arxiv_id' ? 'arXiv ID' : 'Link to a PDF'} className={input} required value={identifier} disabled={locked || !detail}
               onChange={event => { setIdentifier(event.target.value); setPreview(null); }}
               placeholder={importKind === 'doi' ? '10.1234/example' : importKind === 'arxiv_id' ? '2401.12345' : 'https://example.org/paper.pdf'} />
             <div className="flex flex-wrap gap-2">
@@ -962,78 +903,32 @@ function CollectionView({ id }: { id: string }) {
                 onClick={() => void action(async () => {
                   setPreview(null);
                   setPreview(await previewImport(importKind, identifier));
-                })}>{importKind === 'url' ? 'Check access' : 'Look up metadata'}</button>
-              <button type="submit" className={button} disabled={locked || !detail || !identifier.trim()}>Import paper</button>
+                })}>{importKind === 'url' ? 'Check link' : 'Look up'}</button>
+              <button type="submit" className={button} disabled={locked || !detail || !identifier.trim()}>Add paper</button>
             </div>
             {preview && <div role="status" className="rounded-lg bg-[#edf1f6] p-2 text-sm break-words">
               {preview.title && <p className="font-medium">{preview.title}</p>}
-              {importKind === 'url' ? <p>Access check: {String(preview.status ?? 'completed')}. Import validates the PDF.</p> :
-                <p>{`Full-text availability: ${preview.access ?? 'Unknown'}. Import validates the PDF.`}</p>}
+              {importKind === 'url' ? <p>Link: {String(preview.status ?? 'checked')}</p> :
+                <p>Full text: {preview.access ?? 'unknown'}</p>}
             </div>}
           </form>
 
-          <form
-            className="mt-4 space-y-2"
-            onSubmit={(e) => {
-              e.preventDefault();
-
-              if (locked) return;
-
-              void action(async () => {
-                await api(
-                  path + '/papers',
-                  json('POST', {
-                    paper_ids: [existing.trim()],
-                  })
-                );
-
-                setExisting('');
-              });
-            }}
-          >
-            <label
-              className="block text-sm font-medium text-[#29445f]"
-              htmlFor="existing-paper"
-            >
-              Add stored paper ID
-            </label>
-
-            <input
-              id="existing-paper"
-              className={input}
-              value={existing}
-              disabled={locked}
-              onChange={(e) =>
-                setExisting(e.target.value)
-              }
-              required
-            />
-
-            <button
-              className={secondary}
-              disabled={
-                locked || !detail || !existing.trim()
-              }
-            >
-              Add paper
-            </button>
-          </form>
+          </details>
 
           <div className="mt-4 space-y-2">
             {paperIds.map((paperId) => (
               <div
                 key={paperId}
-                className="flex items-start justify-between gap-2 rounded-lg bg-[#edf1f6]/80 p-3"
+                className="flex items-start justify-between gap-2 rounded-lg bg-[#edf1f6]/80 px-3 py-2"
               >
                 <span
                   className="min-w-0 break-words text-sm"
-                  title={paperId}
                 >
                   {displayName(paperId)}
                 </span>
 
                 {inExtraction.has(paperId) ? (
-                  <span className="fa-muted shrink-0 text-xs">In extraction</span>
+                  <span className="fa-muted shrink-0 text-xs" title="It stays here so its answers can be traced to it. To leave it out, create a new collection.">In use</span>
                 ) : (
                   <button
                     className="shrink-0 text-xs text-[#a63f49] disabled:opacity-40"
@@ -1059,133 +954,69 @@ function CollectionView({ id }: { id: string }) {
               </div>
             ))}
 
-            {paperIds.length > 0 && (
-              <p className="fa-muted text-xs leading-relaxed">
-                {paperIds.some((paperId) => inExtraction.has(paperId))
-                  ? 'Papers in an extraction stay here so every result can be traced to its source. To leave one out, create a new collection.'
-                  : 'Remove unwanted papers before you start. Once an extraction starts, its papers cannot be removed.'}
-              </p>
-            )}
           </div>
         </section>
 
         <div className="min-w-0 space-y-4">
           {/* Extraction configuration and progress */}
           <section className={panel}>
-            <div className="flex items-center gap-3">
-              <div className="fa-icon-tile bg-[#e3dbef] text-[#665185]">
-                <ListChecks size={24} strokeWidth={1.6} aria-hidden="true" />
-              </div>
-              <div className="min-w-0">
-                <h2 className="fa-heading text-xl">Extraction setup &amp; progress</h2>
-                <p className="fa-muted mt-1 text-xs leading-relaxed">
-                  Choose what to find in each paper, then follow the progress.
-                </p>
-              </div>
-            </div>
+            <h2 className="fa-heading text-xl">
+              {attached ? 'Progress' : allAnswered ? 'All papers are done' : `What to find in each paper (${fields.length}/8)`}
+            </h2>
 
             {/* Custom extraction fields */}
-            <fieldset
-              disabled={locked || !!attached}
-              className="mt-5 min-w-0 space-y-3"
-            >
-              <legend className="mb-2 text-sm font-semibold text-[#29445f]">
-                Extraction fields ({fields.length}/8)
-              </legend>
+            {!attached && !allAnswered && (
+            <fieldset disabled={locked} className="mt-3 min-w-0 space-y-2">
+              <legend className="sr-only">Columns of the table</legend>
 
-              <p className="fa-muted text-xs leading-relaxed">
-                Each field becomes a column in the table: the name is its title, and the
-                description tells the model what to look for. Short facts work best, such
-                as a model, dataset or accuracy.
-              </p>
+              {fields.map((field, index) => {
+                const change = (values: Partial<RequestedField>) =>
+                  setFields((old) => old.map((item, i) => (i === index ? { ...item, ...values } : item)));
 
-              {fields.map((field, index) => (
-                <div
-                  key={index}
-                  className="space-y-3 rounded-xl border border-[#d5dfe9] bg-white/55 p-4"
-                >
-                  <label className="block text-sm font-medium text-[#29445f]">
-                    Field name
-
+                return (
+                  <div key={index} className="flex flex-wrap items-center gap-2 sm:flex-nowrap">
                     <input
-                      className={input}
+                      aria-label={`Column ${index + 1} name`}
+                      className={`${input} !mt-0 sm:!w-52 sm:shrink-0`}
                       maxLength={200}
                       value={field.field_id}
-                      placeholder="e.g. dataset"
-                      onChange={(e) =>
-                        setFields((old) =>
-                          old.map((item, i) =>
-                            i === index
-                              ? {
-                                  ...item,
-                                  field_id: e.target.value,
-                                }
-                              : item
-                          )
-                        )
-                      }
+                      placeholder="Column, e.g. dataset"
+                      onChange={(e) => change({ field_id: e.target.value })}
                     />
-                  </label>
-
-                  <label className="block text-sm font-medium text-[#29445f]">
-                    Description
-
                     <textarea
-                      className={input}
+                      aria-label={`Column ${index + 1}: what to look for`}
+                      className={`${input} !mt-0 flex-1`}
                       maxLength={2000}
-                      rows={2}
+                      rows={1}
                       value={field.description}
-                      placeholder="e.g. The dataset the model was tested on."
-                      onChange={(e) =>
-                        setFields((old) =>
-                          old.map((item, i) =>
-                            i === index
-                              ? {
-                                  ...item,
-                                  description:
-                                    e.target.value,
-                                }
-                              : item
-                          )
-                        )
-                      }
+                      placeholder="What to look for, e.g. the dataset used"
+                      onChange={(e) => change({ description: e.target.value })}
                     />
-                  </label>
-
-                  <button
-                    type="button"
-                    className={secondary}
-                    disabled={fields.length === 1}
-                    onClick={() =>
-                      setFields((old) =>
-                        old.filter(
-                          (_, i) => i !== index
-                        )
-                      )
-                    }
-                  >
-                    Remove field
-                  </button>
-                </div>
-              ))}
+                    <button
+                      type="button"
+                      aria-label={`Remove column ${index + 1}`}
+                      title="Remove"
+                      className="shrink-0 rounded-lg p-2 text-[#a63f49] hover:bg-[#fdf0f0] disabled:opacity-30"
+                      disabled={fields.length === 1}
+                      onClick={() => setFields((old) => old.filter((_, i) => i !== index))}
+                    >
+                      <X size={17} aria-hidden="true" />
+                    </button>
+                  </div>
+                );
+              })}
 
               <button
                 type="button"
                 className={secondary}
                 disabled={fields.length >= 8}
-                onClick={() =>
-                  setFields((old) => [
-                    ...old,
-                    {
-                      field_id: '',
-                      description: '',
-                    },
-                  ])
-                }
+                onClick={() => setFields((old) => [...old, { field_id: '', description: '' }])}
               >
-                Add extraction field
+                <Plus size={16} aria-hidden="true" />
+                Add column
               </button>
             </fieldset>
+            )}
 
             {startHint &&
               !pendingRequest &&
@@ -1201,6 +1032,8 @@ function CollectionView({ id }: { id: string }) {
             {!attached &&
               !pendingRequest &&
               (!startHint || eligibleIds.length > 0) &&
+              // Not before something was typed: an empty form is no mistake.
+              fields.some((field) => field.field_id || field.description) &&
               fieldError && (
                 <p className="mt-2 rounded-lg border border-[#ead8b7] bg-[#fff6e5] p-3 text-sm text-[#80551f]">
                   {fieldError}
@@ -1212,23 +1045,16 @@ function CollectionView({ id }: { id: string }) {
                 role="status"
                 className="mt-2 rounded-lg border border-[#ead8b7] bg-[#fff6e5] p-3 text-sm text-[#80551f]"
               >
-                The previous creation outcome is
-                uncertain. Retry uses the same request
-                key, {pendingRequest.paper_ids.length}{' '}
-                paper(s) and {pendingRequest.fields.length}{' '}
-                field(s). Inputs are locked until
-                creation succeeds or is definitively
-                rejected.
+                We are not sure the extraction was created. Try again: it will not be created twice.
               </p>
             )}
 
             {/* Batch controls */}
             <div className="mt-3 flex flex-wrap items-center gap-2">
-              <button
+              {!attached && !allAnswered && <button
                 className={button}
                 disabled={
                   busy ||
-                  !!attached ||
                   (!pendingRequest &&
                     (!detail ||
                       !eligibleIds.length ||
@@ -1238,20 +1064,24 @@ function CollectionView({ id }: { id: string }) {
                 onClick={() => void createBatch()}
               >
                 {pendingRequest
-                  ? 'Retry same batch request'
+                  ? 'Try again'
                   : 'Start extraction'}
-              </button>
+              </button>}
 
-              {attached && !batchDone && (
+              {!attached && eligibleIds.length > 0 && (
+                <span className="fa-muted text-xs">Papers cannot be removed after you start.</span>
+              )}
+
+              {/* Not while a paper is being read: the recovery service restarts one that was interrupted. */}
+              {attached && batch && !batchDone && !batch.counts.started && (
                 <button
                   className={secondary}
                   disabled={busy}
                   onClick={() =>
                     void action(() =>
-                      // An ID typed by hand may not exist.
                       runBatch(
                         attached,
-                        batch?.batch_id === attached
+                        batch.batch_id === attached
                       )
                     )
                   }
@@ -1271,15 +1101,6 @@ function CollectionView({ id }: { id: string }) {
                   </button>
                 )}
 
-              <button
-                className={secondary}
-                disabled={busy}
-                onClick={() =>
-                  setRefresh((n) => n + 1)
-                }
-              >
-                Refresh
-              </button>
             </div>
 
             {pollError && (
@@ -1293,23 +1114,6 @@ function CollectionView({ id }: { id: string }) {
 
             {batch && (
               <>
-                <div className="mt-4 grid grid-cols-2 gap-2 sm:grid-cols-4">
-                  {jobStatuses.map((status) => (
-                    <div
-                      key={status}
-                      className={`rounded-xl p-3 ${jobCardColors[status]}`}
-                    >
-                      <p className="text-xs font-medium">
-                        {jobLabels[status]}
-                      </p>
-
-                      <p className="mt-1 text-2xl font-semibold tabular-nums">
-                        {batch.counts[status]}
-                      </p>
-                    </div>
-                  ))}
-                </div>
-
                 <p role="status" className="mt-3 text-sm">
                   {batchSummary(batch.counts, batch.total)}
                 </p>
@@ -1345,7 +1149,7 @@ function CollectionView({ id }: { id: string }) {
                 {batch.jobs.map((job) => (
                   <div
                     key={job.job_id}
-                    className="mt-2 rounded-lg border border-[#d5dfe9] bg-[#edf1f6]/80 p-3 text-xs"
+                    className="mt-2 rounded-lg bg-[#edf1f6]/80 px-3 py-2 text-xs"
                   >
                     <p className="break-words">
                       {displayName(job.paper_id)}:{' '}
@@ -1362,94 +1166,21 @@ function CollectionView({ id }: { id: string }) {
               </>
             )}
 
-            {attached && (
+            {/* While papers are being read there is nothing to close: a second start would repeat the work. */}
+            {attached && (batchDone || !batch) && (
               <button
                 className={`${secondary} mt-3`}
                 disabled={busy}
-                onClick={async () => {
-                  if (
-                    batch &&
-                    !batchDone &&
-                    !(await ask({
-                      title: 'Close the progress?',
-                      message:
-                        'Some papers are not done yet. They keep processing, but you will not see their progress here.',
-                      note: 'Do not start another extraction for them: it would do the same work twice.',
-                      confirmLabel: 'Close progress',
-                      cancelLabel: 'Keep watching',
-                      tone: 'warning',
-                    }))
-                  ) {
-                    return;
-                  }
-
+                onClick={() => {
                   setAttached('');
                   setBatch(null);
                   setPollError('');
                   rememberBatch(id, '');
                 }}
               >
-                {batchDone
-                  ? 'Close progress'
-                  : 'Close progress (papers keep processing)'}
+                Close progress
               </button>
             )}
-
-            <details className="mt-4 text-sm text-[#29445f]">
-              <summary className="cursor-pointer">
-                Advanced: open an earlier extraction by its ID
-              </summary>
-
-              {/* Track an existing batch */}
-              <form
-                className="mt-3 flex flex-wrap items-center gap-2"
-                onSubmit={(e) => {
-                  e.preventDefault();
-
-                  if (locked) return;
-
-                  setBatch(null);
-                  setAttached(batchId.trim());
-
-                  rememberBatch(
-                    id,
-                    batchId.trim()
-                  );
-                }}
-              >
-                <label
-                  htmlFor="batch-id"
-                  className="sr-only"
-                >
-                  Extraction ID
-                </label>
-
-                <input
-                  id="batch-id"
-                  className={`${input} max-w-sm`}
-                  placeholder="Extraction ID"
-                  value={batchId}
-                  disabled={locked}
-                  onChange={(e) =>
-                    setBatchId(e.target.value)
-                  }
-                  required
-                />
-
-                <button
-                  className={secondary}
-                  disabled={locked}
-                >
-                  Open
-                </button>
-              </form>
-
-              {attached && (
-                <p className="mt-2 break-all text-xs text-[#596779]">
-                  Current extraction ID: {attached}
-                </p>
-              )}
-            </details>
           </section>
 
         </div>
@@ -1458,16 +1189,14 @@ function CollectionView({ id }: { id: string }) {
       {/* Comparison table — full width for experiment-specific columns */}
       <section className={panel}>
         <div className="flex flex-wrap items-center justify-between gap-2">
-          <div className="flex min-w-0 items-center gap-3">
-            <div className="fa-icon-tile bg-[#dfeee8] text-[#326c58]">
-              <Table2 size={24} strokeWidth={1.6} aria-hidden="true" />
-            </div>
-            <div className="min-w-0">
-              <h2 className="fa-heading text-xl">Comparison table</h2>
-              <p className="fa-muted mt-1 text-xs">{paperIds.length} paper(s) · {columns.length} field(s) · open the evidence to see the source or to correct an answer</p>
-            </div>
+          <div className="min-w-0">
+            <h2 className="fa-heading text-xl">Comparison table</h2>
+            {columns.length > 0 && (
+              <p className="fa-muted mt-1 text-xs">AI can make mistakes. Open the evidence to check or correct an answer.</p>
+            )}
           </div>
 
+          {columns.length > 0 && (
           <div className="flex flex-wrap gap-2">
           <button className={secondary} disabled={!paperIds.length} onClick={() => exportComparison('csv')}>
             <Download size={16} aria-hidden="true" />
@@ -1482,15 +1211,16 @@ function CollectionView({ id }: { id: string }) {
             Download Excel
           </button>
           </div>
+          )}
         </div>
 
         {!columns.length && (
           <p className="mt-3 text-sm text-[#596779]">
-            No saved extractions yet. Columns
-            appear when the worker saves results.
+            No answers yet.
           </p>
         )}
 
+        {columns.length > 0 && (
         <div className="mt-4 max-w-full overflow-x-auto rounded-xl border border-[#d5dfe9] bg-white/80">
           <table className="w-full border-separate border-spacing-0 text-left text-sm">
             <thead>
@@ -1529,7 +1259,6 @@ function CollectionView({ id }: { id: string }) {
                     <th
                       scope="row"
                       className="sticky left-0 z-10 min-w-40 max-w-56 break-words border-b border-r border-[#d5dfe9] bg-[#f6f8fa] p-3 font-medium text-[#29445f]"
-                      title={paperId}
                     >
                       {displayName(paperId)}
                     </th>
@@ -1583,6 +1312,7 @@ function CollectionView({ id }: { id: string }) {
             </tbody>
           </table>
         </div>
+        )}
       </section>
 
       {/* Where the opened answer comes from */}
@@ -1605,7 +1335,7 @@ function CollectionView({ id }: { id: string }) {
                 disabled={busy}
                 onClick={() => setEdit({ extraction: opened.extraction, field: opened.cell.field })}
               >
-                Review / edit
+                Correct
               </button>
 
               <button
@@ -1644,10 +1374,6 @@ function CollectionView({ id }: { id: string }) {
                 {item.quote}
               </blockquote>
 
-              <p className="mt-2 break-all text-xs text-[#596779]">
-                Passage ID: {item.passage_id}
-              </p>
-
               <EvidenceSource
                 key={JSON.stringify([item.paper_id, item.passage_id, item.page, item.quote])}
                 evidence={item}
@@ -1660,7 +1386,7 @@ function CollectionView({ id }: { id: string }) {
       {/* Correction panel */}
       {edit && (
         <div ref={reviewPanel} tabIndex={-1}>
-          <Correction
+          <CorrectionForm
             key={`${edit.field.field_record_id}-${edit.field.version}`}
             extraction={edit.extraction}
             field={edit.field}
@@ -1678,7 +1404,14 @@ function CollectionView({ id }: { id: string }) {
   );
 }
 
-function Correction({
+type Correction = {
+  version: number;
+  after: { status: FieldStatus; value: string | null };
+  change_reason: string;
+  created_at: string;
+};
+
+function CorrectionForm({
   extraction,
   field,
   onClose,
@@ -1711,7 +1444,7 @@ function Correction({
   const [stale, setStale] = useState(false);
 
   const [history, setHistory] =
-    useState<unknown[] | null>(null);
+    useState<Correction[] | null>(null);
 
   const url = fieldPath(
     extraction.extraction_id,
@@ -1730,6 +1463,10 @@ function Correction({
     setError('');
 
     try {
+      // An added or changed quote has no passage yet: find it on its page.
+      const evidence = status !== 'reported' ? [] : await Promise.all(ev.map((item) =>
+        field.evidence.some((old) => JSON.stringify(old) === JSON.stringify(item)) ? item : findPassage(item)));
+
       await api(
         url,
         json('PUT', {
@@ -1750,7 +1487,7 @@ function Correction({
 
           evidence:
             status === 'reported'
-              ? ev
+              ? evidence
               : status === field.status
                 ? field.evidence
                 : [],
@@ -1786,7 +1523,7 @@ function Correction({
       <div className="flex justify-between gap-2">
         <h2 className="fa-heading flex min-w-0 items-center gap-2 break-words text-xl">
           <PencilLine size={20} className="shrink-0" strokeWidth={1.6} aria-hidden="true" />
-          <span>Review {field.field_id} (version {field.version})</span>
+          <span>Correct: {field.field_id}</span>
         </h2>
 
         <button
@@ -1819,14 +1556,14 @@ function Correction({
               setConfirmed(false);
             }}
           >
-            {[
+            {([
               'reported',
               'not_reported',
               'not_applicable',
               'needs_review',
-            ].map((item) => (
-              <option key={item}>
-                {item}
+            ] as const).map((item) => (
+              <option key={item} value={item}>
+                {statusLabels[item]}
               </option>
             ))}
           </select>
@@ -1835,7 +1572,7 @@ function Correction({
         {status === 'reported' ? (
           <>
             <label className="block text-sm font-medium text-[#29445f]">
-              Reported value
+              Answer
 
               <textarea
                 className={input}
@@ -1850,10 +1587,7 @@ function Correction({
             </label>
 
             <p className="text-sm text-[#596779]">
-              Reported values require verified
-              supporting evidence. Edit or add a
-              real passage reference; the server
-              validates the quote.
+              An answer needs a sentence from the paper that shows it.
             </p>
 
             {ev.map((item, index) => (
@@ -1861,31 +1595,6 @@ function Correction({
                 key={index}
                 className="space-y-3 rounded-xl border border-[#d5dfe9] bg-white/55 p-4"
               >
-                <label className="block text-xs font-medium text-[#29445f]">
-                  Passage UUID
-
-                  <input
-                    className={input}
-                    required
-                    value={item.passage_id}
-                    onChange={(e) => {
-                      setEv((old) =>
-                        old.map((entry, i) =>
-                          i === index
-                            ? {
-                                ...entry,
-                                passage_id:
-                                  e.target.value,
-                              }
-                            : entry
-                        )
-                      );
-
-                      setConfirmed(false);
-                    }}
-                  />
-                </label>
-
                 <label className="block text-xs font-medium text-[#29445f]">
                   Page
 
@@ -1916,7 +1625,7 @@ function Correction({
                 </label>
 
                 <label className="block text-xs font-medium text-[#29445f]">
-                  Exact source quote
+                  Sentence, copied exactly from the paper
 
                   <textarea
                     required
@@ -1953,7 +1662,7 @@ function Correction({
                     setConfirmed(false);
                   }}
                 >
-                  Remove evidence
+                  Remove sentence
                 </button>
               </div>
             ))}
@@ -1977,7 +1686,7 @@ function Correction({
                 setConfirmed(false);
               }}
             >
-              Add evidence
+              Add a sentence
             </button>
 
             <label className="flex gap-2 text-sm">
@@ -1989,8 +1698,7 @@ function Correction({
                 }
               />
 
-              I verified that the evidence supports
-              this value.
+              I checked that the paper supports this answer.
             </label>
           </>
         ) : (
@@ -2010,7 +1718,7 @@ function Correction({
         )}
 
         <label className="block text-sm font-medium text-[#29445f]">
-          Change / review reason
+          Why is this right?
 
           <textarea
             className={input}
@@ -2045,7 +1753,7 @@ function Correction({
               : !reason.trim())
           }
         >
-          Save review
+          Save
         </button>
 
         {stale && (
@@ -2054,7 +1762,7 @@ function Correction({
             className={`${secondary} ml-2`}
             onClick={onSaved}
           >
-            Reload current version
+            Load the newest answer
           </button>
         )}
       </form>
@@ -2062,18 +1770,24 @@ function Correction({
       <button
         className={secondary}
         onClick={() =>
-          void all<unknown>(url + '/history')
+          void all<Correction>(url + '/history')
             .then(setHistory)
             .catch((e) => setError(message(e)))
         }
       >
-        Load correction history
+        Show earlier changes
       </button>
 
       {history && (
-        <pre className="max-h-64 overflow-auto whitespace-pre-wrap break-all rounded-xl border border-[#d5dfe9] bg-[#edf1f6] p-4 text-xs">
-          {JSON.stringify(history, null, 2)}
-        </pre>
+        <ul aria-label="Earlier changes" className="space-y-2 text-sm">
+          {history.length === 0 && <li className="fa-muted">No changes yet.</li>}
+          {history.map((row) => (
+            <li key={row.version} className="break-words rounded-lg bg-[#edf1f6] px-3 py-2">
+              <strong>{row.after.value ?? statusLabels[row.after.status]}</strong>
+              <span className="fa-muted block text-xs">{new Date(row.created_at).toLocaleString()} · {row.change_reason}</span>
+            </li>
+          ))}
+        </ul>
       )}
     </section>
   );

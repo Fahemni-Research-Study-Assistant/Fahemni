@@ -79,7 +79,7 @@ export default function ConceptFlow({
       className="fa-concept-flow mt-3 overflow-hidden rounded-xl border border-[#d8cde8]"
       style={{
         width: "100%",
-        height: 380,
+        height: "clamp(320px, 52dvh, 560px)",
         background: "#f8f5ef",
       }}
     >
@@ -95,6 +95,8 @@ export default function ConceptFlow({
         deleteKeyCode={null}
         fitView
         fitViewOptions={{
+          // Start at the first concepts; the whole map is often too small to read.
+          nodes: graph.learning_order.slice(0, 4).map((id) => ({ id })),
           padding: 0.15,
           minZoom: 0.85,
           maxZoom: 1,

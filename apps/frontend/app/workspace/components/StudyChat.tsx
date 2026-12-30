@@ -1,7 +1,7 @@
 "use client";
 
 import { useEffect, useRef, useState } from "react";
-import { ArrowUp, MessageCircle } from "lucide-react";
+import { ArrowUp } from "lucide-react";
 
 import { askGeneral, askPaper, type ChatAnswer, type ChatMessage } from "../chatApi";
 import { loadChat, saveChat } from "../chatStorage";
@@ -13,7 +13,7 @@ const PAPER_EXAMPLES = ["Summarize the paper", "What did the authors find?", "Wh
 const GENERAL_EXAMPLES = ["What is a control group?", "What does a p-value mean?"];
 
 /** Enter sends. With a paper open, answers come from that paper; otherwise from general knowledge. */
-export default function StudyChat({ paperId, fileUrl = null }: { paperId: string | null; fileUrl?: string | null }) {
+export default function StudyChat({ paperId, fileUrl = null, visible = true }: { paperId: string | null; fileUrl?: string | null; visible?: boolean }) {
   const [question, setQuestion] = useState("");
   const [messages, setMessages] = useState<ChatMessage[]>([]);
   const [loading, setLoading] = useState(paperId !== null);
@@ -55,7 +55,7 @@ export default function StudyChat({ paperId, fileUrl = null }: { paperId: string
 
   useEffect(() => {
     log.current?.scrollTo({ top: log.current.scrollHeight });
-  }, [messages, waiting]);
+  }, [messages, waiting, visible]);
 
   async function send(text: string, general = paperId === null) {
     const asked = text.trim();
@@ -112,24 +112,14 @@ export default function StudyChat({ paperId, fileUrl = null }: { paperId: string
   const bubble = "ml-auto w-fit max-w-[90%] whitespace-pre-wrap break-words rounded-2xl rounded-br-md bg-[#665185] px-3 py-2 text-sm text-white";
 
   return (
-    <section className="fa-study-card min-w-0" aria-labelledby="study-chat-heading">
-      <div className="flex items-center gap-2">
-        <MessageCircle size={19} className="text-[#665185]" aria-hidden="true" />
-        <h3 id="study-chat-heading" className="fa-heading flex-1 text-lg">
-          {paperId ? "Ask about this paper" : "Ask a study question"}
-        </h3>
+    <section className="fa-study-card fa-study-chat">
+      <div className="flex justify-end">
         {messages.length > 0 && !waiting && (
           <button type="button" className="text-xs text-[#665185] underline" onClick={() => { keep([]); setError(""); }}>
             Clear chat
           </button>
         )}
       </div>
-
-      <p className="fa-muted mt-2 text-xs leading-5">
-        {paperId
-          ? "Answers from the paper show their pages. Other questions get general knowledge. This chat is saved in your account."
-          : "These answers are general knowledge and may contain mistakes. Open a PDF to ask about a paper."}
-      </p>
 
       {loading && <p role="status" className="fa-muted mt-3 text-xs">Loading your chat...</p>}
       {notSaved && <p role="status" className="mt-2 text-xs text-[#854d0e]">{notSaved}</p>}
@@ -148,7 +138,7 @@ export default function StudyChat({ paperId, fileUrl = null }: { paperId: string
       {(messages.length > 0 || waiting) && (
         <div ref={log} role="log" aria-label="Conversation" tabIndex={0}
           style={{ scrollbarWidth: "thin", scrollbarColor: "#c9bbdf transparent" }}
-          className="mt-3 max-h-[420px] space-y-3 overflow-y-auto pr-1">
+          className="mt-2 min-h-0 flex-1 space-y-3 overflow-y-auto pr-1">
           {messages.map(({ id, question: asked, answer }) => (
             <div key={id} className="space-y-2">
               <p dir="auto" className={bubble}>{asked}</p>
@@ -210,16 +200,15 @@ export default function StudyChat({ paperId, fileUrl = null }: { paperId: string
 
       {error && <p role="alert" className="mt-3 text-sm text-red-800">{error}</p>}
 
-      <div className="relative mt-3">
+      <div className="relative mt-auto pt-3">
       <textarea
         aria-label="Your question"
         dir="auto"
-        aria-describedby="study-chat-hint"
         value={question}
         maxLength={MAX_QUESTION}
         rows={2}
         enterKeyHint="send"
-        placeholder={paperId ? "Ask in English, Arabic or Franco…" : "Explain a concept…"}
+        placeholder={paperId ? "Ask about this paper…" : "Ask a study question…"}
         className="block w-full min-w-0 resize-none rounded-2xl border border-[#d8cde8] bg-white py-3 pl-3 pr-14 text-sm text-gray-900"
         onChange={(event) => setQuestion(event.target.value)}
         onKeyDown={(event) => {
@@ -235,10 +224,7 @@ export default function StudyChat({ paperId, fileUrl = null }: { paperId: string
         <ArrowUp size={18} strokeWidth={2.4} aria-hidden="true" />
       </button>
       </div>
-      <p id="study-chat-hint" className="fa-muted mt-1 text-xs">
-        Press Enter to send, Shift + Enter for a new line.
-        {question.length > MAX_QUESTION - 200 && ` ${question.length}/${MAX_QUESTION}`}
-      </p>
+      {question.length > MAX_QUESTION - 200 && <p className="fa-muted mt-1 text-xs">{question.length}/{MAX_QUESTION}</p>}
     </section>
   );
 }
