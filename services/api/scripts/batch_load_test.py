@@ -126,7 +126,7 @@ def work(fake_seconds: float | None) -> None:
 
     if fake_seconds is not None:
         model = FakeModel(fake_seconds)
-        worker.OllamaClient = lambda: model
+        worker.ExtractionModel = lambda: model
     queue = dispatch.extraction_queue()
     PortableWorker([queue], connection=queue.connection).work(logging_level="WARNING")
 

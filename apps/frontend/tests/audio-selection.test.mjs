@@ -133,14 +133,43 @@ test("missing pages are rejected", () => {
   );
 });
 
-test("ordinary paragraphs cannot become section headings", () => {
+test("a word inside a sentence cannot become a section heading", () => {
   assert.throws(
     () =>
       buildAudioSourceRequest(passages, {
         ...selection,
         kind: "section",
+        text: "beta",
       }),
-    /numbered section heading/i
+    /from its beginning/i
+  );
+});
+
+const headingOffset = (text, selected) =>
+  buildAudioSourceRequest(
+    [{ page_number: 1, source_id: "page-1", text }],
+    { ...selection, kind: "section", text: selected }
+  ).heading_offset;
+
+test("unnumbered headings are found at the start of their line", () => {
+  assert.equal(headingOffset("Title\nAbstract\nWe present.", "Abstract"), 6);
+  assert.equal(headingOffset("Title\nAbstract\u2014We present.", "Abstract"), 6);
+  // The same word in a sentence, or starting a wrapped line, is not the heading.
+  assert.equal(
+    headingOffset("See the Introduction.\nIntroduction to it\nIntroduction\nText", "Introduction"),
+    41
+  );
+});
+
+test("a title selected without its number points to the number", () => {
+  assert.equal(headingOffset("\u{1D400}\n 2.1. Data Sets\nText", "Data Sets"), 3);
+  assert.equal(headingOffset("Text\nIV. METHODOLOGY\nMore", "METHODOLOGY"), 5);
+});
+
+test("a heading that occurs twice asks for its number", () => {
+  assert.throws(
+    () => headingOffset("1. Model\nText\n2. Model\nText", "Model"),
+    /together with its number/i
   );
 });
 

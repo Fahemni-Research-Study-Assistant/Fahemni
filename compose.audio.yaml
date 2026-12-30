@@ -11,6 +11,9 @@ services:
     environment:
       AUDIO_SYNTHESIZER: "app.audio.piper_synth:create_synthesizer"
       PIPER_MODEL_PATH: "/audio/voices/en_US-lessac-medium.onnx"
+      # Optional second podcast voice, for example /audio/voices/en_US-joe-medium.onnx.
+      # Empty: one voice reads everything and announces each speaker.
+      PIPER_SECOND_MODEL_PATH: "${PIPER_SECOND_MODEL_PATH:-}"
 
     volumes:
       - type: bind

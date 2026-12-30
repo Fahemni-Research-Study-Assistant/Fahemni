@@ -63,13 +63,15 @@ function normalizeWithOffsets(
   return { characters, starts, ends };
 }
 
-export function findSelectionOffsets(
-  storedText: string,
-  selectedText: string
-): {
+type Offsets = {
   start_offset: number;
   end_offset: number;
-} {
+};
+
+function findMatches(
+  storedText: string,
+  selectedText: string
+): Offsets[] {
   const stored = normalizeWithOffsets(storedText);
 
   const selected =
@@ -104,8 +106,6 @@ export function findSelectionOffsets(
 
     if (matched) {
       matches.push(index);
-
-      if (matches.length > 1) break;
     }
   }
 
@@ -115,19 +115,81 @@ export function findSelectionOffsets(
     );
   }
 
+  return matches.map((start) => ({
+    start_offset: stored.starts[start],
+    end_offset: stored.ends[start + selected.length - 1],
+  }));
+}
+
+export function findSelectionOffsets(
+  storedText: string,
+  selectedText: string
+): Offsets {
+  const matches = findMatches(storedText, selectedText);
+
   if (matches.length > 1) {
     throw new Error(
       "The selected text occurs more than once on this page. Select a longer, unique passage."
     );
   }
 
-  const start = matches[0];
-  const end = start + selected.length - 1;
+  return matches[0];
+}
 
-  return {
-    start_offset: stored.starts[start],
-    end_offset: stored.ends[end],
-  };
+// "2.1 " or "IV. " before a title that was selected without its number.
+const headingNumber = /^\s*(?:(?:\d+(?:\.\d+)*|[IVX]+)\.?\s+)?$/u;
+
+// Find the line whose heading was selected. The word may also occur in ordinary
+// sentences, so only matches at the start of a line count. The server decides
+// whether that line is a heading.
+function findHeadingOffset(
+  storedText: string,
+  selectedText: string
+): number {
+  const original = Array.from(storedText);
+
+  const lines = findMatches(storedText, selectedText).flatMap(
+    ({ start_offset, end_offset }) => {
+      let lineStart = start_offset;
+
+      while (lineStart > 0 && !/[\n\r]/u.test(original[lineStart - 1])) {
+        lineStart--;
+      }
+
+      const before = original.slice(lineStart, start_offset).join("");
+
+      if (!headingNumber.test(before)) return [];
+
+      const indent = before.length - before.trimStart().length;
+      const next = original
+        .slice(end_offset)
+        .find((character) => /[\n\r]|\S/u.test(character));
+
+      return [
+        {
+          offset: before.trim() ? lineStart + indent : start_offset,
+          wholeLine: next === undefined || /[\n\r]/u.test(next),
+        },
+      ];
+    }
+  );
+
+  if (lines.length === 0) {
+    throw new Error(
+      "Select the section heading from its beginning, or use Read selection instead."
+    );
+  }
+
+  const alone = lines.filter((line) => line.wholeLine);
+  const candidates = alone.length > 0 ? alone : lines;
+
+  if (candidates.length > 1) {
+    throw new Error(
+      "This heading occurs more than once on this page. Select it together with its number."
+    );
+  }
+
+  return candidates[0].offset;
 }
 
 export function buildAudioSourceRequest(
@@ -147,51 +209,18 @@ export function buildAudioSourceRequest(
 
   const page = pages[0];
 
-  const offsets = findSelectionOffsets(
-    page.text,
-    selection.text
-  );
-
   if (selection.kind === "selection") {
     return {
       kind: "selection",
       page_number: selection.pageNumber,
-      ...offsets,
+      ...findSelectionOffsets(page.text, selection.text),
     };
-  }
-
-  const original = Array.from(page.text);
-
-  const heading = original
-    .slice(offsets.start_offset, offsets.end_offset)
-    .join("");
-
-  if (!/^\d+(?:\.\d+)*\.?\s+\S/u.test(heading)) {
-    throw new Error(
-      "Select a numbered section heading, such as 1. Introduction."
-    );
-  }
-
-  // A section heading must begin on its own stored line.
-  const before = original
-    .slice(0, offsets.start_offset)
-    .join("");
-
-  const previousLineBreak = Math.max(
-    before.lastIndexOf("\n"),
-    before.lastIndexOf("\r")
-  );
-
-  if (before.slice(previousLineBreak + 1).trim()) {
-    throw new Error(
-      "Select the section heading from its beginning."
-    );
   }
 
   return {
     kind: "section",
     page_number: selection.pageNumber,
-    heading_offset: offsets.start_offset,
+    heading_offset: findHeadingOffset(page.text, selection.text),
   };
 }
 

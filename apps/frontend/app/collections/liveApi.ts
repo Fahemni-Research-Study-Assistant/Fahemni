@@ -1,4 +1,6 @@
 
+import type { ConfirmOptions } from '../../components/ConfirmDialog';
+
 export type Collection = {
   collection_id: string;
   name: string;
@@ -195,6 +197,37 @@ export function dispatchError(
   } could not confirm whether the extraction started. Check the progress below and click "Resume extraction" if papers are still waiting. Finished papers are not repeated.`;
 }
 
+// Asked before a collection is deleted, with exactly what will be lost.
+export function deleteQuestion(
+  name: string,
+  paperCount: number,
+  resultCount: number
+): ConfirmOptions {
+  const question = {
+    title: `Delete "${name}"?`,
+    confirmLabel: 'Delete collection',
+    tone: 'danger' as const,
+  };
+
+  if (!paperCount) {
+    return { ...question, message: 'This collection is empty.' };
+  }
+
+  return {
+    ...question,
+    ...(resultCount
+      ? {
+          lost: `the results, evidence and corrections of ${resultCount} paper(s) in this collection.`,
+          note: 'This cannot be undone. To keep a copy, cancel and download the CSV or Excel file first.',
+        }
+      : {
+          message: 'This collection has no saved results.',
+          note: 'This cannot be undone.',
+        }),
+    kept: `the ${paperCount} paper(s), in Fahemni and in your other collections.`,
+  };
+}
+
 // One plain sentence describing where a batch is.
 export function batchSummary(
   counts: Batch['counts'],
@@ -230,6 +263,27 @@ export function extractionHint(
   return `Only the ${withoutResults} paper(s) without results will be read. New fields are not added to papers that already have results.`;
 }
 
+// The API keeps papers that have results or an extraction job, even a failed one.
+export function papersInExtraction(
+  results: Pick<Extraction, 'paper_id'>[],
+  batch: Pick<Batch, 'jobs'> | null
+): Set<string> {
+  return new Set(
+    [...results, ...(batch?.jobs ?? [])].map((item) => item.paper_id)
+  );
+}
+
+// An older batch is not always loaded here, so the API may still refuse a removal.
+export function removeError(error: unknown): Error {
+  if (error instanceof ApiError && error.status === 409) {
+    return new Error(
+      'This paper cannot be removed because it is part of an extraction. To leave it out, create a new collection without it.'
+    );
+  }
+
+  return error instanceof Error ? error : new Error(String(error));
+}
+
 // Match the storage constraints and the worker's eight-field limit.
 export function validateRequestedFields(
   fields: RequestedField[]
@@ -242,7 +296,11 @@ export function validateRequestedFields(
     field.field_id.trim()
   );
 
-  if (names.some((name) => !name || name.length > 200)) {
+  if (names.some((name) => !name)) {
+    return 'Give every field a name. It becomes the column title in the table.';
+  }
+
+  if (names.some((name) => name.length > 200)) {
     return 'Field names must contain 1–200 characters.';
   }
 

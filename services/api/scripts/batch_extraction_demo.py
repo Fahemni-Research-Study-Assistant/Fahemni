@@ -19,11 +19,10 @@ import time
 from pathlib import Path
 from uuid import uuid4
 
-from fastapi.testclient import TestClient
-
 from app.extraction.worker import run_extraction_job
-from app.llm.ollama import OllamaClient
+from app.llm.chat_model import ExtractionModel
 from app.main import app
+from fastapi.testclient import TestClient
 
 DEFAULT_FIELDS = {
     "task": "The research task or problem the paper studies",
@@ -46,7 +45,7 @@ def main():
     parser.add_argument("pdfs", nargs="+", type=Path)
     parser.add_argument("--field", action="append", type=parse_field,
                         help='repeatable: --field id="what to extract"')
-    parser.add_argument("--model", help="Ollama model (default: OLLAMA_MODEL or qwen2.5:3b)")
+    parser.add_argument("--model", help="Ollama model (default: EXTRACTION_MODEL, else CHAT_MODEL)")
     parser.add_argument("--out", type=Path, help="Also save the saved extractions as JSON")
     args = parser.parse_args()
     fields = [{"field_id": k, "description": v}
@@ -73,7 +72,8 @@ def main():
     print(f"Batch {batch['batch_id']}: {len(papers)} papers, fields "
           f"{', '.join(f['field_id'] for f in fields)}", file=sys.stderr)
 
-    model = OllamaClient(model=args.model)
+    model = ExtractionModel()
+    model.model_name = args.model or model.model_name
     for job in batch["jobs"]:
         name = papers[str(job["paper_id"])]
         started = time.perf_counter()

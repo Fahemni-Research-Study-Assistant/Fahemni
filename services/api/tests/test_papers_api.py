@@ -1,12 +1,12 @@
 from pathlib import Path
 from uuid import UUID, uuid4
 
+import pymupdf
 import pytest
-from sqlalchemy import func, select
-from sqlalchemy.exc import IntegrityError
-
 from app.models import Paper, Passage
 from app.services.paper_store import save_extracted_paper
+from sqlalchemy import func, select
+from sqlalchemy.exc import IntegrityError
 
 FIXTURES = Path(__file__).parent / "fixtures"
 
@@ -42,6 +42,22 @@ def test_upload_valid_pdf(client):
         assert passage["page_number"] == number
         assert passage["source_id"] == f"{result['paper_id']}:p{number}"
         assert passage["text"].strip()
+
+
+def test_characters_the_database_cannot_store_do_not_reject_the_paper(client, monkeypatch):
+    # Seen in a real paper, where an equation font maps its brackets to a null character.
+    text = "E2 +\n\x00\u03b3 B\n\x012 \ud835 end"
+    monkeypatch.setattr(pymupdf.Page, "get_text", lambda self, kind: text)
+    with pymupdf.open() as document:
+        document.new_page()
+        data = document.tobytes()
+
+    response = client.post("/papers", files={"file": ("nul.pdf", data, "application/pdf")})
+
+    assert response.status_code == 200, response.text
+    stored = client.get(f"/papers/{response.json()['paper_id']}").json()
+    # Same length, so page offsets still match.
+    assert stored["passages"][0]["text"] == "E2 +\n \u03b3 B\n\x012   end"
 
 
 def test_upload_blank_page(client):

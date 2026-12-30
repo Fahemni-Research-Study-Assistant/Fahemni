@@ -61,7 +61,7 @@ test('backend errors surface without generating or saving fake output', async ()
   await assert.rejects(() => api.generatePodcastScript('paper', 'lecture', 3), /Model unavailable/);
 });
 
-test('podcast panel previews before persisting and reuses the stored record for playback', async () => {
+test('one click creates the whole podcast, and a failed save does not write the script again', async () => {
   const slots = [], effects = [], refs = [];
   let stateIndex = 0, effectIndex = 0, refIndex = 0;
   const React = {
@@ -81,23 +81,29 @@ test('podcast panel previews before persisting and reuses the stored record for 
     },
   };
   const calls = [];
+  let failures = 1;
   const finished = { audio_id: 'audio', paper_id: 'paper', kind: 'podcast', podcast_mode: 'lecture', created_at: '2026-01-01', source_kind: 'paper', job: { status: 'finished' }, generation: {}, content_url: '/audio-records/audio/content' };
   const imports = {
     react: React,
     'lucide-react': { Headphones: 'svg' },
     'react/jsx-runtime': { jsx: (type, props) => ({ type, props }), jsxs: (type, props) => ({ type, props }), Fragment: 'fragment' },
     './AudioPlayer': { default: 'audio-player' },
+    './SectionPicker': { default: 'section-picker' },
     '../audioSelection': {},
     '../audioApi': {
       listAudioRecords: async () => [],
+      loadPaperSections: async () => [{ title: '2 Methods', page_number: 3, heading_offset: 7 }],
+      resolveAudioSource: async (_, request) => ({ text: 'Methods text', sources: [{ page_number: request.page_number, start_offset: request.heading_offset }] }),
       newAudioRequestKey: () => 'key',
-      createAudioRecord: async (_, request) => { calls.push(['create', request]); return finished; },
+      createAudioRecord: async (_, request) => { calls.push(['create', request]); if (failures-- > 0) throw new Error('Save failed'); return finished; },
       getAudioRecord: async () => finished,
+      AudioApiError: class extends Error {},
     },
     '../podcastApi': {
       podcastModes: { two_host: 'Two hosts', interview: 'Interview', lecture: 'Lecture' },
-      generatePodcastScript: async (_, mode) => { calls.push(['script', mode]); return script(mode); },
-      preparePodcastRequest: async (_, selected, key) => ({ kind: 'podcast', podcast_mode: selected.mode, request_key: key }),
+      describeScript: () => 'Explained by AI',
+      generatePodcastScript: async (_, mode, duration, signal, part) => { calls.push(['script', mode, ...(part ? [part] : [])]); return script(mode); },
+      preparePodcastRequest: async (_, selected, key, signal, sourceKind) => ({ ...(sourceKind ? { source_kind: sourceKind } : {}), kind: 'podcast', podcast_mode: selected.mode, request_key: key, generation: { podcast_script: selected } }),
     },
   };
   const Panel = load('components/AudioPanel.tsx', imports, { setTimeout, clearTimeout }).default;
@@ -120,12 +126,69 @@ test('podcast panel previews before persisting and reuses the stored record for 
   };
   render(); await flush();
   await click('Podcast');
-  render().find(node => node.type === 'select' && node.props.value === 'two_host').props.onChange({ target: { value: 'lecture' } });
-  await click('Generate podcast script');
-  assert.deepEqual(plain(calls), [['script', 'lecture']]);
-  assert.ok(render().some(node => node.type === 'h4' && text(node) === 'Example'));
-  const nodes = await click('Generate podcast audio');
-  assert.deepEqual(plain(calls), [['script', 'lecture'], ['create', { kind: 'podcast', podcast_mode: 'lecture', request_key: 'key' }]]);
+  render().find(node => node.props.label === 'Format').props.onChange('lecture');
+  const create = ['create', { kind: 'podcast', podcast_mode: 'lecture', request_key: 'key', generation: { podcast_script: script('lecture') } }];
+  const failed = await click('Create podcast');
+  assert.deepEqual(plain(calls), [['script', 'lecture'], create]);
+  assert.ok(failed.some(node => node.props.role === 'alert' && text(node).includes('Save failed')));
+  const nodes = await click('Retry audio request');
+  assert.deepEqual(plain(calls), [['script', 'lecture'], create, create]);
+  // The same click makes a podcast about one section.
+  const parts = nodes.find(node => node.type === 'section-picker' && node.props.value === 'paper');
+  assert.deepEqual(plain(parts.props.options), [{ value: 'paper', title: 'Whole paper' }, { value: '0', title: '2 Methods', page: 3 }]);
+  parts.props.onChange('0');
+  await click('Create podcast');
+  assert.deepEqual(plain(calls.slice(3)), [
+    ['script', 'lecture', { kind: 'section', title: '2 Methods', sources: [{ page_number: 3, start_offset: 7 }] }],
+    ['create', { source_kind: 'section', ...create[1] }],
+  ]);
   assert.ok(nodes.some(node => node.type === 'audio-player' && node.props.record.audio_id === 'audio'));
   effects.forEach(effect => effect.cleanup?.());
+});
+
+test('transcript names the speaker once, for two voices and for older one-voice recordings', () => {
+  const { segmentSpeaker } = load('podcastApi.ts', { './audioApi': {} });
+  const talk = { segments: [{ speaker_role: 'host_a' }, { speaker_role: 'host_b' }] };
+  assert.equal(segmentSpeaker(talk, 2, 1, 'It measures spins.'), 'Host B');
+  assert.equal(segmentSpeaker(talk, 2, 1, 'Host B. It measures spins.'), null);
+  assert.equal(segmentSpeaker(talk, 3, 1, 'It measures spins.'), null);
+  assert.equal(segmentSpeaker(undefined, 2, 1, 'It measures spins.'), null);
+});
+
+test('script description says who wrote it and how much is copied', () => {
+  const { describeScript } = load('podcastApi.ts', { './audioApi': {} });
+  const describe = generation => describeScript({ generation });
+  assert.equal(describe({ generation_strategy: 'llm', copied_share: 0.012 }), 'Explained by AI · 1% word for word from the paper');
+  assert.match(describe({ generation_strategy: 'mixed', copied_share: 0.2 }), /some parts read the paper's own words · 20%/);
+  assert.match(describe({ generation_strategy: 'extractive_fallback' }), /could not write a script\)$/);
+});
+
+test('a question is sent with the paused position and server problems are shown', async () => {
+  class ApiError extends Error {}
+  const calls = [];
+  let reply = { ok: true, json: async () => ({ answered: true, answer: 'Spins.', sources: [] }) };
+  const api = load('podcastApi.ts', { './audioApi': { AudioApiError: ApiError } }, {
+    fetch: async (url, options) => { calls.push([url, JSON.parse(options.body)]); return reply; },
+  });
+  assert.equal((await api.askHosts('audio 1', 'What?', 1234.6)).answer, 'Spins.');
+  assert.deepEqual(calls, [['/backend/audio-records/audio%201/ask', { question: 'What?', position_ms: 1235 }]]);
+  reply = { ok: false, status: 503, json: async () => ({ detail: 'The language model is unavailable.' }) };
+  await assert.rejects(() => api.askHosts('audio', 'What?', 0), /unavailable/);
+});
+
+test('a section podcast sends only its own part of the paper', async () => {
+  const calls = [];
+  const api = load('podcastApi.ts', { './audioApi': { AudioApiError: Error, loadPaperPassages: async () => passages } }, {
+    fetch: async (url, options) => { calls.push(JSON.parse(options.body)); return { ok: true, json: async () => script('lecture') }; },
+  });
+  const sources = [{ page_number: 1, source_id: 'page', start_offset: 1, end_offset: 3 }];
+  const result = await api.generatePodcastScript('paper', 'lecture', 3, undefined, { kind: 'section', title: 'x'.repeat(130), sources });
+  assert.deepEqual(calls, [{ mode: 'lecture', duration_minutes: 3, sources, section: 'x'.repeat(120) }]);
+  assert.equal((await api.preparePodcastRequest('paper', result, 'key', undefined, 'section')).source_kind, 'section');
+});
+
+test('subsections are indented under their section', () => {
+  const { sectionDepth } = load('components/SectionPicker.tsx', { react: {}, 'lucide-react': {}, 'react/jsx-runtime': {} });
+  const titles = ['Whole paper', '2. Methods', '2 Methods', '2.1. Data', '2.1.3 Birds', 'IV. METHODOLOGY', '10. Conclusion'];
+  assert.deepEqual(titles.map(sectionDepth), [0, 0, 0, 1, 2, 0, 0]);
 });

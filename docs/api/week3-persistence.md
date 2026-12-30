@@ -67,9 +67,14 @@ Collection POST/PUT: `{"name":"My collection","description":"Optional descriptio
 PUT replaces editable fields. Member POST: `{"paper_ids":["REAL_PAPER_UUID"]}`.
 An unknown paper rejects the entire membership request. Repeated existing members
 are harmless; duplicate IDs inside one request are rejected. Removing members
-with saved extractions or job history returns 409 to retain provenance. Delete
-collection only when empty and without batch history; there is no destructive
-cascade that silently erases corrections.
+with saved extractions or job history returns 409 to retain provenance. DELETE
+collection returns 409 unless it is empty and without batch history, so results and
+corrections are never erased silently.
+
+`DELETE /collections/{collection_id}?include_results=true` is the explicit choice to
+erase a collection with its results, evidence, corrections, batches and extraction jobs.
+Papers and other collections are kept. It returns 409 while a worker is reading one of
+its papers. The web page asks for confirmation first; it cannot be undone.
 
 Extraction input accepts Rama's 1.0 extraction shape, optionally extended with
 model and prompt metadata:

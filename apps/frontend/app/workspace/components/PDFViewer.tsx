@@ -5,6 +5,8 @@ import { Document, Page, pdfjs } from "react-pdf";
 import "react-pdf/dist/Page/AnnotationLayer.css";
 import "react-pdf/dist/Page/TextLayer.css";
 
+import { equationBox, type EquationPicture, type TextItem } from "../equation";
+
 pdfjs.GlobalWorkerOptions.workerSrc = new URL(
   "pdfjs-dist/build/pdf.worker.min.mjs", import.meta.url
 ).toString();
@@ -86,4 +88,33 @@ export default function PDFViewer({ fileUrl, pageNumber, scale, onLoadSuccess, o
       </div>
     </div>
   );
+}
+
+/** Cuts a numbered equation out of the PDF; null if the PDF has no equation with this number. */
+export async function cutEquation(fileUrl: string, label: string): Promise<EquationPicture | null> {
+  const task = pdfjs.getDocument({ url: fileUrl, verbosity: 0 });
+  try {
+    const pdf = await task.promise;
+    for (let number = 1; number <= pdf.numPages; number++) {
+      const page = await pdf.getPage(number);
+      const { items } = await page.getTextContent();
+      const width = page.getViewport({ scale: 1 }).width;
+      const box = equationBox(items.filter((item): item is typeof item & TextItem => "str" in item), label, width);
+      if (!box) continue;
+      const scale = 2;
+      const viewport = page.getViewport({ scale });
+      const [x1, y1, x2, y2] = viewport.convertToViewportRectangle([box.left, box.bottom, box.right, box.top]);
+      const canvas = document.createElement("canvas");
+      canvas.width = Math.ceil(Math.abs(x2 - x1));
+      canvas.height = Math.ceil(Math.abs(y2 - y1));
+      const canvasContext = canvas.getContext("2d");
+      if (!canvasContext) return null;
+      const transform = [1, 0, 0, 1, -Math.min(x1, x2), -Math.min(y1, y2)];
+      await page.render({ canvas, canvasContext, viewport, transform }).promise;
+      return { label, page: number, url: canvas.toDataURL("image/png") };
+    }
+    return null;
+  } finally {
+    await task.destroy();
+  }
 }

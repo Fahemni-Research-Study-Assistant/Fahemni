@@ -141,6 +141,85 @@ def test_section_returns_only_its_source_ranges(client, stored_paper, heading, n
     assert response.json() == {"text": expected_text, "sources": expected_sources}
 
 
+def read_section(client, db, texts, heading):
+    paper_id = str(uuid4())
+    pages = [
+        {"page_number": number, "source_id": f"{paper_id}:p{number}", "text": text}
+        for number, text in enumerate(texts, start=1)
+    ]
+    save_extracted_paper(
+        db, "headings.pdf", {"paper_id": paper_id, "page_count": len(pages), "pages": pages}
+    )
+    page = next(number for number, text in enumerate(texts, start=1) if heading in text)
+    return client.post(
+        f"/papers/{paper_id}/audio-source",
+        json={
+            "kind": "section",
+            "page_number": page,
+            "heading_offset": texts[page - 1].index(heading),
+        },
+    )
+
+
+@pytest.mark.parametrize(
+    ("texts", "heading", "expected"),
+    [
+        (
+            ["1 Some University\nAbstract\nWe test.\n90 Accuracy\n1. Introduction\nText.\n"],
+            "Abstract\n",
+            "Abstract\nWe test.\n90 Accuracy\n",
+        ),
+        (
+            ["Abstract\u2014We test.\nIndex Terms\u2014Birds\nI. INTRODUCTION\nText.\n"],
+            "Abstract",
+            "Abstract\u2014We test.\n",
+        ),
+        (
+            ["Abstract\nShort.\nIntroduction\nLong.\n", "More.\n1. Methods\nText.\n"],
+            "Introduction",
+            "Introduction\nLong.\n\nMore.\n",
+        ),
+        (
+            ["II. RELATED WORK\nOthers.\n1. A list item\nIII. DATASET\nText.\n"],
+            "II. RELATED",
+            "II. RELATED WORK\nOthers.\n1. A list item\n",
+        ),
+        (
+            ["6. Conclusion\nDone.\nReferences\n1. A paper\n2. Another\n"],
+            "6. Conclusion",
+            "6. Conclusion\nDone.\n",
+        ),
+        (
+            ["6. Conclusion\nDone.\nReferences\n1. A paper\n2. Another\n"],
+            "References",
+            "References\n1. A paper\n2. Another\n",
+        ),
+        (
+            ["1. Results\nTable:\nReferences\nMore.\n2. End\nDone.\n"],
+            "1. Results",
+            "1. Results\nTable:\nReferences\nMore.\n",
+        ),
+    ],
+    ids=[
+        "abstract", "run-in-abstract", "unnumbered-across-pages", "roman",
+        "last-section", "numbered-references", "references-inside-a-table",
+    ],
+)
+def test_unnumbered_and_roman_sections(client, db, texts, heading, expected):
+    response = read_section(client, db, texts, heading)
+    assert response.status_code == 200, response.text
+    assert response.json()["text"] == expected
+
+
+@pytest.mark.parametrize(
+    "text", ["Alpha beta gamma.", "abstract ideas\n", "Introduction to birds\n", "I. Newton\n"]
+)
+def test_ordinary_text_is_not_a_section_heading(client, db, text):
+    response = read_section(client, db, [text], text)
+    assert response.status_code == 422
+    assert "Read selection" in response.json()["detail"]
+
+
 def test_section_keeps_numbered_table_rows_and_page_headers(client, db):
     paper_id = str(uuid4())
     texts = [
@@ -188,3 +267,33 @@ def test_section_keeps_numbered_table_rows_and_page_headers(client, db):
             },
         ],
     }
+
+
+def _pages(*texts):
+    return [
+        {"page_number": n, "source_id": f"p{n}", "text": text} for n, text in enumerate(texts, 1)
+    ]
+
+
+def test_sections_are_listed_without_code_tables_or_end_matter():
+    from app.services.audio_source import list_sections, map_audio_section
+
+    body = "\n" + "Birds sing in the city every single morning. " * 8 + "\n"
+    pages = _pages(
+        f"Abstract{body}Keywords: birds, song\n1 Introduction{body}1.1 A short his-\ntory{body}",
+        f'2 rates["a"] = kex\n2 Methods{body}Background{body}3 = x + y\n3 Results{body}',
+        f"4 Notes\nToo short.\n5 Conclusion{body}References\n6 Another paper{body}",
+    )
+    found = list_sections(pages)
+    assert [(x["title"], x["page_number"]) for x in found] == [
+        ("Abstract", 1), ("1 Introduction", 1), ("1.1 A short history", 1),
+        ("2 Methods", 2), ("3 Results", 2), ("5 Conclusion", 3),
+    ]
+    methods = map_audio_section(pages, 2, found[3]["heading_offset"])["text"]
+    assert methods.startswith("2 Methods") and "3 = x + y" in methods and "3 Results" not in methods
+
+
+def test_sections_endpoint(client, stored_paper):
+    paper_id, _ = stored_paper
+    assert isinstance(client.get(f"/papers/{paper_id}/sections").json(), list)
+    assert client.get(f"/papers/{uuid4()}/sections").status_code == 404

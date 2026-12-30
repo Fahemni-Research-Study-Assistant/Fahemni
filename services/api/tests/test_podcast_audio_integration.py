@@ -216,12 +216,200 @@ def test_piper_speaks_script_not_source_and_preserves_evidence(monkeypatch, mode
     assert result.media_type == "audio/mpeg"
     assert voice.spoken == [item["text"] for item in result.segments]
     assert TEXT not in voice.spoken
-    assert [item["start_ms"] for item in result.segments] == [0, 1000, 2000, 3000]
-    assert result.segments[-1]["end_ms"] == 4000
+    # One second of speech and a short pause per turn; no pause after the last one.
+    assert [item["start_ms"] for item in result.segments] == [0, 1400, 2800, 4200]
+    assert result.segments[-1]["end_ms"] == 5200
     assert progress == [(0, 4), (1, 4), (2, 4), (3, 4), (4, 4)]
     assert all(
         item["evidence"] == [{"source_position": 0, "quote": QUOTE}] for item in result.segments
     )
+
+
+@pytest.mark.parametrize("mode", ROLES)
+def test_two_voices_share_the_turns_without_announcing_speakers(monkeypatch, mode):
+    request = AudioInput("podcast", mode, TEXT, [TEXT], {"podcast_script": make_script(mode)})
+    engine = PiperSynthesizer("first", "second")
+    first, second = StubVoice(), StubVoice()
+    monkeypatch.setattr(engine, "_load_voice", lambda: first)
+    monkeypatch.setattr(engine.second, "_load_voice", lambda: second)
+    monkeypatch.setattr("app.audio.piper_synth.shutil.which", lambda _: "mock-ffmpeg")
+
+    def encode(command, **_kwargs):
+        from pathlib import Path
+
+        Path(command[-1]).write_bytes(b"ID3mock")
+
+    monkeypatch.setattr("app.audio.piper_synth.subprocess.run", encode)
+    result = engine.synthesize(request, lambda *_: None)
+    turns = [f"Research turn number {n}." for n in (1, 2, 3, 4)]
+    assert [item["text"] for item in result.segments] == turns
+    assert first.spoken == (turns if mode == "lecture" else turns[::2])
+    assert second.spoken == ([] if mode == "lecture" else turns[1::2])
+
+
+@pytest.mark.parametrize("change", [None, "text", "mixed labels"])
+def test_a_two_voice_recording_is_saved_only_with_the_script_text(
+    client, db, saved_input, monkeypatch, change
+):
+    class TwoVoices(FakeSynthesizer):
+        def synthesize(self, request, progress):
+            result = super().synthesize(request, progress)
+            for segment, turn in zip(
+                result.segments, podcast_segments(request, announce_speakers=False), strict=True
+            ):
+                segment["text"] = turn["text"]
+            if change == "text":
+                result.segments[1]["text"] = "Something the script does not say."
+            elif change == "mixed labels":
+                result.segments[1]["text"] = "Host B. " + result.segments[1]["text"]
+            return result
+
+    body = payload("two_host", saved_input)
+    record = client.post(f"/papers/{saved_input[0]}/audio-records", json=body).json()
+
+    @contextmanager
+    def session():
+        yield db
+
+    outcome = worker.run_audio_job(record["job_id"], TwoVoices(), session, sleep=lambda _: None)
+    assert outcome["status"] == ("failed" if change else "finished"), outcome
+    if not change:
+        saved = client.get(f"/audio-records/{record['audio_id']}").json()
+        assert saved["segments"][0]["text"] == "Research turn number 1."
+
+
+def test_second_voice_is_optional(monkeypatch):
+    from app.audio.piper_synth import create_synthesizer
+
+    monkeypatch.setenv("PIPER_SECOND_MODEL_PATH", "")
+    assert create_synthesizer().second is None
+    monkeypatch.setenv("PIPER_SECOND_MODEL_PATH", "/voices/joe.onnx")
+    assert create_synthesizer().second.model_path.name == "joe.onnx"
+
+
+@pytest.fixture
+def ask(client, saved_input):
+    """Ask about a saved podcast; the model's reply is given by the test."""
+    from app.main import app
+    from app.routers.podcast import get_podcast_model
+
+    body = payload("two_host", saved_input)
+    audio_id = client.post(f"/papers/{saved_input[0]}/audio-records", json=body).json()["audio_id"]
+
+    def send(reply, question="What lowers the loss?", **extra):
+        class Model:
+            prompts = []
+
+            def chat_json(self, system, user, schema, **_):
+                self.prompts.append(user)
+                if isinstance(reply, Exception):
+                    raise reply
+                return reply
+
+        model = Model()
+        app.dependency_overrides[get_podcast_model] = lambda: model
+        response = client.post(f"/audio-records/{audio_id}/ask", json={"question": question, **extra})
+        return response, model.prompts
+
+    yield send
+    app.dependency_overrides.pop(get_podcast_model, None)
+
+
+def test_a_listener_question_is_answered_from_the_paper(ask):
+    reply = {"answered": True, "answer": "Gradient descent lowers it [1].", "sentences": [1]}
+    response, prompts = ask(reply, position_ms=5000)
+    assert response.status_code == 200, response.text
+    assert response.json() == {
+        "answered": True,
+        "answer": "Gradient descent lowers it.",
+        "sources": [{"page_number": 1, "quote": QUOTE}],
+    }
+    assert "Research turn number" in prompts[0]  # it knows what the listener just heard
+    assert "The learning rate determines each step." in prompts[0]  # and the rest of the paper
+
+
+@pytest.mark.parametrize(
+    "reply",
+    [
+        {"answered": False, "answer": "I think it is five.", "sentences": []},
+        {"answered": True, "answer": "Gradient descent lowers the loss by 40%.", "sentences": [1]},
+        {"answered": True, "answer": "Telescopes measure starlight.", "sentences": [1]},
+    ],
+)
+def test_an_answer_the_paper_does_not_support_is_not_given(ask, reply):
+    response, _ = ask(reply)
+    body = response.json()
+    # The wrong answer is not shown; the sentences that match the question are.
+    assert body["answered"] is False
+    assert "not sure enough" in body["answer"]
+    assert body["sources"] == [{"page_number": 1, "quote": QUOTE}]
+
+
+def test_a_question_about_something_else_gets_no_sentences(ask):
+    response, prompts = ask({"answered": False, "answer": "", "sentences": []}, "Who won the cup?")
+    assert response.json() == {
+        "answered": False,
+        "answer": "The paper does not say enough to answer that.",
+        "sources": [],
+    }
+    assert len(prompts) == 2  # it looks once more before giving up
+
+
+SLEEP = [
+    (1, "The investigators fitted graphical models to 16 sleep, activity and food variables."),
+    (5, "They selected three sleep variables, five activity variables and eight dietary variables."),
+    (8, "Imagine taking 16 sleep records from independent people."),
+]
+
+
+@pytest.mark.parametrize(
+    "answer,pages",
+    [
+        ("16", [1]),  # a bare number is an answer
+        ("They used 3 sleep variables.", [5]),  # "three" is 3
+        ("They used 23 sleep variables.", []),  # the model's own sum
+        ("Telescopes measure starlight.", []),
+    ],
+)
+def test_answers_are_matched_to_the_sentences_that_support_them(answer, pages):
+    from app.audio_ask import supporting_sentences
+
+    found = supporting_sentences(answer, "How many sleep variables were fitted?", SLEEP)
+    assert [page for page, _ in found][:1] == pages
+
+
+def test_a_bare_number_is_explained_with_the_sentence(ask):
+    from app.audio_ask import supporting_sentences
+
+    assert supporting_sentences("16", "How many sleep variables?", SLEEP)[0] == SLEEP[0]
+    response, _ = ask({"answered": True, "answer": "The loss", "sentences": [1]})
+    assert response.json()["answer"] == f"The loss. The paper says: {QUOTE}"
+
+
+def test_a_definition_question_finds_where_the_term_is_introduced():
+    from app.audio_ask import choose_sentences
+
+    facts = [(n, f"The ODMR signal number {n} was recorded.") for n in range(1, 30)]
+    facts.append((30, "We use a method called optically detected magnetic resonance (ODMR) in the lab."))
+    assert choose_sentences("What is ODMR?", "", [], facts)[0][0] == 30
+
+
+def test_a_question_without_a_topic_uses_only_the_part_being_played():
+    from app.audio_ask import choose_sentences
+
+    facts = [(1, QUOTE), (2, "Research turns include a learning rate discussion.")]
+    heard = "Research turn number 1."
+    assert choose_sentences("What does that mean?", heard, [(1, QUOTE)], facts) == [(1, QUOTE)]
+    assert len(choose_sentences("What is the learning rate?", heard, [(1, QUOTE)], facts)) == 2
+
+
+def test_ask_errors(ask, client):
+    from app.llm.ollama import LLMUnavailableError
+
+    assert ask(LLMUnavailableError("offline"))[0].status_code == 503
+    assert ask({"wrong": 1})[0].status_code == 502
+    assert ask({}, question="?")[0].status_code == 422
+    assert client.post(f"/audio-records/{uuid4()}/ask", json={"question": "Why?"}).status_code == 404
 
 
 @pytest.mark.skipif(
@@ -279,7 +467,7 @@ def test_script_endpoint_output_is_accepted_by_audio_persistence(client, saved_i
         num_ctx = 4096
         temperature = 0.2
 
-        def chat_json(self, system, user, schema):
+        def chat_json(self, system, user, schema, **_):
             return {}
 
     app.dependency_overrides[get_podcast_model] = OfflineModel
@@ -301,3 +489,46 @@ def test_script_endpoint_output_is_accepted_by_audio_persistence(client, saved_i
         assert result.status_code == 201, result.text
     finally:
         app.dependency_overrides.pop(get_podcast_model, None)
+
+
+def test_a_podcast_about_one_section_is_saved_with_only_that_section(client, saved_input):
+    from app.main import app
+    from app.routers.podcast import get_podcast_model
+
+    class OfflineModel:
+        model_name = "offline-test"
+        num_ctx = 4096
+        temperature = 0.2
+
+        def chat_json(self, system, user, schema, **_):
+            return {}
+
+    paper_id, _, source_id = saved_input
+    start = TEXT.index("The learning rate")
+    part = {
+        "page_number": 1, "source_id": source_id, "start_offset": start, "end_offset": len(TEXT),
+    }
+    app.dependency_overrides[get_podcast_model] = OfflineModel
+    try:
+        def write(**extra):
+            return client.post(f"/papers/{paper_id}/podcast-script", json={"mode": "lecture", **extra})
+
+        response = write(sources=[part], section="2 Learning rate")
+        assert response.status_code == 200, response.text
+        script = response.json()
+        assert script["section"] == "2 Learning rate"
+        assert "Gradient descent" not in script["transcript"]
+        assert {k: script["sources"][0][k] for k in part} == part
+        assert write(sources=[{**part, "end_offset": 9999}]).status_code == 422
+        assert write(sources=[{**part, "source_id": "other"}]).status_code == 422
+        assert write(sources=[part, part]).status_code == 422
+        assert write(section="No sources").status_code == 422
+    finally:
+        app.dependency_overrides.pop(get_podcast_model, None)
+    body = payload("lecture", saved_input) | {
+        "source_kind": "section", "sources": [part], "text": TEXT[start:],
+        "generation": {"podcast_script": script},
+    }
+    saved = client.post(f"/papers/{paper_id}/audio-records", json=body)
+    assert saved.status_code == 201, saved.text
+    assert saved.json()["source_kind"] == "section"

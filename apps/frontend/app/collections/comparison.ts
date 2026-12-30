@@ -97,9 +97,14 @@ export function comparisonTable(
   return { columns, rows };
 }
 
+// The number only helps if a paper has several rows.
+export function hasExperiments(rows: ComparisonRow[]): boolean {
+  return rows.some(({ experiment }) => experiment !== null);
+}
+
 const statusLabels: Record<Field['status'], string> = {
   reported: 'Found',
-  not_reported: 'Not reported',
+  not_reported: 'Not found in the paper',
   not_applicable: 'Not applicable',
   needs_review: 'Needs review',
 };
@@ -108,6 +113,21 @@ const reviewLabels: Record<string, string> = {
   unreviewed: 'not checked',
   accepted: 'accepted',
   corrected: 'corrected',
+};
+
+// A doubtful answer is never shown as a value. The worker puts it in the reason, so that
+// a reviewer can accept it without typing it again.
+export function possibleAnswer(field: Field): string {
+  if (field.status !== 'needs_review') return '';
+
+  return /^Possible answer: "([\s\S]+)"\. Please check it: /.exec(field.reason ?? '')?.[1] ?? '';
+}
+
+export const cellColors: Record<Field['status'], string> = {
+  reported: '',
+  not_reported: 'text-[#687789]',
+  not_applicable: 'text-[#687789]',
+  needs_review: 'w-fit rounded-md bg-[#fdf1dc] px-2 py-0.5 font-medium text-[#8a5a12]',
 };
 
 export function cellValue({ field }: ComparisonCell): string {
@@ -125,52 +145,25 @@ export function cellStatus({
   ].join(', ');
 }
 
+// The same as the table on the page: only the answers.
 export function comparisonExportRows(
   columns: string[],
   rows: ComparisonRow[],
   paperName: (paperId: string) => string
 ): string[][] {
+  const experiments = hasExperiments(rows);
+
   return [
-    [
-      'Paper',
-      'Paper ID',
-      'Experiment',
-      ...columns.flatMap((column) => [
-        column,
-        `${column} status`,
-        `${column} evidence`,
-        `${column} passage ID`,
-      ]),
-    ],
+    ['Paper', ...(experiments ? ['Experiment'] : []), ...columns],
     ...rows.map((row) => [
       paperName(row.paperId),
-      row.paperId,
-      row.experiment === null ? '' : String(row.experiment),
-      ...columns.flatMap((column) => {
+      ...(experiments ? [String(row.experiment ?? '')] : []),
+      ...columns.map((column) => {
         const cell = row.cells[column];
 
-        if (!cell) {
-          return [
-            '',
-            row.extraction ? '' : 'No results yet',
-            '',
-            '',
-          ];
-        }
+        if (cell) return cellValue(cell);
 
-        return [
-          cellValue(cell),
-          cellStatus(cell),
-          // Without a quote, the reason explains the answer.
-          cell.field.evidence
-            .map((item) => `Page ${item.page}: ${item.quote}`)
-            .join('\n') ||
-            (cell.field.reason ?? ''),
-          // One per quote, in the same order.
-          cell.field.evidence
-            .map((item) => item.passage_id)
-            .join('\n'),
-        ];
+        return row.extraction ? '' : 'No results yet';
       }),
     ]),
   ];

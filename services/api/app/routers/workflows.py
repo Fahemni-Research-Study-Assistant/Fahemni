@@ -84,7 +84,11 @@ def update_collection(collection_id: UUID, payload: CollectionWrite, db: StudyDB
 
 
 @router.delete("/collections/{collection_id}", status_code=204)
-def delete_collection(collection_id: UUID, db: StudyDB):
+def delete_collection(collection_id: UUID, db: StudyDB, include_results: bool = False):
+    if include_results:
+        store.delete_collection_with_results(db, collection_id)
+        db.commit()
+        return Response(status_code=204)
     record = store.require_collection(db, collection_id)
     if (
         db.scalar(

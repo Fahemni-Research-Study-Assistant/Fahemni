@@ -28,6 +28,8 @@ import {
   batchSummary,
   extractionHint,
   dispatchError,
+  papersInExtraction,
+  removeError,
   validateRequestedFields,
   retainBatchRequest,
   ApiError,
@@ -41,6 +43,7 @@ import {
   type Evidence,
   type Batch,
   type FieldStatus,
+  deleteQuestion,
 } from './liveApi';
 
 import { xlsxFile } from './xlsx';
@@ -48,12 +51,17 @@ import { csvFile } from './csv';
 import { folderFiles, importRemote, previewImport, type ImportKind, type ImportPreview } from './importApi';
 
 import {
+  cellColors,
   cellStatus,
   cellValue,
   comparisonExportRows,
   comparisonTable,
+  hasExperiments,
+  possibleAnswer,
+  type ComparisonCell,
 } from './comparison';
 import EvidenceSource from './EvidenceSource';
+import { useConfirm } from '../../components/ConfirmDialog';
 
 const panel =
   'fa-panel min-w-0 !p-5 sm:!p-6';
@@ -177,19 +185,39 @@ export default function CollectionsPage() {
     }
   }
 
-  async function remove() {
-    if (
-      !active ||
-      !window.confirm('Delete this empty collection?')
-    ) {
-      return;
-    }
+  const { ask, dialog } = useConfirm();
+  const asking = useRef(false);
 
-    setBusy(true);
+  async function remove() {
+    if (!active || busy || asking.current) return;
+
+    // Not "busy" yet: a disabled button could not take the focus back on Cancel.
+    asking.current = true;
     setError('');
+    setNotice('');
 
     try {
-      await api<void>(collectionPath(active), {
+      const path = collectionPath(active);
+      const [detail, results] = await Promise.all([
+        api<Detail>(path),
+        all<Extraction>(path + '/extractions'),
+      ]);
+
+      if (
+        !(await ask(
+          deleteQuestion(
+            detail.name,
+            detail.paper_ids.length,
+            results.length
+          )
+        ))
+      ) {
+        return;
+      }
+
+      setBusy(true);
+
+      await api<void>(path + '?include_results=true', {
         method: 'DELETE',
       });
 
@@ -206,12 +234,15 @@ export default function CollectionsPage() {
     } catch (e) {
       setError(message(e));
     } finally {
+      asking.current = false;
       setBusy(false);
     }
   }
 
   return (
     <main id="main-content" tabIndex={-1} className="mx-auto w-full min-w-0 max-w-[1600px] space-y-4">
+      {dialog}
+
       <header className="fa-panel flex flex-wrap items-center justify-between gap-5">
         <div className="min-w-0">
           <div className="fa-home-eyebrow flex items-center gap-2">
@@ -238,7 +269,7 @@ export default function CollectionsPage() {
           <div className="min-w-0">
             <p className="text-sm font-semibold">AI answers from your papers</p>
             <p className="mt-1 text-xs leading-relaxed">
-              The local AI model reads each paper and quotes its source. It can miss values, so check the evidence before you use a result.
+              The local AI model reads each paper and quotes its source. It can make mistakes, so open the evidence to see where an answer comes from.
             </p>
           </div>
         </div>
@@ -336,7 +367,7 @@ export default function CollectionsPage() {
               disabled={!active || busy}
               onClick={() => void remove()}
             >
-              Delete empty collection
+              Delete collection
             </button>
 
             <button
@@ -387,19 +418,23 @@ function CollectionView({ id }: { id: string }) {
     field: Field;
   } | null>(null);
 
-  const [evidence, setEvidence] =
-    useState<Evidence[] | null>(null);
+  // The answer whose evidence the user opened.
+  const [opened, setOpened] = useState<{
+    extraction: Extraction;
+    cell: ComparisonCell;
+    name: string;
+  } | null>(null);
 
   const evidencePanel = useRef<HTMLElement>(null);
   const reviewPanel = useRef<HTMLDivElement>(null);
 
   // Both panels open below the table, often off screen.
   useEffect(() => {
-    if (evidence) {
+    if (opened) {
       evidencePanel.current?.focus({ preventScroll: true });
       evidencePanel.current?.scrollIntoView({ block: 'center', behavior: 'instant' });
     }
-  }, [evidence]);
+  }, [opened]);
 
   useEffect(() => {
     if (edit) {
@@ -408,15 +443,16 @@ function CollectionView({ id }: { id: string }) {
     }
   }, [edit]);
 
+  const { ask, dialog } = useConfirm();
+
   const [pendingRequest, setPendingRequest] =
     useState<BatchRequest | null>(null);
 
   const [fields, setFields] =
     useState<RequestedField[]>([
       {
-        field_id: 'dataset',
-        description:
-          'Identify the dataset used for evaluation.',
+        field_id: '',
+        description: '',
       },
     ]);
 
@@ -629,6 +665,8 @@ function CollectionView({ id }: { id: string }) {
     results
   );
 
+  const showExperiments = hasExperiments(rows);
+
   // Storage currently supports one extraction per collection/paper.
   const eligibleIds = paperIds.filter(
     (paperId) =>
@@ -636,6 +674,8 @@ function CollectionView({ id }: { id: string }) {
         (result) => result.paper_id === paperId
       )
   );
+
+  const inExtraction = papersInExtraction(results, batch);
 
   const fieldError = validateRequestedFields(fields);
 
@@ -816,6 +856,8 @@ function CollectionView({ id }: { id: string }) {
 
   return (
     <div className="space-y-4">
+      {dialog}
+
       {error && (
         <p
           role="alert"
@@ -983,24 +1025,40 @@ function CollectionView({ id }: { id: string }) {
                   {displayName(paperId)}
                 </span>
 
-                <button
-                  className="shrink-0 text-xs text-[#a63f49] disabled:opacity-40"
-                  disabled={locked}
-                  onClick={() =>
-                    void action(async () => {
-                      await api(
-                        `${path}/papers/${encodeURIComponent(paperId)}`,
-                        {
-                          method: 'DELETE',
+                {inExtraction.has(paperId) ? (
+                  <span className="fa-muted shrink-0 text-xs">In extraction</span>
+                ) : (
+                  <button
+                    className="shrink-0 text-xs text-[#a63f49] disabled:opacity-40"
+                    disabled={locked}
+                    onClick={() =>
+                      void action(async () => {
+                        try {
+                          await api(
+                            `${path}/papers/${encodeURIComponent(paperId)}`,
+                            {
+                              method: 'DELETE',
+                            }
+                          );
+                        } catch (e) {
+                          throw removeError(e);
                         }
-                      );
-                    })
-                  }
-                >
-                  Remove
-                </button>
+                      })
+                    }
+                  >
+                    Remove
+                  </button>
+                )}
               </div>
             ))}
+
+            {paperIds.length > 0 && (
+              <p className="fa-muted text-xs leading-relaxed">
+                {paperIds.some((paperId) => inExtraction.has(paperId))
+                  ? 'Papers in an extraction stay here so every result can be traced to its source. To leave one out, create a new collection.'
+                  : 'Remove unwanted papers before you start. Once an extraction starts, its papers cannot be removed.'}
+              </p>
+            )}
           </div>
         </section>
 
@@ -1027,6 +1085,12 @@ function CollectionView({ id }: { id: string }) {
               <legend className="mb-2 text-sm font-semibold text-[#29445f]">
                 Extraction fields ({fields.length}/8)
               </legend>
+
+              <p className="fa-muted text-xs leading-relaxed">
+                Each field becomes a column in the table: the name is its title, and the
+                description tells the model what to look for. Short facts work best, such
+                as a model, dataset or accuracy.
+              </p>
 
               {fields.map((field, index) => (
                 <div
@@ -1064,7 +1128,7 @@ function CollectionView({ id }: { id: string }) {
                       maxLength={2000}
                       rows={2}
                       value={field.description}
-                      placeholder="What should the model extract?"
+                      placeholder="e.g. The dataset the model was tested on."
                       onChange={(e) =>
                         setFields((old) =>
                           old.map((item, i) =>
@@ -1295,13 +1359,19 @@ function CollectionView({ id }: { id: string }) {
               <button
                 className={`${secondary} mt-3`}
                 disabled={busy}
-                onClick={() => {
+                onClick={async () => {
                   if (
                     batch &&
                     !batchDone &&
-                    !window.confirm(
-                      'Some papers are not done yet. Starting another extraction for them would do the same work twice. Close the progress anyway?'
-                    )
+                    !(await ask({
+                      title: 'Close the progress?',
+                      message:
+                        'Some papers are not done yet. They keep processing, but you will not see their progress here.',
+                      note: 'Do not start another extraction for them: it would do the same work twice.',
+                      confirmLabel: 'Close progress',
+                      cancelLabel: 'Keep watching',
+                      tone: 'warning',
+                    }))
                   ) {
                     return;
                   }
@@ -1387,7 +1457,7 @@ function CollectionView({ id }: { id: string }) {
             </div>
             <div className="min-w-0">
               <h2 className="fa-heading text-xl">Comparison table</h2>
-              <p className="fa-muted mt-1 text-xs">{paperIds.length} paper(s) · {columns.length} field(s) · one row per experiment</p>
+              <p className="fa-muted mt-1 text-xs">{paperIds.length} paper(s) · {columns.length} field(s) · open the evidence to see the source or to correct an answer</p>
             </div>
           </div>
 
@@ -1422,9 +1492,11 @@ function CollectionView({ id }: { id: string }) {
                   Paper
                 </th>
 
-                <th className="p-3 font-semibold">
-                  Experiment
-                </th>
+                {showExperiments && (
+                  <th className="p-3 font-semibold">
+                    Experiment
+                  </th>
+                )}
 
                 {columns.map((column) => (
                   <th
@@ -1455,9 +1527,11 @@ function CollectionView({ id }: { id: string }) {
                       {displayName(paperId)}
                     </th>
 
-                    <td className="border-b border-[#d5dfe9] p-3 tabular-nums">
-                      {experiment ?? '—'}
-                    </td>
+                    {showExperiments && (
+                      <td className="border-b border-[#d5dfe9] p-3 tabular-nums">
+                        {experiment ?? '—'}
+                      </td>
+                    )}
 
                     {columns.map((column) => {
                       const cell = row.cells[column];
@@ -1470,57 +1544,21 @@ function CollectionView({ id }: { id: string }) {
                         >
                           {field && result ? (
                             <>
-                              <p className="whitespace-pre-wrap break-words">
+                              <p className={`whitespace-pre-wrap break-words ${cellColors[field.status]}`}>
                                 {cellValue(cell)}
                               </p>
 
-                              <p className="mt-1 text-xs text-[#596779]">
-                                {cellStatus(cell)}
-                              </p>
-
-                              {field.value === null &&
-                                field.reason && (
-                                  <p className="mt-1 text-xs text-[#596779]">
-                                    {field.reason}
-                                  </p>
-                                )}
-
-                              <div className="mt-2 flex flex-wrap gap-2">
-                                <button
-                                  className="rounded-md border border-[#cbd8e4] bg-white/80 px-2 py-1 text-xs font-medium text-[#345577] hover:bg-[#e8eef5] disabled:opacity-40"
-                                  disabled={busy}
-                                  onClick={() =>
-                                    setEdit({
-                                      extraction:
-                                        result,
-                                      field,
-                                    })
-                                  }
-                                >
-                                  Review / edit
-                                </button>
-
-                                {field.evidence
-                                  .length > 0 && (
-                                  <button
-                                    className="rounded-md border border-[#cbd8e4] bg-white/80 px-2 py-1 text-xs font-medium text-[#345577] hover:bg-[#e8eef5] disabled:opacity-40"
-                                    onClick={() =>
-                                      // A copy, so a repeated click scrolls again.
-                                      setEvidence([
-                                        ...field.evidence,
-                                      ])
-                                    }
-                                  >
-                                    Evidence (
-                                    {
-                                      field
-                                        .evidence
-                                        .length
-                                    }
-                                    )
-                                  </button>
-                                )}
-                              </div>
+                              <button
+                                type="button"
+                                className="mt-2 rounded-md border border-[#cbd8e4] bg-white/80 px-2 py-1 text-xs font-medium text-[#345577] hover:bg-[#e8eef5]"
+                                onClick={() =>
+                                  // A new object, so a repeated click scrolls again.
+                                  setOpened({ extraction: result, cell, name: column })
+                                }
+                              >
+                                {/* Without a quote, the panel explains the answer. */}
+                                {field.evidence.length ? 'Evidence' : 'Details'}
+                              </button>
                             </>
                           ) : (
                             <span className="text-[#687789]">
@@ -1540,29 +1578,53 @@ function CollectionView({ id }: { id: string }) {
         </div>
       </section>
 
-      {/* Evidence panel */}
-      {evidence && (
+      {/* Where the opened answer comes from */}
+      {opened && (
         <section
           ref={evidencePanel}
           tabIndex={-1}
-          aria-label="Source evidence"
+          aria-label="About this answer"
           className={panel}
         >
-          <div className="flex justify-between">
-            <h2 className="fa-heading flex items-center gap-2 text-xl">
-              <Quote size={21} strokeWidth={1.6} aria-hidden="true" />
-              Source evidence
+          <div className="flex flex-wrap justify-between gap-2">
+            <h2 className="fa-heading flex min-w-0 items-center gap-2 break-words text-xl">
+              <Quote size={21} strokeWidth={1.6} className="shrink-0" aria-hidden="true" />
+              {opened.name}
             </h2>
 
-            <button
-              className={secondary}
-              onClick={() => setEvidence(null)}
-            >
-              Close
-            </button>
+            <div className="flex gap-2">
+              <button
+                className={secondary}
+                disabled={busy}
+                onClick={() => setEdit({ extraction: opened.extraction, field: opened.cell.field })}
+              >
+                Review / edit
+              </button>
+
+              <button
+                className={secondary}
+                onClick={() => setOpened(null)}
+              >
+                Close
+              </button>
+            </div>
           </div>
 
-          {evidence.map((item, index) => (
+          <p className="mt-2 whitespace-pre-wrap break-words text-sm font-medium">
+            {cellValue(opened.cell)}
+          </p>
+
+          <p className="mt-1 text-xs text-[#596779]">
+            {displayName(opened.extraction.paper_id)} · {cellStatus(opened.cell)}
+          </p>
+
+          {opened.cell.field.value === null && opened.cell.field.reason && (
+            <p className="mt-2 break-words text-sm">
+              {opened.cell.field.reason}
+            </p>
+          )}
+
+          {opened.cell.field.evidence.map((item, index) => (
             <div
               key={`${item.passage_id}-${index}`}
               className="mt-3 rounded-xl border border-[#d5dfe9] bg-[#edf1f6]/80 p-4"
@@ -1598,6 +1660,8 @@ function CollectionView({ id }: { id: string }) {
             onClose={() => setEdit(null)}
             onSaved={() => {
               setEdit(null);
+              // It shows the answer from before the correction.
+              setOpened(null);
               setRefresh((n) => n + 1);
             }}
           />
@@ -1622,7 +1686,7 @@ function Correction({
     useState<FieldStatus>(field.status);
 
   const [value, setValue] = useState(
-    field.value || ''
+    field.value || possibleAnswer(field)
   );
 
   const [reason, setReason] = useState(
@@ -1649,7 +1713,7 @@ function Correction({
 
   const changed =
     status !== field.status ||
-    value.trim() !== (field.value || '') ||
+    (status === 'reported' && value.trim() !== (field.value || '')) ||
     reason.trim() !== (field.reason || '') ||
     JSON.stringify(ev) !==
       JSON.stringify(field.evidence);

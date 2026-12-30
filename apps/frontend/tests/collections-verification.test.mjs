@@ -84,6 +84,24 @@ test('field validation rejects excessive, duplicate and malformed fields', () =>
   assert.match(h.validateRequestedFields([{ field_id: 'model', description: '' }]), /Descriptions/);
 });
 
+test('an empty field asks for a name before anything can start', () => {
+  const h = harness();
+  assert.match(h.validateRequestedFields([{ field_id: ' ', description: '' }]), /column title/);
+  assert.match(h.validateRequestedFields([{ field_id: 'x'.repeat(201), description: 'Extract' }]), /1–200/);
+});
+
+test('papers with results or any extraction job cannot be removed', () => {
+  const h = harness();
+  const batch = { jobs: [{ paper_id: 'waiting', status: 'queued' }, { paper_id: 'broken', status: 'failed' }] };
+  const kept = h.papersInExtraction([{ paper_id: 'done' }], batch);
+  assert.deepEqual(['done', 'waiting', 'broken', 'new'].map(id => kept.has(id)), [true, true, true, false]);
+  assert.equal(h.papersInExtraction([], null).size, 0);
+
+  // An older batch that the page did not load: the refusal is explained.
+  assert.match(h.removeError(new h.ApiError(409, 'retain it for provenance')).message, /part of an extraction/);
+  assert.equal(h.removeError(new h.ApiError(503, 'Unavailable')).message, 'Unavailable');
+});
+
 test('uncertain batch requests retain their key while definitive rejections do not', () => {
   const h = harness();
   assert.equal(h.retainBatchRequest(new TypeError('Network error')), true);
@@ -105,4 +123,33 @@ test('CSV cells escape quotes, preserve multiline content and neutralize formula
   assert.equal(csvCell('first\nsecond'), '"first\nsecond"');
   assert.equal(csvCell('=1+1'), '"\'=1+1"');
   assert.equal(csvCell('  @SUM(A1)'), '"\'  @SUM(A1)"');
+});
+
+test('deleting a collection says exactly what is lost and what stays', () => {
+  const h = harness();
+  const empty = h.deleteQuestion('New', 0, 0);
+  assert.match(empty.title, /"New"/);
+  assert.match(empty.message, /empty/);
+  assert.equal(empty.lost, undefined);
+
+  const full = h.deleteQuestion('trial', 3, 2);
+  assert.match(full.lost, /corrections of 2 paper/);
+  assert.match(full.kept, /3 paper\(s\)/);
+  assert.match(full.note, /cannot be undone/);
+  assert.equal(h.deleteQuestion('trial', 3, 0).lost, undefined);
+});
+
+test('no page uses the plain browser pop-ups', () => {
+  for (const folder of ['app', 'components']) {
+    const root = new URL(`../${folder}/`, import.meta.url);
+    for (const file of fs.readdirSync(root, { recursive: true }).filter(name => /\.tsx?$/.test(name))) {
+      const code = fs.readFileSync(new URL(file.replaceAll('\\', '/'), root), 'utf8');
+      assert.doesNotMatch(code, /window\.(confirm|alert|prompt)\(/, file);
+    }
+  }
+});
+
+test('selected PDF text stays invisible, so words are not drawn twice', () => {
+  const css = fs.readFileSync(new URL('../app/globals.css', import.meta.url), 'utf8');
+  assert.match(css, /\.textLayer ::selection \{\s*color: transparent;/);
 });

@@ -191,6 +191,25 @@ export async function resolveAudioSource(
   );
 }
 
+export type PaperSection = {
+  title: string;
+  page_number: number;
+  heading_offset: number;
+};
+
+/** The section headings found in the stored paper. */
+export async function loadPaperSections(
+  paperId: string,
+  signal?: AbortSignal
+): Promise<PaperSection[]> {
+  const response = await fetch(`${paperPath(paperId)}/sections`, {
+    cache: "no-store",
+    signal,
+  });
+
+  return readResponse<PaperSection[]>(response, "Loading sections");
+}
+
 /** Build a whole-paper request using exact stored text. */
 export function wholePaperSource(
   passages: PaperPassage[]

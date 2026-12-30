@@ -125,6 +125,60 @@ def test_collection_crud_and_membership(client, workflow):
     assert client.get(url).status_code == 404
 
 
+def test_collection_with_results_is_deleted_only_on_request(client, workflow, db):
+    url = f"/collections/{workflow['collection_id']}"
+    paper_ids = [p["paper_id"] for p in workflow["papers"]]
+    saved = client.post(url + "/extractions", json=extraction(workflow)).json()
+    field = saved["fields"][0]
+    evidence = extraction(workflow)["fields"][0]["evidence"]
+    corrected = client.put(
+        f"/extractions/{saved['extraction_id']}/fields/{field['field_record_id']}",
+        json={
+            "field_id": "dataset",
+            "expected_version": field["version"],
+            "status": "reported",
+            "value": "Dataset Alpha",
+            "evidence": evidence,
+            "change_reason": "Checked",
+            "actor": "tester",
+            "review_state": "accepted",
+        },
+    )
+    assert corrected.status_code == 200, corrected.text
+    created, _ = batch(client, workflow)
+
+    other = client.post("/collections", json={"name": "Other"}).json()["collection_id"]
+    client.post(f"/collections/{other}/papers", json={"paper_ids": paper_ids})
+    kept = client.post(f"/collections/{other}/extractions", json=extraction(workflow)).json()
+
+    assert client.delete(url).status_code == 409  # never silently
+    assert client.get(url).status_code == 200
+    assert client.delete(url + "?include_results=true").status_code == 204
+
+    assert client.get(url).status_code == 404
+    assert client.get(f"/extractions/{saved['extraction_id']}").status_code == 404
+    for job in created["jobs"]:
+        # A message still waiting in RQ finds no job to start.
+        assert client.post(f"/workflow-jobs/{job['job_id']}/claim", json={}).status_code == 404
+    assert all(db.get(Paper, paper_id) is not None for paper_id in paper_ids)
+    assert client.get(f"/extractions/{kept['extraction_id']}").json() == kept
+    assert client.delete(url + "?include_results=true").status_code == 404
+
+
+def test_collection_is_not_deleted_while_a_paper_is_being_read(client, workflow, db):
+    url = f"/collections/{workflow['collection_id']}?include_results=true"
+    created, _ = batch(client, workflow)
+    job_id = created["jobs"][0]["job_id"]
+    claim(client, job_id)
+    assert client.delete(url).status_code == 409
+    assert db.get(WorkflowJob, job_id) is not None
+
+    # A crashed worker's expired lease must not block the user for ever.
+    db.get(WorkflowJob, job_id).lease_expires_at = datetime.now(UTC) - timedelta(seconds=1)
+    db.commit()
+    assert client.delete(url).status_code == 204
+
+
 def test_unknown_member_add_is_atomic(client, workflow):
     fresh = client.post("/collections", json={"name": "Empty"}).json()["collection_id"]
     response = client.post(

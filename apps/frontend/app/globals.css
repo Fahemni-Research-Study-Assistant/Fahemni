@@ -91,6 +91,12 @@ button:disabled {
   color: var(--fa-navy);
 }
 
+/* The PDF page is a picture with invisible text on top. The colour above would
+   show that text when it is selected, so every word would appear twice. */
+.textLayer ::selection {
+  color: transparent;
+}
+
 /* ========================================
    APPLICATION SHELL
    ======================================== */
@@ -397,9 +403,88 @@ button:disabled {
   background: #ffffff;
 }
 
+.fa-button-danger {
+  background: #a63f49;
+  color: #ffffff;
+  box-shadow: 0 4px 12px rgba(148, 55, 67, 0.2);
+}
+
+.fa-button-danger:hover:not(:disabled) {
+  background: #8a313b;
+}
+
 .fa-button:disabled {
   opacity: 0.45;
   cursor: not-allowed;
+}
+
+/* ========================================
+   CONFIRMATION DIALOG
+   ======================================== */
+
+.fa-dialog {
+  width: min(460px, calc(100vw - 32px));
+  max-height: calc(100dvh - 32px);
+  margin: auto;
+  padding: 0;
+  overflow-y: auto;
+
+  border: 1px solid var(--fa-border);
+  border-radius: var(--fa-radius);
+  background: #fffcf9;
+  color: var(--foreground);
+  box-shadow: 0 24px 60px rgba(23, 43, 67, 0.35);
+  animation: fa-dialog-in 180ms ease-out;
+}
+
+.fa-dialog::backdrop {
+  background: rgba(23, 43, 67, 0.5);
+  backdrop-filter: blur(4px);
+}
+
+.fa-dialog-body {
+  padding: 24px;
+}
+
+.fa-dialog-icon {
+  display: flex;
+  flex-shrink: 0;
+  align-items: center;
+  justify-content: center;
+  width: 46px;
+  height: 46px;
+  border-radius: 14px;
+}
+
+.fa-dialog-icon-danger {
+  background: #fae6e7;
+  color: #a63f49;
+}
+
+.fa-dialog-icon-warning {
+  background: #fff0d6;
+  color: #80551f;
+}
+
+.fa-dialog-actions {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: flex-end;
+  gap: 10px;
+  margin-top: 22px;
+}
+
+@keyframes fa-dialog-in {
+  from {
+    opacity: 0;
+    transform: translateY(8px) scale(0.98);
+  }
+}
+
+@media (max-width: 480px) {
+  .fa-dialog-actions .fa-button {
+    flex: 1 1 100%;
+  }
 }
 
 .fa-icon-tile {

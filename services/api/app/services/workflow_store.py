@@ -7,7 +7,8 @@ from datetime import timedelta
 from uuid import uuid4
 
 from fastapi import HTTPException
-from sqlalchemy import delete, func, select
+from sqlalchemy import delete, func, or_, select
+from sqlalchemy.exc import OperationalError
 
 from app.models import Job, Paper
 from app.services.study_store import source
@@ -47,6 +48,53 @@ def require(db, model, key, *, lock=False):
 
 def require_collection(db, collection_id):
     return require(db, Collection, collection_id, lock=True)
+
+
+def delete_collection_with_results(db, collection_id):
+    """Erase a collection with its results, corrections and job history. Papers are kept."""
+    collection = require_collection(db, collection_id)
+    batches = select(BatchRun.batch_id).where(BatchRun.collection_id == collection_id)
+    busy = HTTPException(409, "A paper in this collection is being read. Try again when it is done.")
+    try:
+        # A worker locks its job before the collection, so waiting here could deadlock.
+        pairs = db.execute(
+            select(Job, WorkflowJob)
+            .join(WorkflowJob, Job.job_id == WorkflowJob.job_id)
+            .where(
+                or_(WorkflowJob.collection_id == collection_id, WorkflowJob.batch_id.in_(batches))
+            )
+            .with_for_update(nowait=True)
+        ).all()
+    except OperationalError as exc:
+        raise busy from exc
+    instant = now(db)
+    if any(
+        job.status == "started" and wf.lease_expires_at and wf.lease_expires_at > instant
+        for job, wf in pairs
+    ):
+        raise busy
+
+    job_ids = [job.job_id for job, _ in pairs]
+    records = select(ExtractionRecord.extraction_id).where(
+        ExtractionRecord.collection_id == collection_id
+    )
+    fields = select(ExtractionField.field_record_id).where(
+        ExtractionField.extraction_id.in_(records)
+    )
+    for model, condition in (
+        (CorrectionHistory, CorrectionHistory.field_record_id.in_(fields)),
+        (ExtractionEvidence, ExtractionEvidence.field_record_id.in_(fields)),
+        (ExtractionField, ExtractionField.extraction_id.in_(records)),
+        (ExtractionRecord, ExtractionRecord.collection_id == collection_id),
+        # A waiting RQ message for a deleted job is skipped by the worker.
+        (WorkflowJob, WorkflowJob.job_id.in_(job_ids)),
+        (Job, Job.job_id.in_(job_ids)),
+        (BatchRun, BatchRun.collection_id == collection_id),
+        (CollectionPaper, CollectionPaper.collection_id == collection_id),
+    ):
+        db.execute(delete(model).where(condition).execution_options(synchronize_session=False))
+    db.delete(collection)
+    db.flush()
 
 
 def require_member(db, collection_id, paper_id):

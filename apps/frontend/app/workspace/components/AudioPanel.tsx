@@ -4,7 +4,8 @@ import { useEffect, useRef, useState } from "react";
 import { Headphones } from "lucide-react";
 
 import AudioPlayer from "./AudioPlayer";
-import { generatePodcastScript, preparePodcastRequest, podcastModes, type PodcastMode, type PodcastScript } from "../podcastApi";
+import SectionPicker from "./SectionPicker";
+import { describeScript, generatePodcastScript, preparePodcastRequest, podcastModes, type PodcastMode, type PodcastPart, type PodcastScript } from "../podcastApi";
 import {
   resolvePdfAudioSelection,
   type AudioSelection,
@@ -20,14 +21,17 @@ import {
   getAudioProgress,
   getAudioRecord,
   listAudioRecords,
+  loadPaperSections,
   loadWholePaperSource,
   makeAudioRequest,
   newAudioRequestKey,
+  resolveAudioSource,
   retryAudio,
   runAudio,
   type AudioProgress,
   type AudioRecord,
   type AudioWrite,
+  type PaperSection,
 } from "../audioApi";
 
 type Props = {
@@ -50,6 +54,26 @@ function errorMessage(error: unknown): string {
     : "An unexpected audio error occurred.";
 }
 
+/** A few choices side by side. Radio buttons, so the keyboard works as usual. */
+function Choices({ label, options, value, disabled, onChange }: {
+  label: string; options: [string, string][]; value: string; disabled: boolean; onChange: (value: string) => void;
+}) {
+  return (
+    <fieldset disabled={disabled} className="disabled:opacity-50">
+      <legend className="mb-1 font-medium">{label}</legend>
+      <div className="flex flex-wrap gap-2">
+        {options.map(([option, name]) => (
+          <label key={option} className={`relative cursor-pointer rounded-full border px-4 py-1.5 focus-within:ring-2 focus-within:ring-[#665185] focus-within:ring-offset-1 ${option === value ? "border-[#665185] bg-[#665185] text-white" : "border-[#d8cde8] bg-white hover:border-[#665185]"}`}>
+            <input type="radio" name={`podcast-${label}`} value={option} checked={option === value} className="sr-only"
+              onChange={() => onChange(option)} />
+            {name}
+          </label>
+        ))}
+      </div>
+    </fieldset>
+  );
+}
+
 export default function AudioPanel({
   paperId,
   selection,
@@ -58,7 +82,11 @@ export default function AudioPanel({
   const [kind, setKind] = useState<"read_aloud" | "podcast">("read_aloud");
   const [mode, setMode] = useState<PodcastMode>("two_host");
   const [duration, setDuration] = useState(3);
-  const [script, setScript] = useState<PodcastScript | null>(null);
+  const [script, setScript] = useState<{ part: string; script: PodcastScript } | null>(null);
+  const [sections, setSections] = useState<PaperSection[]>([]);
+  // The reader's choice counts until other PDF text is highlighted.
+  const [partChoice, setPartChoice] =
+    useState<{ selection: AudioSelection | null; value: string } | null>(null);
   const [records, setRecords] = useState<AudioRecord[]>([]);
   const [selected, setSelected] = useState<AudioRecord | null>(null);
   const [progress, setProgress] = useState<AudioProgress | null>(null);
@@ -75,6 +103,18 @@ export default function AudioPanel({
   const actionLock = useRef(false);
   const [preview, setPreview] =
   useState<SourcePreview | null>(null);
+
+// "paper", "selection" (the highlighted PDF text) or the position in `sections`.
+const part = partChoice?.selection === selection
+  ? partChoice.value
+  : selection ? "selection" : "paper";
+
+// A script is only reused for the part it was written about.
+const scriptPart = part === "selection"
+  ? `${selection!.kind} ${selection!.pageNumber} ${selection!.text}`
+  : part;
+// These wait until the highlighted text is found in the stored paper.
+const needsSelection = kind === "read_aloud" ? selection !== null : part === "selection";
 
 const currentPreview =
   preview?.selection === selection
@@ -125,6 +165,19 @@ const currentPreview =
 
     return () => controller.abort();
   }, [paperId, refreshCount]);
+
+  useEffect(() => {
+    const controller = new AbortController();
+
+    // Without the list, a podcast about the whole paper or highlighted text still works.
+    loadPaperSections(paperId, controller.signal)
+      .then((found) => {
+        if (!controller.signal.aborted) setSections(found);
+      })
+      .catch(() => undefined);
+
+    return () => controller.abort();
+  }, [paperId]);
 
   const audioId = selected?.audio_id;
   const status = selected?.job.status;
@@ -252,6 +305,25 @@ const currentPreview =
   }
 
 
+/** The chosen part with its exact stored text, or undefined for the whole paper. */
+async function podcastPart(signal: AbortSignal): Promise<PodcastPart | undefined> {
+  if (part === "paper") return undefined;
+  if (part === "selection") {
+    return {
+      kind: selection!.kind,
+      title: selection!.kind === "section" ? selection!.text : "the highlighted text",
+      sources: currentPreview!.source!.sources,
+    };
+  }
+  const { title, page_number, heading_offset } = sections[Number(part)];
+  const source = await resolveAudioSource(
+    paperId,
+    { kind: "section", page_number, heading_offset },
+    signal
+  );
+  return { kind: "section", title, sources: source.sources };
+}
+
 async function generate() {
   const signal = lifecycle.current?.signal;
 
@@ -261,8 +333,7 @@ async function generate() {
 
   if (
     !pendingRequest &&
-    kind === "read_aloud" &&
-    selection &&
+    needsSelection &&
     !currentPreview?.source
   ) {
     return;
@@ -277,12 +348,17 @@ async function generate() {
     let request = pendingRequest;
 
     if (!request && kind === "podcast") {
-      if (!script) {
-        const generated = await generatePodcastScript(paperId, mode, duration, signal);
-        if (!signal.aborted) setScript(generated);
-        return;
+      // One click makes the whole podcast. The script is kept, so if a later step fails,
+      // the next click does not write it again.
+      const chosen = await podcastPart(signal);
+      if (signal.aborted) return;
+      let written = script?.part === scriptPart ? script.script : null;
+      if (!written) {
+        written = await generatePodcastScript(paperId, mode, duration, signal, chosen);
+        if (signal.aborted) return;
+        setScript({ part: scriptPart, script: written });
       }
-      request = await preparePodcastRequest(paperId, script, newAudioRequestKey(), signal);
+      request = await preparePodcastRequest(paperId, written, newAudioRequestKey(), signal, chosen?.kind);
       if (signal.aborted) return;
       setPendingRequest(request);
     }
@@ -427,7 +503,7 @@ async function generate() {
 
 <div className="mt-3 flex flex-wrap gap-2">
   {(["read_aloud", "podcast"] as const).map(value => (
-    <button key={value} type="button" className="fa-button fa-button-secondary"
+    <button key={value} type="button" className={`fa-button ${kind === value ? "fa-button-primary" : "fa-button-secondary"}`}
       aria-pressed={kind === value} disabled={busy || active || Boolean(pendingRequest)}
       onClick={() => { setKind(value); setScript(null); setError(null); }}>
       {value === "read_aloud" ? "Read aloud" : "Podcast"}
@@ -435,39 +511,29 @@ async function generate() {
   ))}
 </div>
 
-{kind === "podcast" && !pendingRequest ? (
-  <div className="mt-3 space-y-2 rounded-lg border border-[#d8cde8] p-3 text-sm">
-    <label className="block">Podcast format
-      <select className="mt-1 block w-full rounded border bg-white p-2" value={mode} disabled={busy || active}
-        onChange={event => { setMode(event.target.value as PodcastMode); setScript(null); }}>
-        {Object.entries(podcastModes).map(([value, label]) => <option key={value} value={value}>{label}</option>)}
-      </select>
-    </label>
-    <label className="block">Target duration (minutes)
-      <select className="mt-1 block w-full rounded border bg-white p-2" value={duration} disabled={busy || active}
-        onChange={event => { setDuration(Number(event.target.value)); setScript(null); }}>
-        {[3, 5, 10, 15].map(value => <option key={value} value={value}>{value}</option>)}
-      </select>
-    </label>
-    <p className="fa-muted text-xs">Podcasts use the whole paper. The configured speech voice announces dialogue roles; actual duration may differ.</p>
-    {script && <div className="space-y-2">
-      <h4 className="font-semibold">{script.title}</h4>
-      <p className="text-xs">Estimated duration: {script.generation.estimated_duration_minutes} min · {script.generation.generation_strategy === "extractive_fallback" ? "Extractive fallback (not LLM-written)" : "LLM-written script"}</p>
-      {script.warnings.length > 0 && <ul className="list-disc pl-4 text-xs">{script.warnings.map((warning, i) => <li key={i}>{warning}</li>)}</ul>}
-      <div className="max-h-64 space-y-2 overflow-auto">
-        {script.segments.map((turn, i) => <div key={i} className="rounded bg-[#f3eff8] p-2 text-xs">
-          <p className="font-medium">{turn.speaker_role.replaceAll("_", " ")}</p><p>{turn.text}</p>
-          {turn.evidence.map((item, n) => <p key={n} className="fa-muted mt-1">Page {item.page_number}: {item.quote}</p>)}
-        </div>)}
-      </div>
-      <button type="button" className="underline text-xs" disabled={busy || active} onClick={() => setScript(null)}>Discard script</button>
-    </div>}
+{kind === "podcast" && (busy || !pendingRequest) ? (
+  <div className="mt-3 space-y-4 rounded-xl border border-[#d8cde8] p-4 text-sm">
+    <SectionPicker label="Podcast about" value={part} disabled={busy || active}
+      onChange={value => { setPartChoice({ selection, value }); setScript(null); }}
+      options={[
+        { value: "paper", title: "Whole paper" },
+        ...(selection ? [{ value: "selection", title: selection.kind === "section" ? "Highlighted section" : "Highlighted text", page: selection.pageNumber }] : []),
+        ...sections.map((section, index) => ({ value: String(index), title: section.title, page: section.page_number })),
+      ]} />
+    {part === "selection" && (currentPreview?.error
+      ? <p role="alert" className="text-xs text-red-700">{currentPreview.error}</p>
+      : <p className="fa-muted line-clamp-3 text-xs">{currentPreview?.source ? currentPreview.source.text : "Finding the highlighted text…"}</p>)}
+    <Choices label="Format" options={Object.entries(podcastModes)} value={mode} disabled={busy || active}
+      onChange={value => { setMode(value as PodcastMode); setScript(null); }} />
+    <Choices label="Length" options={[3, 5, 10, 15].map(value => [String(value), `${value} min`])} value={String(duration)} disabled={busy || active}
+      onChange={value => { setDuration(Number(value)); setScript(null); }} />
+    <p className="fa-muted text-xs">Short sections make shorter podcasts. While listening, you can pause and ask the hosts a question.</p>
   </div>
 ) : (
 <div className="mt-3 rounded-lg border border-[#d8cde8] p-3 text-sm">
   <p className="fa-muted text-xs">Audio source</p>
 
-  {pendingRequest ? (
+  {pendingRequest && !busy ? (
     <>
       <p className="font-medium">
         Pending audio request
@@ -541,7 +607,8 @@ async function generate() {
 
       <p className="fa-muted mt-1 text-xs">
         Highlight PDF text to read a selection, or
-        highlight a numbered heading to read a section.
+        highlight a heading, such as Abstract or
+        1. Introduction, to read a section.
       </p>
     </>
   )}
@@ -556,8 +623,7 @@ async function generate() {
     loading ||
     Boolean(
       !pendingRequest &&
-      kind === "read_aloud" &&
-      selection &&
+      needsSelection &&
       !currentPreview?.source
     )
   }
@@ -565,12 +631,12 @@ async function generate() {
   className="mt-3 w-full rounded-lg bg-[#665185] px-3 py-2 text-sm font-medium text-white disabled:opacity-50"
 >
   {busy
-    ? kind === "podcast" && !script && !pendingRequest ? "Generating script…" : "Processing..."
+    ? kind === "podcast" && !script && !pendingRequest && !active ? "Writing the podcast… (about a minute)" : "Creating the audio…"
     : pendingRequest
       ? "Retry audio request"
       : kind === "podcast"
-        ? script ? "Generate podcast audio" : "Generate podcast script"
-        : "Generate audio"}
+        ? "Create podcast"
+        : "Create audio"}
 </button>
 
 
@@ -701,7 +767,7 @@ async function generate() {
                 </span>
 
                 <span className="fa-muted text-xs">
-                  {record.kind === "podcast" ? `Podcast · ${record.podcast_mode ?? "unknown"}` : record.source_kind}
+                  {record.kind === "podcast" ? `Podcast · ${podcastModes[record.podcast_mode as PodcastMode] ?? record.podcast_mode} · ${(record.generation?.podcast_script as PodcastScript | undefined)?.section ?? "Whole paper"}` : record.source_kind}
                   {" · "}
                   {record.job.status}
                 </span>
@@ -713,9 +779,9 @@ async function generate() {
 
       {selected?.job.status === "finished" && selected.kind === "podcast" && (
         <p className="fa-muted mt-3 text-xs">
-          {((selected.generation.podcast_script as PodcastScript | undefined)?.generation?.generation_strategy === "extractive_fallback")
-            ? "This podcast uses an extractive source overview, not an accepted LLM-written script."
-            : "Podcast audio uses the configured speech engine."}
+          {selected.generation.podcast_script
+            ? describeScript(selected.generation.podcast_script as PodcastScript)
+            : "Podcast"}
         </p>
       )}
       {selected?.job.status === "finished" && (

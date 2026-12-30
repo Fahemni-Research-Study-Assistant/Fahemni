@@ -210,13 +210,15 @@ def complete_record(db, audio_id, payload, data, media_type):
     ).all()
     validate_transcript_evidence(record.kind, payload.segments, sources)
     if "podcast_script" in (record.generation or {}):
-        expected = podcast_segments(AudioInput(
+        request = AudioInput(
             record.kind, record.podcast_mode, record.input_text,
             [source.text for source in sources], record.generation,
-        ))
+        )
+        # One voice announces each speaker; two voices do not. Nothing else may differ.
+        expected = [podcast_segments(request, announce_speakers=x) for x in (True, False)]
         actual = [segment.model_dump(mode="json", exclude={"start_ms", "end_ms"})
                   for segment in payload.segments]
-        if actual != expected:
+        if actual not in expected:
             raise HTTPException(422, "Podcast transcript does not match the saved script.")
     for source in sources:
         page = workflow.require(db, Passage, source.passage_id)
